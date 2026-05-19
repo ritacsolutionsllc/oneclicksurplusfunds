@@ -1,0 +1,252 @@
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import {
+  isPro,
+  canAccessCounty,
+  maxVisibleLeads,
+  maskOwnerName,
+  maskAmountAsRange,
+  formatCurrency,
+  FREE_COUNTY_SLUGS,
+} from '@/lib/plan';
+import PageHeader from '@/components/common/PageHeader';
+import UpgradeCTA from '@/components/common/UpgradeCTA';
+import ProBadge from '@/components/common/ProBadge';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Download, Lock, Search } from 'lucide-react';
+import { format } from 'date-fns';
+
+const PAGE_SIZE = 25;
+
+export default function LeadFinder() {
+  const { data: user } = useCurrentUser();
+  const userIsPro = isPro(user?.plan);
+  const userPlan = user?.plan || 'free';
+
+  const [state, setState] = useState('all');
+  const [countySlug, setCountySlug] = useState('all');
+  const [minAmount, setMinAmount] = useState('');
+  const [status, setStatus] = useState('all');
+  const [page, setPage] = useState(0);
+
+  const { data: counties = [] } = useQuery({
+    queryKey: ['counties'],
+    queryFn: () => base44.entities.County.list('rank', 200),
+  });
+
+  const { data: allLeads = [], isLoading } = useQuery({
+    queryKey: ['surplus_leads'],
+    queryFn: () => base44.entities.SurplusLead.list('-created_date', 1000),
+  });
+
+  const countyBySlug = useMemo(() => {
+    const m = {};
+    counties.forEach((c) => { m[c.slug] = c; });
+    return m;
+  }, [counties]);
+
+  // Server-style filtering on the client (since base44 entities)
+  const filtered = useMemo(() => {
+    let leads = allLeads;
+    // Plan-level county gating - free users locked to demo counties
+    if (!userIsPro) {
+      leads = leads.filter((l) => FREE_COUNTY_SLUGS.includes(l.county_slug));
+    }
+    if (state !== 'all') leads = leads.filter((l) => countyBySlug[l.county_slug]?.state === state);
+    if (countySlug !== 'all') leads = leads.filter((l) => l.county_slug === countySlug);
+    if (status !== 'all') leads = leads.filter((l) => l.status === status);
+    if (minAmount) {
+      const n = parseFloat(minAmount);
+      if (!isNaN(n)) leads = leads.filter((l) => (l.surplus_amount || 0) >= n);
+    }
+    return leads;
+  }, [allLeads, state, countySlug, minAmount, status, userIsPro, countyBySlug]);
+
+  const cap = maxVisibleLeads(userPlan);
+  const capped = filtered.slice(0, cap);
+  const pageRows = capped.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(capped.length / PAGE_SIZE));
+
+  const states = useMemo(() => Array.from(new Set(counties.map((c) => c.state))).filter(Boolean).sort(), [counties]);
+  const availableCounties = userIsPro ? counties : counties.filter((c) => FREE_COUNTY_SLUGS.includes(c.slug));
+
+  const handleExport = () => {
+    if (!userIsPro) return;
+    const headers = ['County', 'State', 'Owner', 'Parcel', 'Property', 'Amount', 'Sale Date', 'Deadline', 'Status', 'Score'];
+    const rows = capped.map((l) => {
+      const c = countyBySlug[l.county_slug];
+      return [
+        c?.name || '', c?.state || '',
+        l.owner_name || '', l.parcel_id || '', l.property_addr || '',
+        l.surplus_amount || '', l.sale_date || '', l.deadline_date || '',
+        l.status || '', l.score || '',
+      ];
+    });
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `surplus-leads-${Date.now()}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="animate-fade-in">
+      <PageHeader
+        eyebrow="Lead Finder"
+        title="Find surplus opportunities."
+        description={userIsPro
+          ? 'Full live feed across every covered county. Filter, sort, and export.'
+          : 'A taste of the pipeline. Upgrade to Pro for the full feed and CSV export.'}
+        actions={
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button onClick={handleExport} disabled={!userIsPro} variant={userIsPro ? 'default' : 'outline'}>
+                    {userIsPro ? <Download className="w-4 h-4 mr-1.5" /> : <Lock className="w-4 h-4 mr-1.5" />}
+                    Export CSV
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              {!userIsPro && <TooltipContent>CSV export is a Pro feature.</TooltipContent>}
+            </Tooltip>
+          </TooltipProvider>
+        }
+      />
+
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-6">
+        {/* Filters */}
+        <Card className="p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <FilterField label="State">
+              <Select value={state} onValueChange={(v) => { setState(v); setPage(0); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All states</SelectItem>
+                  {states.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FilterField>
+            <FilterField label="County">
+              <Select value={countySlug} onValueChange={(v) => { setCountySlug(v); setPage(0); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All counties</SelectItem>
+                  {availableCounties.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}, {c.state}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FilterField>
+            <FilterField label="Min amount">
+              <Input type="number" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} />
+            </FilterField>
+            <FilterField label="Status">
+              <Select value={status} onValueChange={(v) => { setStatus(v); setPage(0); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any</SelectItem>
+                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="in_research">In research</SelectItem>
+                  <SelectItem value="contacted">Contacted</SelectItem>
+                  <SelectItem value="claimed">Claimed</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="dead">Dead</SelectItem>
+                </SelectContent>
+              </Select>
+            </FilterField>
+            <FilterField label=" ">
+              <Button variant="outline" className="w-full" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setPage(0); }}>
+                <Search className="w-4 h-4 mr-1.5" /> Reset
+              </Button>
+            </FilterField>
+          </div>
+          {!userIsPro && (
+            <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5" />
+              Free preview: {FREE_COUNTY_SLUGS.length} demo counties, {cap} leads max, owner names and amounts are masked.
+            </div>
+          )}
+        </Card>
+
+        {/* Results */}
+        <Card className="overflow-hidden">
+          <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-muted/30">
+            <div className="text-sm text-muted-foreground">
+              {isLoading ? 'Loading…' : `${capped.length} leads${filtered.length > cap ? ` (of ${filtered.length} — upgrade for full feed)` : ''}`}
+            </div>
+            {!userIsPro && capped.length > 0 && <ProBadge variant="lock" />}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
+                <tr>
+                  <th className="text-left px-5 py-3 font-medium">County</th>
+                  <th className="text-left px-5 py-3 font-medium">Owner</th>
+                  <th className="text-right px-5 py-3 font-medium">Amount</th>
+                  <th className="text-left px-5 py-3 font-medium">Sale date</th>
+                  <th className="text-left px-5 py-3 font-medium">Status</th>
+                  <th className="text-right px-5 py-3 font-medium">Score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {pageRows.map((l) => {
+                  const c = countyBySlug[l.county_slug];
+                  return (
+                    <tr key={l.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="px-5 py-3">
+                        <div className="font-medium">{c?.name || '—'}</div>
+                        <div className="text-xs text-muted-foreground">{c?.state}</div>
+                      </td>
+                      <td className="px-5 py-3">{userIsPro ? (l.owner_name || '—') : maskOwnerName(l.owner_name)}</td>
+                      <td className="px-5 py-3 text-right font-medium">
+                        {userIsPro ? formatCurrency(l.surplus_amount) : maskAmountAsRange(l.surplus_amount)}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {l.sale_date ? format(new Date(l.sale_date), 'MMM d, yyyy') : '—'}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                          {l.status || 'new'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right text-muted-foreground">{l.score ?? '—'}</td>
+                    </tr>
+                  );
+                })}
+                {!isLoading && pageRows.length === 0 && (
+                  <tr><td colSpan={6} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 && (
+            <div className="px-5 py-3 border-t border-border flex items-center justify-between text-sm">
+              <div className="text-muted-foreground">Page {page + 1} of {totalPages}</div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0}>Prev</Button>
+                <Button variant="outline" size="sm" onClick={() => setPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1}>Next</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {!userIsPro && <UpgradeCTA title="See every lead, unmasked" description="Real owner names, exact amounts, all counties, advanced filters, and CSV export." />}
+      </div>
+    </div>
+  );
+}
+
+function FilterField({ label, children }) {
+  return (
+    <div>
+      <label className="text-[10px] tracking-widest uppercase text-muted-foreground block mb-1.5">{label}</label>
+      {children}
+    </div>
+  );
+}

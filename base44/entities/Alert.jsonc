@@ -1,0 +1,25 @@
+{
+  "name": "Alert",
+  "type": "object",
+  "properties": {
+    "county_id": {
+      "type": "string"
+    },
+    "min_amount": {
+      "type": "number"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "rls": {
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  },
+  "required": []
+}

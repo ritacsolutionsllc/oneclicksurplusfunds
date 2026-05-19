@@ -1,0 +1,79 @@
+{
+  "name": "SurplusLead",
+  "type": "object",
+  "properties": {
+    "funds_list_id": {
+      "type": "string"
+    },
+    "county_id": {
+      "type": "string",
+      "description": "FK to County.id"
+    },
+    "county_slug": {
+      "type": "string",
+      "description": "Denormalized for fast filtering"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "parcel_id": {
+      "type": "string"
+    },
+    "property_addr": {
+      "type": "string"
+    },
+    "surplus_amount": {
+      "type": "number"
+    },
+    "sale_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "deadline_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "surplus_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale",
+        "foreclosure",
+        "mortgage",
+        "other"
+      ],
+      "default": "tax_sale"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "in_research",
+        "contacted",
+        "claimed",
+        "paid",
+        "dead"
+      ],
+      "default": "new"
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "enriched": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "county_id",
+    "owner_name",
+    "surplus_amount"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Agreement",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "assignment",
+        "fee_agreement",
+        "poa",
+        "other"
+      ],
+      "default": "fee_agreement"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "sent",
+        "signed",
+        "void"
+      ],
+      "default": "draft"
+    },
+    "fee_percent": {
+      "type": "number"
+    },
+    "fee_amount": {
+      "type": "number"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rendered_text": {
+      "type": "string"
+    }
+  },
+  "rls": {
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  },
+  "required": []
+}

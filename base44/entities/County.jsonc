@@ -1,0 +1,87 @@
+{
+  "name": "County",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "URL-safe identifier, e.g. inyo-ca"
+    },
+    "rank": {
+      "type": "integer"
+    },
+    "name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "description": "2-letter state code"
+    },
+    "population": {
+      "type": "integer"
+    },
+    "list_url": {
+      "type": "string",
+      "description": "Official surplus funds list URL"
+    },
+    "source": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "rules_text": {
+      "type": "string",
+      "description": "Full claim rules text"
+    },
+    "claim_deadline": {
+      "type": "string",
+      "description": "Human-readable deadline"
+    },
+    "last_scraped": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "assessor_url": {
+      "type": "string"
+    },
+    "filing_office": {
+      "type": "string"
+    },
+    "office_addr": {
+      "type": "string"
+    },
+    "office_email": {
+      "type": "string"
+    },
+    "office_phone": {
+      "type": "string"
+    },
+    "deadline_days": {
+      "type": "integer",
+      "description": "Days to file after sale"
+    },
+    "easy_rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "fee_cap": {
+      "type": "number",
+      "description": "Maximum fee percentage allowed"
+    },
+    "requires_court": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_demo": {
+      "type": "boolean",
+      "default": false,
+      "description": "Available to free users"
+    }
+  },
+  "required": [
+    "slug",
+    "name",
+    "state"
+  ]
+}

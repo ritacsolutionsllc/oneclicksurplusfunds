@@ -1,0 +1,63 @@
+{
+  "name": "ContactLog",
+  "type": "object",
+  "properties": {
+    "claimant_id": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "email",
+        "sms",
+        "mail",
+        "in_person",
+        "other"
+      ],
+      "default": "phone"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "outbound",
+        "inbound"
+      ],
+      "default": "outbound"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "attempted",
+        "connected",
+        "voicemail",
+        "no_answer",
+        "replied",
+        "bounced"
+      ],
+      "default": "attempted"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "duration": {
+      "type": "integer",
+      "description": "Duration in seconds"
+    },
+    "external_id": {
+      "type": "string"
+    }
+  },
+  "rls": {
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  },
+  "required": []
+}

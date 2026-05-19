@@ -1,0 +1,88 @@
+import React from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { PLAN_LABELS } from '@/lib/plan';
+import PageHeader from '@/components/common/PageHeader';
+import { Card } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Shield } from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function Admin() {
+  const qc = useQueryClient();
+  const { data: me } = useCurrentUser();
+
+  const { data: users = [], isLoading } = useQuery({
+    queryKey: ['all_users'],
+    queryFn: () => base44.entities.User.list('-created_date', 500),
+    enabled: me?.role === 'admin',
+  });
+
+  const updatePlan = useMutation({
+    mutationFn: ({ id, plan }) => base44.entities.User.update(id, { plan }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['all_users'] });
+      toast.success('Plan updated');
+    },
+    onError: () => toast.error('Could not update plan'),
+  });
+
+  if (me && me.role !== 'admin') {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-16 text-center">
+        <Shield className="w-8 h-8 mx-auto text-muted-foreground" />
+        <h1 className="font-display text-3xl mt-4">Admins only</h1>
+        <p className="text-muted-foreground mt-2">You don't have access to this page.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-fade-in">
+      <PageHeader
+        eyebrow="Admin"
+        title="User management."
+        description="Manually set plan values for testing. In production, plans are set by Stripe/PayPal webhooks."
+      />
+
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10">
+        <Card className="overflow-hidden">
+          <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground border-b border-border">
+            <div className="col-span-4">User</div>
+            <div className="col-span-3">Role</div>
+            <div className="col-span-3">Plan</div>
+            <div className="col-span-2">Change plan</div>
+          </div>
+          {isLoading ? (
+            <div className="p-6 text-muted-foreground">Loading…</div>
+          ) : (
+            <div className="divide-y divide-border">
+              {users.map((u) => (
+                <div key={u.id} className="grid grid-cols-12 gap-4 px-5 py-4 items-center">
+                  <div className="col-span-12 md:col-span-4">
+                    <div className="font-medium">{u.full_name || '—'}</div>
+                    <div className="text-xs text-muted-foreground">{u.email}</div>
+                  </div>
+                  <div className="col-span-6 md:col-span-3 text-sm text-muted-foreground capitalize">{u.role || 'user'}</div>
+                  <div className="col-span-6 md:col-span-3 text-sm">{PLAN_LABELS[u.plan] || 'Free'}</div>
+                  <div className="col-span-12 md:col-span-2">
+                    <Select value={u.plan || 'free'} onValueChange={(plan) => updatePlan.mutate({ id: u.id, plan })}>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="free">Free</SelectItem>
+                        <SelectItem value="pro_weekly">Pro Weekly</SelectItem>
+                        <SelectItem value="pro_monthly">Pro Monthly</SelectItem>
+                        <SelectItem value="pro_annual">Pro Annual</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

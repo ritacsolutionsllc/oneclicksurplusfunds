@@ -1,0 +1,48 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "saved_searches": {
+      "type": "object",
+      "description": "Saved filter searches as JSON"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro_weekly",
+        "pro_monthly",
+        "pro_annual"
+      ],
+      "default": "free",
+      "description": "Current subscription plan"
+    },
+    "billing_provider": {
+      "type": "string",
+      "enum": [
+        "stripe",
+        "paypal",
+        "none"
+      ],
+      "default": "none"
+    },
+    "billing_customer_id": {
+      "type": "string"
+    },
+    "subscription_id": {
+      "type": "string"
+    },
+    "trial_ends_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "current_period_end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cancel_at_period_end": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

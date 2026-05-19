@@ -1,0 +1,33 @@
+{
+  "name": "FundsList",
+  "type": "object",
+  "properties": {
+    "county_id": {
+      "type": "string",
+      "description": "FK to County.id"
+    },
+    "scrape_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "success",
+        "error",
+        "stale"
+      ],
+      "default": "pending"
+    },
+    "funds_data": {
+      "type": "object"
+    },
+    "error_msg": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "county_id"
+  ]
+}

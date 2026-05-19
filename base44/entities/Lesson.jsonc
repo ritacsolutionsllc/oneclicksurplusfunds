@@ -1,0 +1,50 @@
+{
+  "name": "Lesson",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string",
+      "description": "Markdown content"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Basics",
+        "Advanced",
+        "County Playbooks",
+        "Legal",
+        "OSINT"
+      ],
+      "default": "Basics"
+    },
+    "required_plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro"
+      ],
+      "default": "free"
+    },
+    "duration_min": {
+      "type": "integer",
+      "description": "Estimated reading time in minutes"
+    }
+  },
+  "required": [
+    "title",
+    "slug"
+  ]
+}
