@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
+import ProfitCalculator from '@/components/claim/ProfitCalculator';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -146,6 +147,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="documents" className="mt-6 space-y-6">
+          <ProfitCalculator surplusAmount={claim.amount} />
           <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
           <GeneratePdfCard claimId={id} ownerName={claim.owner_name} userIsPro={userIsPro} />
         </TabsContent>
