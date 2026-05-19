@@ -13,15 +13,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Plus, Briefcase, ChevronRight, AlertCircle } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import ClaimsKanban from '@/components/workspace/ClaimsKanban';
 
 export default function Workspace() {
   const { data: user } = useCurrentUser();
   const userIsPro = isPro(user?.plan);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState('kanban');
   const [form, setForm] = useState({
     county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium',
   });
@@ -82,6 +84,22 @@ export default function Workspace() {
             <div className="text-xs text-muted-foreground hidden sm:block">
               {activeClaims.length} of {userIsPro ? '∞' : max} active
             </div>
+            <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setView('kanban')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'kanban' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" /> Board
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <List className="w-3.5 h-3.5" /> List
+              </button>
+            </div>
             <Button onClick={handleNew}>
               <Plus className="w-4 h-4 mr-1.5" /> New claim
             </Button>
@@ -101,31 +119,51 @@ export default function Workspace() {
           </div>
         )}
 
-        <section>
-          <h2 className="font-display text-2xl mb-5">Active</h2>
-          {isLoading ? (
-            <div className="text-muted-foreground">Loading…</div>
-          ) : activeClaims.length === 0 ? (
-            <EmptyState
-              icon={Briefcase}
-              title="No active claims yet"
-              description="Find a lead, build out a claim, and work it through to payout."
-              action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
-            />
-          ) : (
-            <Card className="overflow-hidden">
-              <ClaimsTable claims={activeClaims} />
-            </Card>
-          )}
-        </section>
-
-        {closedClaims.length > 0 && (
+        {view === 'kanban' ? (
           <section>
-            <h2 className="font-display text-2xl mb-5">Closed</h2>
-            <Card className="overflow-hidden">
-              <ClaimsTable claims={closedClaims} />
-            </Card>
+            <h2 className="font-display text-2xl mb-5">Pipeline</h2>
+            {isLoading ? (
+              <div className="text-muted-foreground">Loading…</div>
+            ) : claims.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No claims yet"
+                description="Find a lead, build out a claim, and work it through to payout."
+                action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
+              />
+            ) : (
+              <ClaimsKanban claims={claims} />
+            )}
           </section>
+        ) : (
+          <>
+            <section>
+              <h2 className="font-display text-2xl mb-5">Active</h2>
+              {isLoading ? (
+                <div className="text-muted-foreground">Loading…</div>
+              ) : activeClaims.length === 0 ? (
+                <EmptyState
+                  icon={Briefcase}
+                  title="No active claims yet"
+                  description="Find a lead, build out a claim, and work it through to payout."
+                  action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
+                />
+              ) : (
+                <Card className="overflow-hidden">
+                  <ClaimsTable claims={activeClaims} />
+                </Card>
+              )}
+            </section>
+
+            {closedClaims.length > 0 && (
+              <section>
+                <h2 className="font-display text-2xl mb-5">Closed</h2>
+                <Card className="overflow-hidden">
+                  <ClaimsTable claims={closedClaims} />
+                </Card>
+              </section>
+            )}
+          </>
         )}
 
         {!userIsPro && <UpgradeCTA title="Run an unlimited pipeline" description="Pro removes the claim cap and unlocks agreements, full activity timeline, OSINT integration, and export." />}
