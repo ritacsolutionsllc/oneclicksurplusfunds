@@ -42,6 +42,10 @@
     },
     "notes": {
       "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Extra detail beyond the title, up to 1000 chars"
     }
   },
   "required": [

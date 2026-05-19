@@ -25,6 +25,10 @@
     },
     "error_msg": {
       "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Brief summary of this list/scrape run, up to 1000 chars"
     }
   },
   "required": [

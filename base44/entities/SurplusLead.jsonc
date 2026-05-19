@@ -69,6 +69,10 @@
     },
     "source": {
       "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line lead summary, up to 1000 chars"
     }
   },
   "required": [

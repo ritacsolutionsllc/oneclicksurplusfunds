@@ -11,6 +11,10 @@
     "active": {
       "type": "boolean",
       "default": true
+    },
+    "description": {
+      "type": "string",
+      "description": "Label for this alert, e.g. 'CA rural counties > 10k surplus', up to 1000 chars"
     }
   },
   "rls": {

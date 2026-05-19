@@ -71,6 +71,10 @@
     },
     "court_case_num": {
       "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "One-line claim summary for list views, up to 1000 chars"
     }
   },
   "required": [
