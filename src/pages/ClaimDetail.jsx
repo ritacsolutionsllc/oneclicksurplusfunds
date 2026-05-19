@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
 import { trackEvent, EVENTS } from '@/lib/analytics';
+import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -392,10 +393,11 @@ function AgreementRow({ agreement: a }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [showSig, setShowSig] = useState(false);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
   const signLink = a.sign_token ? `${window.location.origin}/sign/${a.sign_token}` : null;
 
-  const sendForSignature = async () => {
+  const sendForSignature = async ({ recipient_email, recipient_name }) => {
     setBusy(true);
     try {
       const token = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
@@ -403,6 +405,9 @@ function AgreementRow({ agreement: a }) {
         sign_token: token,
         status: 'sent',
         sent_at: new Date().toISOString(),
+        recipient_email,
+        recipient_name,
+        reminder_sent_at: null,
       });
       const link = `${window.location.origin}/sign/${token}`;
       await navigator.clipboard.writeText(link).catch(() => {});
@@ -411,7 +416,8 @@ function AgreementRow({ agreement: a }) {
         agreement_id: a.id,
         type: a.type,
       });
-      toast.success('Sign link copied to clipboard');
+      toast.success('Sign link copied. A reminder will auto-send in 48h if unsigned.');
+      setSendDialogOpen(false);
       qc.invalidateQueries({ queryKey: ['agreements', a.claim_id] });
     } catch {
       toast.error('Could not create sign link');
@@ -445,8 +451,8 @@ function AgreementRow({ agreement: a }) {
             </Button>
           )}
           {a.status !== 'signed' && !a.sign_token && (
-            <Button size="sm" onClick={sendForSignature} disabled={busy}>
-              <Send className="w-3.5 h-3.5 mr-1.5" /> {busy ? 'Creating…' : 'Send for signature'}
+            <Button size="sm" onClick={() => setSendDialogOpen(true)} disabled={busy}>
+              <Send className="w-3.5 h-3.5 mr-1.5" /> Send for signature
             </Button>
           )}
           {a.status !== 'signed' && a.sign_token && (
@@ -456,11 +462,23 @@ function AgreementRow({ agreement: a }) {
           )}
         </div>
       </div>
+      {a.recipient_email && a.status === 'sent' && (
+        <div className="text-xs text-muted-foreground mt-2">
+          Sent to {a.recipient_email}
+          {a.reminder_sent_at && ` · reminder sent ${format(new Date(a.reminder_sent_at), 'MMM d')}`}
+        </div>
+      )}
       {showSig && a.signature_data_url && (
         <div className="mt-3 rounded-md border border-border bg-card p-3 inline-block">
           <img src={a.signature_data_url} alt="Signature" className="max-h-24" />
         </div>
       )}
+      <SendForSignatureDialog
+        open={sendDialogOpen}
+        onOpenChange={setSendDialogOpen}
+        onConfirm={sendForSignature}
+        isPending={busy}
+      />
     </div>
   );
 }
