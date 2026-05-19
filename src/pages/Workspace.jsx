@@ -17,6 +17,7 @@ import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List } from 'lu
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
+import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 
 export default function Workspace() {
@@ -115,6 +116,8 @@ export default function Workspace() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
+        {!isLoading && claims.length > 0 && <WorkspaceSummary claims={claims} />}
+
         {atLimit && !userIsPro && (
           <div className="border border-accent/40 bg-accent/10 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-accent-foreground mt-0.5 flex-shrink-0" />
