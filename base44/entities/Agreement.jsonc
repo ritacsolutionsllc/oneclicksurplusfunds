@@ -59,6 +59,10 @@
     "sent_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "description": {
+      "type": "string",
+      "description": "Brief summary of the agreement, up to 1000 chars"
     }
   },
   "rls": {
