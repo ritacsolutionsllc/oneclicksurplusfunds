@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
@@ -142,6 +142,7 @@ export default function ClaimDetail() {
 
         <TabsContent value="documents" className="mt-6 space-y-6">
           <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
+          <GeneratePdfCard claimId={id} ownerName={claim.owner_name} userIsPro={userIsPro} />
         </TabsContent>
 
         <TabsContent value="submission" className="mt-6 space-y-6">
@@ -355,7 +356,7 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
         </Button>
       </Card>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden mb-6">
         <div className="px-5 py-3 bg-muted/30 border-b border-border text-sm font-medium">Agreements ({agreements.length})</div>
         {agreements.length === 0 ? (
           <div className="px-5 py-10 text-center text-muted-foreground italic text-sm">No agreements yet.</div>
@@ -377,5 +378,53 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
         )}
       </Card>
     </>
+  );
+}
+
+function GeneratePdfCard({ claimId, ownerName, userIsPro }) {
+  const [busy, setBusy] = useState(false);
+
+  const handleGenerate = async () => {
+    if (!userIsPro) {
+      toast.error('PDF generation is a Pro feature.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await base44.functions.invoke('generateClaimAgreementPdf', { claim_id: claimId }, { responseType: 'blob' });
+      const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'application/pdf' });
+      const safeName = (ownerName || 'claim').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = `fee_agreement_${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(downloadUrl);
+      toast.success('PDF generated');
+    } catch (err) {
+      toast.error('Could not generate PDF');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="p-6 flex items-start justify-between gap-6 flex-wrap">
+      <div className="max-w-xl">
+        <h3 className="font-display text-xl flex items-center gap-2">
+          Generate fee agreement PDF
+          {!userIsPro && <ProBadge />}
+        </h3>
+        <p className="text-sm text-muted-foreground mt-2">
+          Builds a printable fee agreement pre-filled with this claim's owner, property, county, deadline, surplus amount, and a 30% fee structure.
+        </p>
+      </div>
+      <Button onClick={handleGenerate} disabled={busy || !userIsPro}>
+        <Download className="w-4 h-4 mr-1.5" />
+        {busy ? 'Generating…' : 'Generate PDF'}
+      </Button>
+    </Card>
   );
 }
