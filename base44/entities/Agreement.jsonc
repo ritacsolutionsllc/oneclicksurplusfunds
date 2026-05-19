@@ -37,6 +37,28 @@
     },
     "rendered_text": {
       "type": "string"
+    },
+    "sign_token": {
+      "type": "string",
+      "description": "Unique token for the public sign link"
+    },
+    "signer_name": {
+      "type": "string",
+      "description": "Name typed by the signer when signing"
+    },
+    "signer_email": {
+      "type": "string"
+    },
+    "signature_data_url": {
+      "type": "string",
+      "description": "Base64 PNG of the drawn or typed signature"
+    },
+    "signer_ip": {
+      "type": "string"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "rls": {

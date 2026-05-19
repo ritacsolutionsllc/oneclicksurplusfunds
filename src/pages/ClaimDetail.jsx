@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
@@ -363,21 +363,84 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
         ) : (
           <div className="divide-y divide-border">
             {agreements.map((a) => (
-              <div key={a.id} className="px-5 py-4 flex items-center justify-between flex-wrap gap-3">
-                <div>
-                  <div className="font-medium capitalize">{a.type.replace('_', ' ')}</div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {a.fee_percent != null && `${a.fee_percent}%`}
-                    {a.fee_amount != null && ` · ${formatCurrency(a.fee_amount)}`}
-                  </div>
-                </div>
-                <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted">{a.status}</span>
-              </div>
+              <AgreementRow key={a.id} agreement={a} />
             ))}
           </div>
         )}
       </Card>
     </>
+  );
+}
+
+function AgreementRow({ agreement: a }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [showSig, setShowSig] = useState(false);
+
+  const signLink = a.sign_token ? `${window.location.origin}/sign/${a.sign_token}` : null;
+
+  const sendForSignature = async () => {
+    setBusy(true);
+    try {
+      const token = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
+      await base44.entities.Agreement.update(a.id, {
+        sign_token: token,
+        status: 'sent',
+        sent_at: new Date().toISOString(),
+      });
+      const link = `${window.location.origin}/sign/${token}`;
+      await navigator.clipboard.writeText(link).catch(() => {});
+      toast.success('Sign link copied to clipboard');
+      qc.invalidateQueries({ queryKey: ['agreements', a.claim_id] });
+    } catch {
+      toast.error('Could not create sign link');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyLink = async () => {
+    if (!signLink) return;
+    await navigator.clipboard.writeText(signLink).catch(() => {});
+    toast.success('Link copied');
+  };
+
+  return (
+    <div className="px-5 py-4">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <div className="font-medium capitalize">{a.type.replace('_', ' ')}</div>
+          <div className="text-xs text-muted-foreground mt-1">
+            {a.fee_percent != null && `${a.fee_percent}%`}
+            {a.fee_amount != null && ` · ${formatCurrency(a.fee_amount)}`}
+            {a.signed_at && ` · signed ${format(new Date(a.signed_at), 'MMM d, yyyy')}${a.signer_name ? ' by ' + a.signer_name : ''}`}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full ${a.status === 'signed' ? 'bg-green-100 text-green-800' : 'bg-muted'}`}>{a.status}</span>
+          {a.status === 'signed' && a.signature_data_url && (
+            <Button size="sm" variant="outline" onClick={() => setShowSig((s) => !s)}>
+              <PenLine className="w-3.5 h-3.5 mr-1.5" /> {showSig ? 'Hide' : 'View'} signature
+            </Button>
+          )}
+          {a.status !== 'signed' && !a.sign_token && (
+            <Button size="sm" onClick={sendForSignature} disabled={busy}>
+              <Send className="w-3.5 h-3.5 mr-1.5" /> {busy ? 'Creating…' : 'Send for signature'}
+            </Button>
+          )}
+          {a.status !== 'signed' && a.sign_token && (
+            <Button size="sm" variant="outline" onClick={copyLink}>
+              <LinkIcon className="w-3.5 h-3.5 mr-1.5" /> Copy sign link
+            </Button>
+          )}
+        </div>
+      </div>
+      {showSig && a.signature_data_url && (
+        <div className="mt-3 rounded-md border border-border bg-card p-3 inline-block">
+          <img src={a.signature_data_url} alt="Signature" className="max-h-24" />
+        </div>
+      )}
+    </div>
   );
 }
 

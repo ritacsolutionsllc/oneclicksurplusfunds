@@ -17,6 +17,7 @@ import Workspace from '@/pages/Workspace';
 import ClaimDetail from '@/pages/ClaimDetail';
 import Upgrade from '@/pages/Upgrade';
 import Admin from '@/pages/Admin';
+import Sign from '@/pages/Sign';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -40,6 +41,7 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
+      <Route path="/sign/:token" element={<Sign />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/learn" element={<Learn />} />
