@@ -15,6 +15,7 @@ import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, D
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -82,7 +83,10 @@ export default function ClaimDetail() {
         </div>
         <div className="text-right">
           <div className="font-display text-3xl">{formatCurrency(claim.amount)}</div>
-          <Select value={claim.status} onValueChange={(v) => updateMutation.mutate({ status: v })}>
+          <Select value={claim.status} onValueChange={(v) => {
+            trackEvent(EVENTS.CLAIM_STATUS_CHANGED, { claim_id: id, from_status: claim.status, to_status: v, via: 'detail_select' });
+            updateMutation.mutate({ status: v });
+          }}>
             <SelectTrigger className="w-40 mt-2"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="open">Open</SelectItem>
@@ -189,8 +193,14 @@ function ContactSection({ claimId, logs }) {
       claim_id: claimId,
       duration: data.duration ? parseInt(data.duration, 10) : null,
     }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['contact_logs', claimId] });
+      trackEvent(EVENTS.CONTACT_LOGGED, {
+        claim_id: claimId,
+        channel: form.channel,
+        direction: form.direction,
+        status: form.status,
+      });
       setForm({ channel: 'phone', direction: 'outbound', status: 'attempted', notes: '', duration: '' });
       toast.success('Contact logged');
     },
@@ -295,8 +305,14 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
       fee_percent: data.fee_percent ? parseFloat(data.fee_percent) : null,
       fee_amount: data.fee_amount ? parseFloat(data.fee_amount) : null,
     }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['agreements', claimId] });
+      trackEvent(EVENTS.AGREEMENT_CREATED, {
+        claim_id: claimId,
+        agreement_id: created?.id || null,
+        type: form.type,
+        status: form.status,
+      });
       setForm({ type: 'fee_agreement', fee_percent: '', fee_amount: '', status: 'draft' });
       toast.success('Agreement added');
     },
@@ -390,6 +406,11 @@ function AgreementRow({ agreement: a }) {
       });
       const link = `${window.location.origin}/sign/${token}`;
       await navigator.clipboard.writeText(link).catch(() => {});
+      trackEvent(EVENTS.AGREEMENT_SENT_FOR_SIGNATURE, {
+        claim_id: a.claim_id,
+        agreement_id: a.id,
+        type: a.type,
+      });
       toast.success('Sign link copied to clipboard');
       qc.invalidateQueries({ queryKey: ['agreements', a.claim_id] });
     } catch {
@@ -465,6 +486,7 @@ function GeneratePdfCard({ claimId, ownerName, userIsPro }) {
       a.click();
       a.remove();
       URL.revokeObjectURL(downloadUrl);
+      trackEvent(EVENTS.CLAIM_PDF_GENERATED, { claim_id: claimId });
       toast.success('PDF generated');
     } catch (err) {
       toast.error('Could not generate PDF');

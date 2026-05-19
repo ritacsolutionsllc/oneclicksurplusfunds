@@ -9,6 +9,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/plan';
 import SignaturePad from '@/components/sign/SignaturePad';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 export default function Sign() {
   const { token } = useParams();
@@ -50,6 +51,10 @@ export default function Sign() {
         signer_name: name.trim(),
         signer_email: email.trim() || null,
         signature_data_url: signature,
+      });
+      trackEvent(EVENTS.AGREEMENT_SIGNED, {
+        agreement_id: agreement?.id || null,
+        type: agreement?.type || null,
       });
       setDone(true);
       toast.success('Signed — thank you.');

@@ -17,6 +17,7 @@ import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List } from 'lu
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 export default function Workspace() {
   const { data: user } = useCurrentUser();
@@ -46,10 +47,16 @@ export default function Workspace() {
       status: 'open',
       user_id: user?.email,
     }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['claims'] });
       setOpen(false);
       setForm({ county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium' });
+      trackEvent(EVENTS.CLAIM_CREATED, {
+        claim_id: created?.id || null,
+        state: created?.state || null,
+        priority: created?.priority || null,
+        has_amount: !!created?.amount,
+      });
       toast.success('Claim created');
     },
     onError: () => toast.error('Could not create claim'),

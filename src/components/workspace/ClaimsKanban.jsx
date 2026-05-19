@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/plan';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { Calendar } from 'lucide-react';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 export const KANBAN_COLUMNS = [
   { id: 'open', title: 'New' },
@@ -50,8 +51,15 @@ export default function ClaimsKanban({ claims }) {
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
     const newStatus = destination.droppableId;
+    const prevStatus = source.droppableId;
     setLocalClaims((prev) => prev.map((c) => (c.id === draggableId ? { ...c, status: newStatus } : c)));
     updateStatus.mutate({ id: draggableId, status: newStatus });
+    trackEvent(EVENTS.CLAIM_STATUS_CHANGED, {
+      claim_id: draggableId,
+      from_status: prevStatus,
+      to_status: newStatus,
+      via: 'kanban_drag',
+    });
     toast.success(`Moved to ${KANBAN_COLUMNS.find((c) => c.id === newStatus)?.title}`);
   };
 
