@@ -25,6 +25,7 @@ Deno.serve(async (req) => {
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
     const plan = PRICE_TO_PLAN[price_id];
+    const isAnnual = plan.endsWith('_annual');
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -38,6 +39,7 @@ Deno.serve(async (req) => {
         plan,
       },
       subscription_data: {
+        ...(isAnnual ? { trial_period_days: 7 } : {}),
         metadata: {
           base44_app_id: Deno.env.get('BASE44_APP_ID'),
           user_email: user.email,

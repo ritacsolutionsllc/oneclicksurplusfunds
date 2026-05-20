@@ -136,6 +136,11 @@ export default function Upgrade() {
               <span className="text-lg text-muted-foreground font-sans">/{PLAN_PRICING[starterKey].interval}</span>
             </div>
             <p className="text-muted-foreground mt-2">Lists & templates only. No schooling.</p>
+            {billing === 'annual' && (
+              <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent/20 text-accent-foreground">
+                <Sparkles className="w-3 h-3" /> 7-day free trial
+              </div>
+            )}
             <div className="mt-6">
               {user?.plan === starterKey ? (
                 <Button variant="outline" disabled className="w-full">Your current plan</Button>
@@ -182,6 +187,11 @@ export default function Upgrade() {
               {proKey === 'pro_monthly' && 'Full platform. Cancel anytime.'}
               {proKey === 'pro_annual' && 'Save 20% vs monthly. For serious operators.'}
             </p>
+            {proKey === 'pro_annual' && (
+              <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent text-accent-foreground">
+                <Sparkles className="w-3 h-3" /> 7-day free trial
+              </div>
+            )}
             <div className="mt-6">
               {user?.plan === proKey ? (
                 <Button variant="outline" disabled className="w-full border-primary-foreground/30 text-primary-foreground">Your current plan</Button>
