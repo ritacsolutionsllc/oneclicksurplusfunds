@@ -18,6 +18,7 @@ import ProBadge from '@/components/common/ProBadge';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
 import ProfitCalculator from '@/components/claim/ProfitCalculator';
+import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -102,7 +103,11 @@ export default function ClaimDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="research" className="mt-10">
+      <div className="mt-8">
+        <ClaimProgressBar claim={claim} agreements={agreements} />
+      </div>
+
+      <Tabs defaultValue="research" className="mt-8">
         <TabsList className="grid grid-cols-4 w-full max-w-2xl">
           <TabsTrigger value="research"><Search className="w-3.5 h-3.5 mr-1.5" /> Research</TabsTrigger>
           <TabsTrigger value="contact"><Phone className="w-3.5 h-3.5 mr-1.5" /> Contact</TabsTrigger>
