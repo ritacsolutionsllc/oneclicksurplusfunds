@@ -3,11 +3,11 @@ import Stripe from 'npm:stripe@17.5.0';
 
 // Price IDs mapped to plan keys — must match lib/plan.js
 const PRICE_TO_PLAN = {
-  'price_1TYxVrK4iX552AxTJ87uYllK': 'starter_weekly',
-  'price_1TYxVrK4iX552AxTM1zl0qsa': 'starter_monthly',
-  'price_1TYxVrK4iX552AxTgzy0oeBu': 'starter_annual',
-  'price_1TYxVrK4iX552AxTqG65QRJw': 'pro_monthly',
-  'price_1TYxVrK4iX552AxTtBqvtX6t': 'pro_annual',
+  'price_1TZfvfGjV1Qo4p4LRYkolVHt': 'starter_weekly',
+  'price_1TZfvfGjV1Qo4p4L3RqM9vVV': 'starter_monthly',
+  'price_1TZfvfGjV1Qo4p4LhZL9QbBO': 'starter_annual',
+  'price_1TZfvfGjV1Qo4p4LrCo3kKyZ': 'pro_monthly',
+  'price_1TZfvfGjV1Qo4p4LVYaCt9JU': 'pro_annual',
 };
 
 Deno.serve(async (req) => {
