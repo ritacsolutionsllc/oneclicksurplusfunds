@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
+import PlanStats from '@/components/admin/PlanStats';
 
 export default function Admin() {
   const qc = useQueryClient();
@@ -47,6 +48,7 @@ export default function Admin() {
       />
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10">
+        <PlanStats />
         <Card className="overflow-hidden">
           <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground border-b border-border">
             <div className="col-span-4">User</div>
@@ -71,7 +73,9 @@ export default function Admin() {
                       <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="free">Free</SelectItem>
-                        <SelectItem value="pro_weekly">Pro Weekly</SelectItem>
+                        <SelectItem value="starter_weekly">Starter Weekly</SelectItem>
+                        <SelectItem value="starter_monthly">Starter Monthly</SelectItem>
+                        <SelectItem value="starter_annual">Starter Annual</SelectItem>
                         <SelectItem value="pro_monthly">Pro Monthly</SelectItem>
                         <SelectItem value="pro_annual">Pro Annual</SelectItem>
                       </SelectContent>
