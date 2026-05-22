@@ -8,6 +8,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ExternalLink, Mail, Phone, MapPin, Clock, Scale, DollarSign, Star, Lock, CheckCircle2 } from 'lucide-react';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
+import DifficultyBadge from '@/components/common/DifficultyBadge';
+import { getDifficulty } from '@/lib/countyDifficulty';
+import { addDays, format as fmtDate } from 'date-fns';
 
 export default function PlaybookDetail() {
   const { slug } = useParams();
@@ -63,9 +66,13 @@ export default function PlaybookDetail() {
       <div className="flex items-start justify-between gap-6 flex-wrap">
         <div>
           <div className="text-[11px] tracking-[0.22em] uppercase text-muted-foreground">County playbook</div>
-          <h1 className="font-display text-4xl lg:text-5xl mt-2 leading-[1.05]">{county.name}, {county.state}</h1>
+          <div className="flex items-center gap-3 mt-2 flex-wrap">
+            <h1 className="font-display text-4xl lg:text-5xl leading-[1.05]">{county.name}, {county.state}</h1>
+            <DifficultyBadge county={county} size="lg" />
+          </div>
           <p className="text-muted-foreground mt-3">
-            {county.population ? `Pop. ${county.population.toLocaleString()}` : ''}
+            {getDifficulty(county)?.description}
+            {county.population ? ` · Pop. ${county.population.toLocaleString()}` : ''}
             {county.rank ? ` · Rank #${county.rank}` : ''}
           </p>
         </div>
@@ -106,9 +113,12 @@ export default function PlaybookDetail() {
                 ))}
               </ol>
               <div className="mt-6 pt-5 border-t border-border">
-                <Link to="/workspace">
+                <Link to={buildStartClaimHref(county)}>
                   <Button className="w-full"><CheckCircle2 className="w-4 h-4 mr-2" /> Start a claim in this county</Button>
                 </Link>
+                <p className="text-xs text-muted-foreground mt-2 text-center">
+                  We'll prefill the county, state{county.deadline_days ? `, and a ${county.deadline_days}-day deadline from today` : ''}.
+                </p>
               </div>
             </Card>
           </section>
@@ -163,6 +173,18 @@ export default function PlaybookDetail() {
       </div>
     </div>
   );
+}
+
+function buildStartClaimHref(county) {
+  const params = new URLSearchParams();
+  if (county.name) params.set('county', county.name);
+  if (county.state) params.set('state', county.state);
+  if (county.deadline_days) {
+    const d = addDays(new Date(), county.deadline_days);
+    params.set('deadline', fmtDate(d, 'yyyy-MM-dd'));
+  }
+  params.set('new', '1');
+  return `/workspace?${params.toString()}`;
 }
 
 function InfoCard({ icon: Icon, label, value }) {

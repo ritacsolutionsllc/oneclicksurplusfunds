@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Download, Lock, Search } from 'lucide-react';
 import { format } from 'date-fns';
+import DifficultyBadge from '@/components/common/DifficultyBadge';
 
 const PAGE_SIZE = 25;
 
@@ -187,6 +188,7 @@ export default function LeadFinder() {
               <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
                 <tr>
                   <th className="text-left px-5 py-3 font-medium">County</th>
+                  <th className="text-left px-5 py-3 font-medium">Difficulty</th>
                   <th className="text-left px-5 py-3 font-medium">Owner</th>
                   <th className="text-right px-5 py-3 font-medium">Amount</th>
                   <th className="text-left px-5 py-3 font-medium">Sale date</th>
@@ -203,6 +205,7 @@ export default function LeadFinder() {
                         <div className="font-medium">{c?.name || '—'}</div>
                         <div className="text-xs text-muted-foreground">{c?.state}</div>
                       </td>
+                      <td className="px-5 py-3">{c ? <DifficultyBadge county={c} /> : '—'}</td>
                       <td className="px-5 py-3">{userIsPro ? (l.owner_name || '—') : maskOwnerName(l.owner_name)}</td>
                       <td className="px-5 py-3 text-right font-medium">
                         {userIsPro ? formatCurrency(l.surplus_amount) : maskAmountAsRange(l.surplus_amount)}
@@ -220,7 +223,7 @@ export default function LeadFinder() {
                   );
                 })}
                 {!isLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={6} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
+                  <tr><td colSpan={7} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
                 )}
               </tbody>
             </table>

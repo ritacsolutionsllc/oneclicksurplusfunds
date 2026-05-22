@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -27,12 +27,31 @@ export default function Workspace() {
   const { data: user } = useCurrentUser();
   const userIsPro = isPro(user?.plan);
   const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('kanban');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [form, setForm] = useState({
     county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium',
   });
+
+  // Prefill from URL params (e.g. coming from a playbook "Start a claim" button).
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      setForm((f) => ({
+        ...f,
+        county_name: searchParams.get('county') || f.county_name,
+        state: searchParams.get('state') || f.state,
+        deadline_date: searchParams.get('deadline') || f.deadline_date,
+      }));
+      setOpen(true);
+      // Clean the URL so the dialog doesn't re-open after closing
+      const next = new URLSearchParams(searchParams);
+      next.delete('new'); next.delete('county'); next.delete('state'); next.delete('deadline');
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { data: claims = [], isLoading } = useQuery({
     queryKey: ['claims'],
