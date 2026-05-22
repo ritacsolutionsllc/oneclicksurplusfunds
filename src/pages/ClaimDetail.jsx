@@ -25,6 +25,7 @@ import ClaimActivityTimeline from '@/components/claim/ClaimActivityTimeline';
 import ClaimNextActionPanel from '@/components/claim/ClaimNextActionPanel';
 import ClaimTasksPanel from '@/components/claim/ClaimTasksPanel';
 import ClaimStageChecklist from '@/components/claim/ClaimStageChecklist';
+import ClaimDocumentsPanel from '@/components/claim/ClaimDocumentsPanel';
 import { logActivity } from '@/lib/activityLogger';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 
@@ -183,6 +184,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="documents" className="mt-6 space-y-6">
+          <ClaimDocumentsPanel claim={claim} />
           <ProfitCalculator surplusAmount={claim.amount} />
           <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
           <GeneratePdfCard claimId={id} ownerName={claim.owner_name} userIsPro={userIsPro} />

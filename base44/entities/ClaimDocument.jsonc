@@ -1,0 +1,88 @@
+{
+  "name": "ClaimDocument",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Claim this document belongs to"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable document name, e.g. 'Notarized claim form'"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "claim_form",
+        "id_proof",
+        "fee_agreement",
+        "assignment",
+        "poa",
+        "deed",
+        "heirship",
+        "tax_record",
+        "cover_letter",
+        "filing_receipt",
+        "other"
+      ],
+      "default": "other",
+      "description": "Category of document"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "missing",
+        "in_progress",
+        "ready",
+        "submitted"
+      ],
+      "default": "missing",
+      "description": "Readiness status for the packet"
+    },
+    "required": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this doc is required for the packet"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "Optional uploaded file URL"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "county_rule",
+        "manual",
+        "template"
+      ],
+      "default": "manual",
+      "description": "Where this requirement came from"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Display order in the documents list"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short indexable summary"
+    }
+  },
+  "required": [
+    "claim_id",
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}
