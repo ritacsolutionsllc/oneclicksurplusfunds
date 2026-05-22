@@ -57,18 +57,32 @@
     "message"
   ],
   "rls": {
+    "create": {
+      "user_condition": {
+        "role": "user"
+      }
+    },
     "read": {
       "$or": [
         {
           "created_by": "{{user.email}}"
         },
         {
-          "user.role": "admin"
+          "user_condition": {
+            "role": "admin"
+          }
         }
       ]
     },
-    "write": {
-      "created_by": "{{user.email}}"
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }
