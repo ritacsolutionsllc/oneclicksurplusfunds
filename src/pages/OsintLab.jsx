@@ -7,14 +7,16 @@ import { toast } from 'sonner';
 
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
-import { Microscope, Info } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Microscope, Info, Paperclip, Lock } from 'lucide-react';
 
 import OsintPersonForm from '@/components/osint/OsintPersonForm';
 import OsintResultCard from '@/components/research/OsintResultCard';
 import OsintRightRail from '@/components/osint/OsintRightRail';
-import OsintAttachMenu from '@/components/osint/OsintAttachMenu';
+import OsintAttachDialog from '@/components/osint/OsintAttachDialog';
+import OsintWhyAndChecklist from '@/components/osint/OsintWhyAndChecklist';
 import {
-  attachResultToLead, attachResultToClaim, saveResultAsClaimant,
+  attachResultToLead, attachResultToClaim, saveResultAsClaimant, selectionSummary,
 } from '@/lib/osintAttach';
 
 function todayUTC() { return new Date().toISOString().slice(0, 10); }
@@ -22,12 +24,9 @@ function todayUTC() { return new Date().toISOString().slice(0, 10); }
 const EMPTY = { first_name: '', last_name: '', city: '', state: '' };
 
 /**
- * OSINT Lab V1 — person-only. Reuses the existing `osintSearch` backend function
- * (which already does cache + quota + Enformion). This page adds:
- *   - focused single-purpose UI
- *   - attach-to-lead / attach-to-claim / save-as-claimant
- *   - Activity logging on attach (via lib/osintAttach.js)
- *   - right rail with quota + cache status + tips
+ * OSINT Lab — person search only (V1).
+ * Slice 6A: search + cache + quota + right rail.
+ * Slice 6B: per-field attach to lead/claim/claimant + Activity logging + completeness.
  */
 export default function OsintLab() {
   const { data: user } = useCurrentUser();
@@ -39,6 +38,11 @@ export default function OsintLab() {
   const [fromCache, setFromCache] = useState(null);
   const [cachedAt, setCachedAt] = useState(null);
   const [quotaInfo, setQuotaInfo] = useState(null);
+
+  // Attach dialog state
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [attachResult, setAttachResult] = useState(null);
+  const [hasAttached, setHasAttached] = useState(false);
 
   const { data: todaySearches = [] } = useQuery({
     queryKey: ['osint-searches-today', user?.email],
@@ -76,36 +80,38 @@ export default function OsintLab() {
     },
   });
 
-  // --- attach handlers -------------------------------------------------------
-  const handleAttachLead = async (result, lead) => {
-    if (!userIsPro) return toast.error('Attach is a Pro feature');
-    try {
-      await attachResultToLead({ lead, result, user });
-      toast.success(`Attached to lead: ${lead.owner_name || lead.id}`);
-    } catch (e) {
-      toast.error(e.message || 'Could not attach to lead');
-    }
-  };
+  const attachMutation = useMutation({
+    mutationFn: async ({ targetType, targetId, selection }) => {
+      if (targetType === 'lead') {
+        const lead = await base44.entities.SurplusLead.get(targetId);
+        return attachResultToLead({ lead, result: attachResult, selection, user });
+      }
+      if (targetType === 'claim') {
+        const claim = await base44.entities.Claim.get(targetId);
+        const out = await attachResultToClaim({ claim, result: attachResult, selection, user });
+        qc.invalidateQueries({ queryKey: ['claim_activities', claim.id] });
+        return out;
+      }
+      // claimant
+      return saveResultAsClaimant({ result: attachResult, selection });
+    },
+    onSuccess: (_data, vars) => {
+      const where = vars.targetType === 'claimant' ? 'new claimant' : vars.targetType;
+      toast.success(`Saved ${selectionSummary(vars.selection)} → ${where}`);
+      setAttachOpen(false);
+      setAttachResult(null);
+      setHasAttached(true);
+    },
+    onError: (err) => toast.error(err?.response?.data?.message || err.message || 'Could not attach'),
+  });
 
-  const handleAttachClaim = async (result, claim) => {
-    if (!userIsPro) return toast.error('Attach is a Pro feature');
-    try {
-      await attachResultToClaim({ claim, result, user });
-      qc.invalidateQueries({ queryKey: ['claim_activities', claim.id] });
-      toast.success(`Attached to claim · logged to Timeline`);
-    } catch (e) {
-      toast.error(e.message || 'Could not attach to claim');
+  const openAttach = (result) => {
+    if (!userIsPro) {
+      toast.error('Attach is a Pro feature');
+      return;
     }
-  };
-
-  const handleSaveClaimant = async (result) => {
-    if (!userIsPro) return toast.error('Saving claimants is a Pro feature');
-    try {
-      await saveResultAsClaimant({ result });
-      toast.success('Saved as claimant');
-    } catch (e) {
-      toast.error(e.message || 'Could not save claimant');
-    }
+    setAttachResult(result);
+    setAttachOpen(true);
   };
 
   const used = quotaInfo?.used ?? todaySearches.length;
@@ -120,6 +126,9 @@ export default function OsintLab() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-8 space-y-6 animate-fade-in">
+        {/* School layer — why this matters + mini checklist + lesson links */}
+        <OsintWhyAndChecklist hasResults={results.length > 0} hasAttached={hasAttached} />
+
         <Card className="p-4 bg-secondary/40 border-secondary">
           <div className="flex items-start gap-3 text-sm">
             <Info className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
@@ -130,7 +139,7 @@ export default function OsintLab() {
         </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Left + Center: form + results */}
+          {/* Left: form + results */}
           <div className="lg:col-span-3 space-y-6">
             <OsintPersonForm
               value={form}
@@ -156,19 +165,23 @@ export default function OsintLab() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {results.map((r, i) => (
-                    <div key={r.provider_id || i} className="relative">
+                    <div key={r.provider_id || i} className="flex flex-col">
                       <OsintResultCard
                         result={r}
-                        canAttach={false /* hide built-in attach; we provide a smarter menu below */}
+                        canAttach={false /* using a smarter dialog below */}
                         onAttach={() => {}}
                       />
-                      <div className="px-5 -mt-3 pb-4 flex justify-end">
-                        <OsintAttachMenu
+                      <div className="-mt-2 px-1 pb-1 flex justify-end">
+                        <Button
+                          size="sm"
+                          variant={userIsPro ? 'default' : 'outline'}
+                          onClick={() => openAttach(r)}
+                          className="gap-2"
                           disabled={!userIsPro}
-                          onAttachLead={(lead) => handleAttachLead(r, lead)}
-                          onAttachClaim={(claim) => handleAttachClaim(r, claim)}
-                          onAttachClaimant={() => handleSaveClaimant(r)}
-                        />
+                        >
+                          {userIsPro ? <Paperclip className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                          {userIsPro ? 'Attach fields…' : 'Pro to attach'}
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -198,6 +211,15 @@ export default function OsintLab() {
           />
         </div>
       </div>
+
+      {/* Per-field attach dialog */}
+      <OsintAttachDialog
+        open={attachOpen}
+        onOpenChange={setAttachOpen}
+        result={attachResult}
+        isSaving={attachMutation.isPending}
+        onSubmit={(payload) => attachMutation.mutate(payload)}
+      />
     </>
   );
 }
