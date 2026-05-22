@@ -5,6 +5,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import AppFooter from '@/components/layout/AppFooter';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -124,8 +125,11 @@ export default function AppLayout() {
         </div>
       )}
 
-      <main className="flex-1 lg:ml-64 pt-14 lg:pt-0 min-h-screen">
-        <Outlet />
+      <main className="flex-1 lg:ml-64 pt-14 lg:pt-0 min-h-screen flex flex-col">
+        <div className="flex-1">
+          <Outlet />
+        </div>
+        <AppFooter />
       </main>
     </div>
   );
