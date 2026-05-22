@@ -18,6 +18,7 @@ import Workspace from '@/pages/Workspace';
 import ClaimDetail from '@/pages/ClaimDetail';
 import Upgrade from '@/pages/Upgrade';
 import Admin from '@/pages/Admin';
+import ProHub from '@/pages/ProHub';
 import Sign from '@/pages/Sign';
 import About from '@/pages/About';
 import Contact from '@/pages/Contact';
@@ -57,6 +58,7 @@ const AuthenticatedApp = () => {
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/workspace/:id" element={<ClaimDetail />} />
         <Route path="/upgrade" element={<Upgrade />} />
+        <Route path="/pro" element={<ProHub />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/trust" element={<Trust />} />

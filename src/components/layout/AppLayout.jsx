@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Menu, X, Sparkles, Microscope } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Menu, X, Sparkles, Microscope, Crown } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/leads', label: 'Lead Finder', icon: Search },
   { to: '/research', label: 'Research Lab', icon: Microscope },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
+  { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
 ];
 
 export default function AppLayout() {
@@ -39,11 +40,17 @@ export default function AppLayout() {
               'flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors',
               active
                 ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
-                : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
+                : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground',
+              item.proOnly && 'border border-accent/30 bg-accent/5 hover:bg-accent/10'
             )}
           >
-            <Icon className="w-4 h-4" />
-            {item.label}
+            <Icon className={cn('w-4 h-4', item.proOnly && 'text-accent')} />
+            <span className="flex-1">{item.label}</span>
+            {item.proOnly && !userIsPro && (
+              <span className="text-[9px] tracking-widest uppercase px-1.5 py-0.5 rounded bg-accent text-accent-foreground font-semibold">
+                Pro
+              </span>
+            )}
           </Link>
         );
       })}
