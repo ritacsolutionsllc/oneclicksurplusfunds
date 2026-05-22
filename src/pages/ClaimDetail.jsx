@@ -19,6 +19,7 @@ import { trackEvent, EVENTS } from '@/lib/analytics';
 import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
 import ProfitCalculator from '@/components/claim/ProfitCalculator';
 import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
+import ClaimOsintLookup from '@/components/claim/ClaimOsintLookup';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -116,6 +117,8 @@ export default function ClaimDetail() {
         </TabsList>
 
         <TabsContent value="research" className="mt-6 space-y-6">
+          <ClaimOsintLookup claim={claim} userIsPro={userIsPro} />
+
           <Card className="p-6">
             <h3 className="font-display text-xl mb-4">Research checklist</h3>
             <ul className="space-y-2.5">
