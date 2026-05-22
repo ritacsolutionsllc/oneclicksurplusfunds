@@ -24,6 +24,11 @@
       "type": "string",
       "description": "One-sentence opener shown on cards and at the top of the article"
     },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional summary for SEO and indexing, up to 1000 chars"
+    },
     "bullets": {
       "type": "array",
       "items": {

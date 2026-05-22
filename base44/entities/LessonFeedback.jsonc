@@ -23,6 +23,11 @@
       "maxLength": 2000,
       "description": "Optional free-text comment, up to 2000 chars"
     },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional summary of feedback for indexing, up to 1000 chars"
+    },
     "user_email": {
       "type": "string"
     },

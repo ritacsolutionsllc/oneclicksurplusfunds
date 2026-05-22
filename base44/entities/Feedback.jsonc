@@ -19,6 +19,11 @@
       "maxLength": 4000,
       "description": "User's feedback content, up to 4000 chars"
     },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional summary for indexing, up to 1000 chars"
+    },
     "page_path": {
       "type": "string",
       "description": "Page the user submitted from"
