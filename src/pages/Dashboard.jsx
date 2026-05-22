@@ -18,6 +18,7 @@ import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
 import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
+import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -140,6 +141,9 @@ export default function Dashboard() {
             <LiveActivityFeed claims={claims} />
           </div>
         )}
+
+        {/* Recently updated claims */}
+        {claims.length > 0 && <RecentlyUpdatedClaims claims={claims} />}
 
         {/* Support / contact us */}
         <SupportCard userIsPro={userIsPro} />

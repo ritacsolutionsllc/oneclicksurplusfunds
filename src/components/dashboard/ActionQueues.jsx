@@ -5,19 +5,20 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  AlertTriangle, FileWarning, Target, Sparkles, ArrowRight, ChevronRight, Lock,
+  AlertTriangle, FileWarning, Target, Sparkles, ArrowRight, ChevronRight, Lock, Send,
 } from 'lucide-react';
 import { formatCurrency, isPro } from '@/lib/plan';
 import { CLAIM_STAGE_LABEL } from '@/lib/claimStageLabels';
 import {
   buildOverdueTasks, buildMissingDocsQueue, buildNextActionsQueue, buildLeadsReadyToConvert,
-  effectiveStage,
+  buildAwaitingResponseQueue, effectiveStage,
 } from '@/lib/dashboardQueues';
 
 const TABS = [
   { id: 'next',      label: "Today's actions", icon: Target,        tone: 'info' },
   { id: 'overdue',   label: 'Overdue tasks',   icon: AlertTriangle, tone: 'critical' },
   { id: 'docs',      label: 'Missing docs',    icon: FileWarning,   tone: 'warning' },
+  { id: 'awaiting',  label: 'Awaiting reply',  icon: Send,          tone: 'teal' },
   { id: 'leads',     label: 'Leads ready',     icon: Sparkles,      tone: 'new' },
 ];
 
@@ -25,6 +26,7 @@ const TONE_CLS = {
   info: 'text-info bg-info-soft',
   critical: 'text-critical bg-critical-soft',
   warning: 'text-warning bg-warning-soft',
+  teal: 'text-[hsl(var(--status-teal))] bg-[hsl(var(--status-teal)/0.12)]',
   new: 'text-status-new bg-new-soft',
 };
 
@@ -53,12 +55,14 @@ export default function ActionQueues({ claims = [], user }) {
   const overdue = useMemo(() => buildOverdueTasks(tasks, claims), [tasks, claims]);
   const missingDocs = useMemo(() => buildMissingDocsQueue(documents, claims), [documents, claims]);
   const nextActions = useMemo(() => buildNextActionsQueue(claims), [claims]);
+  const awaiting = useMemo(() => buildAwaitingResponseQueue(claims), [claims]);
   const leadsReady = useMemo(() => buildLeadsReadyToConvert(leads), [leads]);
 
   const counts = {
     next: nextActions.length,
     overdue: overdue.length,
     docs: missingDocs.length,
+    awaiting: awaiting.length,
     leads: leadsReady.length,
   };
 
@@ -104,10 +108,33 @@ export default function ActionQueues({ claims = [], user }) {
         {tab === 'next' && <NextActionsView rows={nextActions} />}
         {tab === 'overdue' && <OverdueView rows={overdue} />}
         {tab === 'docs' && <MissingDocsView rows={missingDocs} />}
+        {tab === 'awaiting' && <AwaitingView rows={awaiting} />}
         {tab === 'leads' && <LeadsReadyView rows={leadsReady} userIsPro={userIsPro} />}
       </div>
     </Card>
   );
+}
+
+function AwaitingView({ rows }) {
+  if (rows.length === 0) return <Empty message="Nothing awaiting county response right now." />;
+  return rows.slice(0, 8).map(({ claim, daysSinceFiled }) => (
+    <Link key={claim.id} to={`/workspace/${claim.id}`} className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors group">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium truncate group-hover:text-primary transition-colors">{claim.owner_name || '—'}</div>
+        <div className="text-xs text-muted-foreground mt-0.5 truncate">
+          {claim.county_name} · {formatCurrency(claim.amount)} · <span className="uppercase tracking-wider text-[10px]">{CLAIM_STAGE_LABEL[effectiveStage(claim)]}</span>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 ml-3">
+        {daysSinceFiled != null && (
+          <span className={`text-[10px] tracking-widest uppercase px-1.5 py-0.5 rounded font-medium ${daysSinceFiled > 60 ? 'bg-critical-soft text-critical' : 'bg-[hsl(var(--status-teal)/0.12)] text-[hsl(var(--status-teal))]'}`}>
+            {daysSinceFiled}d filed
+          </span>
+        )}
+        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+      </div>
+    </Link>
+  ));
 }
 
 // --- views -------------------------------------------------------------------

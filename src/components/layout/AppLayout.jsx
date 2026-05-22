@@ -18,8 +18,9 @@ const NAV = [
   { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/playbooks', label: 'Playbooks', icon: Map },
   { to: '/leads', label: 'Lead Finder', icon: Search },
-  { to: '/research', label: 'Research Lab', icon: Microscope },
+  { to: '/osint', label: 'OSINT Lab', icon: Microscope },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
+  { to: '/research', label: 'Research Lab', icon: Microscope },
   { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
   { to: '/referrals', label: 'Refer & Earn', icon: Gift },
 ];
