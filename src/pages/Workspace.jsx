@@ -9,10 +9,11 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
+import ClaimStatusBoard from '@/components/workspace/ClaimStatusBoard';
 import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
 import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
 import DeadlineAlerts from '@/components/workspace/DeadlineAlerts';
@@ -27,7 +28,7 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState('kanban');
+  const [view, setView] = useState('status');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [wizardPrefill, setWizardPrefill] = useState(null);
 
@@ -50,6 +51,12 @@ export default function Workspace() {
   const { data: claims = [], isLoading } = useQuery({
     queryKey: ['claims'],
     queryFn: () => base44.entities.Claim.list('-created_date', 200),
+    enabled: !!user,
+  });
+
+  const { data: agreements = [] } = useQuery({
+    queryKey: ['agreements'],
+    queryFn: () => base44.entities.Agreement.list('-created_date', 200),
     enabled: !!user,
   });
 
@@ -153,6 +160,13 @@ export default function Workspace() {
             <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
               <button
                 type="button"
+                onClick={() => setView('status')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'status' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <Workflow className="w-3.5 h-3.5" /> Status
+              </button>
+              <button
+                type="button"
                 onClick={() => setView('kanban')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'kanban' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -199,7 +213,36 @@ export default function Workspace() {
           </div>
         )}
 
-        {view === 'kanban' ? (
+        {view === 'status' ? (
+          <section>
+            <div className="flex items-end justify-between mb-5 flex-wrap gap-2">
+              <div>
+                <h2 className="font-display text-2xl">Claim status board</h2>
+                <p className="text-muted-foreground text-sm mt-1">
+                  Every claim, from initial research to final payout. Drag a card to advance its stage.
+                </p>
+              </div>
+            </div>
+            {isLoading ? (
+              <div className="text-muted-foreground">Loading…</div>
+            ) : claims.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No claims yet"
+                description="Find a lead, build out a claim, and work it through to payout."
+                action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
+              />
+            ) : filteredClaims.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No claims match your filters"
+                description="Try clearing search, status, or priority filters above."
+              />
+            ) : (
+              <ClaimStatusBoard claims={filteredClaims} agreements={agreements} />
+            )}
+          </section>
+        ) : view === 'kanban' ? (
           <section>
             <h2 className="font-display text-2xl mb-5">Pipeline</h2>
             {isLoading ? (
