@@ -90,7 +90,7 @@
     },
     "county_type": {
       "type": "string",
-      "description": "Size descriptor, e.g. rural county, small county, mid county, mid-large county, large county, large metro"
+      "description": "Size descriptor, e.g. rural county, small county, mid county, mid-large county, large county, large metro, mixed county"
     },
     "reason_to_include": {
       "type": "string",
@@ -98,7 +98,36 @@
     },
     "source_type": {
       "type": "string",
-      "description": "Where the source info comes from, e.g. official county page, internal priority list"
+      "description": "Where the source info comes from, e.g. official county page, official county policy, official state guidance, internal priority list, internal template row"
+    },
+    "pro_tip": {
+      "type": "string",
+      "description": "Field-tested pro tip for working this county"
+    },
+    "helpful_info": {
+      "type": "string",
+      "description": "Helpful contextual info grounded in official county guidance"
+    },
+    "template_bundle": {
+      "type": "string",
+      "description": "Name of the reusable document packet template for this county, e.g. CA_Excess_Proceeds_Packet, FL_Tax_Deed_Surplus_Packet, MI_Foreclosure_Proceeds_Packet"
+    },
+    "recommended_docs": {
+      "type": "string",
+      "description": "Semicolon-separated list of recommended documents to include in the claim packet"
+    },
+    "deadline_note": {
+      "type": "string",
+      "description": "Specific deadline guidance or watch-out for this county"
+    },
+    "workflow_note": {
+      "type": "string",
+      "description": "Recommended workflow / order-of-operations for this county"
+    },
+    "is_template": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for generic template rows (not actual counties) used to seed packets"
     }
   },
   "required": [
