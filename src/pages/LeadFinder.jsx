@@ -19,9 +19,10 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Download, Lock, Search } from 'lucide-react';
+import { Download, Lock, Search, Upload } from 'lucide-react';
 import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
+import CsvImportDialog from '@/components/leads/CsvImportDialog';
 
 const PAGE_SIZE = 25;
 
@@ -30,6 +31,7 @@ export default function LeadFinder() {
   const userIsPro = isPro(user?.plan);
   const userPlan = user?.plan || 'free';
 
+  const [importOpen, setImportOpen] = useState(false);
   const [state, setState] = useState('all');
   const [countySlug, setCountySlug] = useState('all');
   const [minAmount, setMinAmount] = useState('');
@@ -106,19 +108,25 @@ export default function LeadFinder() {
           ? 'Full live feed across every covered county. Filter, sort, and export.'
           : 'A taste of the pipeline. Upgrade to Pro for the full feed and CSV export.'}
         actions={
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <Button onClick={handleExport} disabled={!userIsPro} variant={userIsPro ? 'default' : 'outline'}>
-                    {userIsPro ? <Download className="w-4 h-4 mr-1.5" /> : <Lock className="w-4 h-4 mr-1.5" />}
-                    Export CSV
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              {!userIsPro && <TooltipContent>CSV export is a Pro feature.</TooltipContent>}
-            </Tooltip>
-          </TooltipProvider>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="w-4 h-4 mr-1.5" />
+              Import CSV
+            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Button onClick={handleExport} disabled={!userIsPro} variant={userIsPro ? 'default' : 'outline'}>
+                      {userIsPro ? <Download className="w-4 h-4 mr-1.5" /> : <Lock className="w-4 h-4 mr-1.5" />}
+                      Export CSV
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {!userIsPro && <TooltipContent>CSV export is a Pro feature.</TooltipContent>}
+              </Tooltip>
+            </TooltipProvider>
+          </div>
         }
       />
 
@@ -241,6 +249,8 @@ export default function LeadFinder() {
 
         {!userIsPro && <UpgradeCTA title="See every lead, unmasked" description="Real owner names, exact amounts, all counties, advanced filters, and CSV export." />}
       </div>
+
+      <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} counties={counties} />
     </div>
   );
 }
