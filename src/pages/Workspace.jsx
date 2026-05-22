@@ -18,6 +18,9 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
 import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
+import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
+import DeadlineAlerts from '@/components/workspace/DeadlineAlerts';
+import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 
 export default function Workspace() {
@@ -26,6 +29,7 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('kanban');
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [form, setForm] = useState({
     county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium',
   });
@@ -40,6 +44,11 @@ export default function Workspace() {
   const closedClaims = claims.filter((c) => !ACTIVE_CLAIM_STATUSES.includes(c.status));
   const max = maxActiveClaims(user?.plan);
   const atLimit = activeClaims.length >= max;
+
+  const states = React.useMemo(() => uniqueStates(claims), [claims]);
+  const filteredClaims = React.useMemo(() => applyClaimFilters(claims, filters), [claims, filters]);
+  const filteredActive = filteredClaims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
+  const filteredClosed = filteredClaims.filter((c) => !ACTIVE_CLAIM_STATUSES.includes(c.status));
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Claim.create({
@@ -118,6 +127,18 @@ export default function Workspace() {
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
         {!isLoading && claims.length > 0 && <WorkspaceSummary claims={claims} />}
 
+        {!isLoading && claims.length > 0 && <DeadlineAlerts claims={claims} />}
+
+        {!isLoading && claims.length > 0 && (
+          <WorkspaceToolbar
+            filters={filters}
+            setFilters={setFilters}
+            states={states}
+            resultCount={filteredClaims.length}
+            totalCount={claims.length}
+          />
+        )}
+
         {atLimit && !userIsPro && (
           <div className="border border-accent/40 bg-accent/10 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-accent-foreground mt-0.5 flex-shrink-0" />
@@ -141,8 +162,14 @@ export default function Workspace() {
                 description="Find a lead, build out a claim, and work it through to payout."
                 action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
               />
+            ) : filteredClaims.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No claims match your filters"
+                description="Try clearing search, status, or priority filters above."
+              />
             ) : (
-              <ClaimsKanban claims={claims} />
+              <ClaimsKanban claims={filteredClaims} />
             )}
           </section>
         ) : (
@@ -158,9 +185,15 @@ export default function Workspace() {
                   description="Find a lead, build out a claim, and work it through to payout."
                   action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
                 />
+              ) : filteredActive.length === 0 ? (
+                <EmptyState
+                  icon={Briefcase}
+                  title="No active claims match your filters"
+                  description="Adjust the toolbar to see more results."
+                />
               ) : (
                 <Card className="overflow-hidden">
-                  <ClaimsTable claims={activeClaims} />
+                  <ClaimsTable claims={filteredActive} />
                 </Card>
               )}
             </section>
@@ -168,9 +201,13 @@ export default function Workspace() {
             {closedClaims.length > 0 && (
               <section>
                 <h2 className="font-display text-2xl mb-5">Closed</h2>
-                <Card className="overflow-hidden">
-                  <ClaimsTable claims={closedClaims} />
-                </Card>
+                {filteredClosed.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">No closed claims match your filters.</div>
+                ) : (
+                  <Card className="overflow-hidden">
+                    <ClaimsTable claims={filteredClosed} />
+                  </Card>
+                )}
               </section>
             )}
           </>
