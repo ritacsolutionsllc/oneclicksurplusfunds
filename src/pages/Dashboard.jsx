@@ -14,6 +14,7 @@ import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
+import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
 
 const STATUS_TONE = {
   open: { text: 'text-info', bg: 'bg-info-soft', dot: 'bg-[hsl(var(--status-info))]' },
@@ -72,6 +73,9 @@ export default function Dashboard() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
+        {/* Announcement banner */}
+        <AnnouncementBanner />
+
         {/* Primary stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
