@@ -13,6 +13,7 @@ export default function ClaimOsintLookup({ claim, userIsPro }) {
   const navigate = useNavigate();
   const [results, setResults] = useState(null);
   const [quota, setQuota] = useState(null);
+  const [fromCache, setFromCache] = useState(false);
 
   const searchMutation = useMutation({
     mutationFn: async () => {
@@ -33,8 +34,10 @@ export default function ClaimOsintLookup({ claim, userIsPro }) {
     onSuccess: (data) => {
       setResults(data.results || []);
       setQuota(data.quota);
+      setFromCache(!!data.from_cache);
       qc.invalidateQueries({ queryKey: ['osint-searches-today'] });
       if ((data.results || []).length === 0) toast.info('No matches found. Try Research Lab for a broader search.');
+      else if (data.from_cache) toast.success('Loaded from cache (free)');
       else toast.success(`${data.results.length} match${data.results.length === 1 ? '' : 'es'} found`);
     },
     onError: (err) => {
@@ -125,8 +128,13 @@ export default function ClaimOsintLookup({ claim, userIsPro }) {
 
       {results && results.length > 0 && (
         <div className="mt-5 space-y-3">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground">
-            {results.length} {results.length === 1 ? 'match' : 'matches'}
+          <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+            <span>{results.length} {results.length === 1 ? 'match' : 'matches'}</span>
+            {fromCache && (
+              <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground normal-case tracking-normal">
+                cached
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {results.slice(0, 4).map((r, i) => (

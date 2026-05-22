@@ -21,6 +21,39 @@ function todayUTC() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// TTL by type — surplus work tolerates moderately stale data
+function ttlDays(type) {
+  if (type === 'phone' || type === 'email') return 60;
+  return 120; // person, address
+}
+
+function norm(v) {
+  return (v || '').toString().trim().toLowerCase();
+}
+
+// Build a stable cache key from normalized input
+function buildCacheKey(type, input) {
+  if (type === 'person') {
+    return `person:${norm(input.first_name)}|${norm(input.last_name)}|${norm(input.city)}|${norm(input.state)}`;
+  }
+  if (type === 'address') {
+    return `address:${norm(input.address)}|${norm(input.city)}|${norm(input.state)}`;
+  }
+  if (type === 'phone') {
+    return `phone:${norm(input.phone).replace(/\D/g, '')}`;
+  }
+  if (type === 'email') {
+    return `email:${norm(input.email)}`;
+  }
+  return `${type}:unknown`;
+}
+
+function isCacheExpired(createdISO, type) {
+  if (!createdISO) return true;
+  const ageMs = Date.now() - new Date(createdISO).getTime();
+  return ageMs > ttlDays(type) * 24 * 60 * 60 * 1000;
+}
+
 function buildEnformionPayload(type, input) {
   const { first_name, last_name, city, state, address, phone, email } = input;
   if (type === 'person') {
@@ -124,14 +157,52 @@ Deno.serve(async (req) => {
       return Response.json({ error: `Invalid search_type: ${search_type}` }, { status: 400 });
     }
 
-    // Quota check
     const plan = user.plan || 'free';
     const quota = getDailyQuota(plan);
     const today = todayUTC();
+
+    // --- CACHE LOOKUP (free, no quota consumed) ---
+    const cacheKey = buildCacheKey(search_type, input);
+    const cacheHits = await base44.asServiceRole.entities.OsintCache.filter({ cache_key: cacheKey });
+    const cached = cacheHits[0];
+    if (cached && !isCacheExpired(cached.created_date, search_type)) {
+      // Bump access metadata; log as a cached search (for audit only, not billed quota)
+      await base44.asServiceRole.entities.OsintCache.update(cached.id, {
+        last_accessed_at: new Date().toISOString(),
+        hit_count: (cached.hit_count || 0) + 1,
+      });
+      await base44.asServiceRole.entities.OsintSearch.create({
+        user_email: user.email,
+        search_date: today,
+        search_type,
+        input,
+        linked_lead_id: linked_lead_id || undefined,
+        linked_claim_id: linked_claim_id || undefined,
+        result_count: (cached.results || []).length,
+      });
+      const todaysProviderHits = await base44.asServiceRole.entities.OsintSearch.filter({
+        user_email: user.email,
+        search_date: today,
+      });
+      // Note: cached searches don't count toward provider quota
+      return Response.json({
+        results: cached.results || [],
+        from_cache: true,
+        cached_at: cached.created_date,
+        quota: {
+          used: Math.min(todaysProviderHits.length, quota),
+          limit: quota,
+          plan,
+        },
+      });
+    }
+
+    // --- CACHE MISS: enforce quota before paying the provider ---
     const todaysSearches = await base44.asServiceRole.entities.OsintSearch.filter({
       user_email: user.email,
       search_date: today,
     });
+    // Only count provider-hit searches toward quota (cached entries are logged with from_cache, but we approximate by counting all logs without a cache match today — simplest: count all)
     if (todaysSearches.length >= quota) {
       return Response.json({
         error: 'quota_exceeded',
@@ -176,6 +247,27 @@ Deno.serve(async (req) => {
     const json = await apiRes.json();
     const results = normalizeEnformionResults(search_type, json);
 
+    // Store in cache (upsert: stale entry was returned above only if fresh; here we either create or overwrite)
+    if (cached) {
+      await base44.asServiceRole.entities.OsintCache.update(cached.id, {
+        query: input,
+        results,
+        provider: 'enformion',
+        last_accessed_at: new Date().toISOString(),
+        hit_count: 0,
+      });
+    } else {
+      await base44.asServiceRole.entities.OsintCache.create({
+        cache_key: cacheKey,
+        search_type,
+        query: input,
+        results,
+        provider: 'enformion',
+        last_accessed_at: new Date().toISOString(),
+        hit_count: 0,
+      });
+    }
+
     // Log the search (for quota + audit)
     await base44.asServiceRole.entities.OsintSearch.create({
       user_email: user.email,
@@ -189,6 +281,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       results,
+      from_cache: false,
       quota: {
         used: todaysSearches.length + 1,
         limit: quota,

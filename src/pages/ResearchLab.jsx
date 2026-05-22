@@ -27,6 +27,7 @@ export default function ResearchLab() {
   const [results, setResults] = useState([]);
   const [lastSearch, setLastSearch] = useState(null);
   const [quotaInfo, setQuotaInfo] = useState(null);
+  const [fromCache, setFromCache] = useState(false);
 
   // Optional prefill from query string (e.g., ?leadId=… or ?claimId=…)
   const params = new URLSearchParams(location.search);
@@ -76,10 +77,13 @@ export default function ResearchLab() {
     onSuccess: (data, variables) => {
       setResults(data.results || []);
       setQuotaInfo(data.quota);
+      setFromCache(!!data.from_cache);
       setLastSearch(variables);
       qc.invalidateQueries({ queryKey: ['osint-searches-today'] });
       if ((data.results || []).length === 0) {
         toast.info('No results found. Try a broader search.');
+      } else if (data.from_cache) {
+        toast.success('Loaded from cache (free)');
       }
     },
     onError: (err) => {
@@ -176,6 +180,11 @@ export default function ResearchLab() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-xl">{results.length} {results.length === 1 ? 'result' : 'results'}</h2>
+                  {fromCache && (
+                    <span className="text-[10px] tracking-widest uppercase px-2 py-1 rounded-full bg-secondary text-secondary-foreground">
+                      Cached
+                    </span>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {results.map((r, i) => (

@@ -1,0 +1,47 @@
+{
+  "name": "OsintCache",
+  "type": "object",
+  "properties": {
+    "cache_key": {
+      "type": "string",
+      "description": "Normalized lookup key, e.g. person:james|whitman||ca"
+    },
+    "search_type": {
+      "type": "string",
+      "enum": [
+        "person",
+        "address",
+        "phone",
+        "email"
+      ],
+      "default": "person"
+    },
+    "query": {
+      "type": "object",
+      "description": "Normalized query fields used to compute the key"
+    },
+    "results": {
+      "type": "array",
+      "description": "Normalized provider results",
+      "items": {
+        "type": "object"
+      }
+    },
+    "provider": {
+      "type": "string",
+      "default": "enformion"
+    },
+    "last_accessed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "hit_count": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "cache_key",
+    "search_type"
+  ]
+}
