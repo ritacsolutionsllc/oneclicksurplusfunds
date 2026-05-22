@@ -22,16 +22,11 @@ import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
 import ClaimOsintLookup from '@/components/claim/ClaimOsintLookup';
 import ClaimInternalNotes from '@/components/claim/ClaimInternalNotes';
 import ClaimActivityTimeline from '@/components/claim/ClaimActivityTimeline';
+import ClaimNextActionPanel from '@/components/claim/ClaimNextActionPanel';
+import ClaimTasksPanel from '@/components/claim/ClaimTasksPanel';
+import ClaimStageChecklist from '@/components/claim/ClaimStageChecklist';
 import { logActivity } from '@/lib/activityLogger';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
-
-const RESEARCH_STEPS = [
-  'Pull official surplus list / verify amount',
-  'Confirm parcel & property address',
-  'Run owner OSINT (name, address, phone, email)',
-  'Identify heirs / lienholders if applicable',
-  'Document research findings in notes',
-];
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -142,6 +137,10 @@ export default function ClaimDetail() {
       </div>
 
       <div className="mt-8">
+        <ClaimNextActionPanel claim={claim} />
+      </div>
+
+      <div className="mt-6">
         <ClaimProgressBar claim={claim} agreements={agreements} />
       </div>
 
@@ -155,19 +154,9 @@ export default function ClaimDetail() {
         </TabsList>
 
         <TabsContent value="research" className="mt-6 space-y-6">
+          <ClaimStageChecklist claim={claim} />
+          <ClaimTasksPanel claim={claim} />
           <ClaimOsintLookup claim={claim} userIsPro={userIsPro} />
-
-          <Card className="p-6">
-            <h3 className="font-display text-xl mb-4">Research checklist</h3>
-            <ul className="space-y-2.5">
-              {RESEARCH_STEPS.map((step, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-muted-foreground/40 mt-0.5 flex-shrink-0" />
-                  <span className="text-foreground/90">{step}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
 
           <Card className="p-6">
             <h3 className="font-display text-xl mb-4">Property details</h3>
