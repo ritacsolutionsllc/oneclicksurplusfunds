@@ -8,12 +8,21 @@ import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
-import { GraduationCap, Map, Search, Briefcase, ArrowRight } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, ArrowRight, Activity, TrendingUp, DollarSign, Layers, Sparkles } from 'lucide-react';
 import OpsMetricsRow from '@/components/dashboard/OpsMetricsRow';
 import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
+
+const STATUS_TONE = {
+  open: { text: 'text-info', bg: 'bg-info-soft', dot: 'bg-[hsl(var(--status-info))]' },
+  in_progress: { text: 'text-warning', bg: 'bg-warning-soft', dot: 'bg-[hsl(var(--status-warning))]' },
+  submitted: { text: 'text-status-new', bg: 'bg-new-soft', dot: 'bg-[hsl(var(--status-new))]' },
+  paid: { text: 'text-success', bg: 'bg-success-soft', dot: 'bg-[hsl(var(--status-success))]' },
+  closed: { text: 'text-muted-foreground', bg: 'bg-muted', dot: 'bg-muted-foreground' },
+  rejected: { text: 'text-critical', bg: 'bg-critical-soft', dot: 'bg-[hsl(var(--status-critical))]' },
+};
 
 export default function Dashboard() {
   const { data: user } = useCurrentUser();
@@ -54,7 +63,10 @@ export default function Dashboard() {
         actions={
           <div className="text-right">
             <div className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">Current plan</div>
-            <div className="font-display text-xl mt-0.5">{PLAN_LABELS[user?.plan] || 'Free'}</div>
+            <div className={`font-display text-xl mt-0.5 ${userIsPro ? 'text-pro' : ''}`}>
+              {userIsPro && <Sparkles className="inline w-4 h-4 mr-1 -mt-0.5" />}
+              {PLAN_LABELS[user?.plan] || 'Free'}
+            </div>
           </div>
         }
       />
@@ -62,10 +74,35 @@ export default function Dashboard() {
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
         {/* Primary stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Active claims" value={activeClaims.length} sub={`of ${userIsPro ? 'unlimited' : '2 max'}`} />
-          <StatCard label="Total pipeline" value={formatCurrency(totalPipeline)} sub="across active claims" />
-          <StatCard label="Recovered" value={formatCurrency(totalRecovered)} sub={`${paidClaims.length} paid`} accent />
-          <StatCard label="All claims" value={claims.length} sub="lifetime" />
+          <StatCard
+            tone="info"
+            icon={Activity}
+            label="Active claims"
+            value={activeClaims.length}
+            sub={`of ${userIsPro ? 'unlimited' : '2 max'}`}
+            live={activeClaims.length > 0}
+          />
+          <StatCard
+            tone="new"
+            icon={TrendingUp}
+            label="Total pipeline"
+            value={formatCurrency(totalPipeline)}
+            sub="across active claims"
+          />
+          <StatCard
+            tone="success"
+            icon={DollarSign}
+            label="Recovered"
+            value={formatCurrency(totalRecovered)}
+            sub={`${paidClaims.length} paid`}
+          />
+          <StatCard
+            tone="default"
+            icon={Layers}
+            label="All claims"
+            value={claims.length}
+            sub="lifetime"
+          />
         </div>
 
         {/* Operations metrics */}
@@ -96,10 +133,10 @@ export default function Dashboard() {
         <div>
           <h2 className="font-display text-2xl mb-5">Where to next</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <QuickAction to="/learn" icon={GraduationCap} title="Learn" description="Master the process step-by-step" />
-            <QuickAction to="/playbooks" icon={Map} title="Playbooks" description="County rules & deadlines" />
-            <QuickAction to="/leads" icon={Search} title="Lead Finder" description="Browse surplus opportunities" />
-            <QuickAction to="/workspace" icon={Briefcase} title="Workspace" description="Track your claims" />
+            <QuickAction to="/learn" icon={GraduationCap} title="Learn" description="Master the process step-by-step" tone="info" />
+            <QuickAction to="/playbooks" icon={Map} title="Playbooks" description="County rules & deadlines" tone="new" />
+            <QuickAction to="/leads" icon={Search} title="Lead Finder" description="Browse surplus opportunities" tone="teal" />
+            <QuickAction to="/workspace" icon={Briefcase} title="Workspace" description="Track your claims" tone="success" />
           </div>
         </div>
 
@@ -108,26 +145,32 @@ export default function Dashboard() {
           <div>
             <div className="flex items-end justify-between mb-5">
               <h2 className="font-display text-2xl">Recent claims</h2>
-              <Link to="/workspace" className="text-sm text-muted-foreground hover:text-foreground">
+              <Link to="/workspace" className="text-sm text-muted-foreground hover:text-primary transition-colors">
                 View all <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
               </Link>
             </div>
             <Card className="overflow-hidden">
               <div className="divide-y divide-border">
-                {claims.slice(0, 5).map((c) => (
-                  <Link key={c.id} to={`/workspace/${c.id}`} className="flex items-center justify-between px-5 py-4 hover:bg-muted/40 transition-colors">
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">{c.owner_name || 'Untitled claim'}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{c.county_name}, {c.state}</div>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-right">
-                        <div className="font-display text-lg">{formatCurrency(c.amount)}</div>
-                        <div className="text-[10px] tracking-widest uppercase text-muted-foreground">{c.status}</div>
+                {claims.slice(0, 5).map((c) => {
+                  const tone = STATUS_TONE[c.status] || STATUS_TONE.closed;
+                  return (
+                    <Link key={c.id} to={`/workspace/${c.id}`} className="flex items-center justify-between px-5 py-4 hover:bg-muted/40 transition-colors group">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`w-2 h-2 rounded-full ${tone.dot} ${ACTIVE_CLAIM_STATUSES.includes(c.status) ? 'animate-pulse-soft' : ''}`} />
+                        <div className="min-w-0">
+                          <div className="font-medium truncate group-hover:text-primary transition-colors">{c.owner_name || 'Untitled claim'}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">{c.county_name}, {c.state}</div>
+                        </div>
                       </div>
-                    </div>
-                  </Link>
-                ))}
+                      <div className="flex items-center gap-6">
+                        <div className="text-right">
+                          <div className="font-display text-lg">{formatCurrency(c.amount)}</div>
+                          <div className={`text-[10px] tracking-widest uppercase ${tone.text} font-medium`}>{c.status}</div>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </Card>
           </div>
@@ -139,25 +182,55 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ label, value, sub, accent }) {
+const TONE_STYLES = {
+  info: { bar: 'bg-gradient-to-r from-[hsl(var(--status-info))] to-[hsl(var(--status-new))]', icon: 'text-info bg-info-soft' },
+  success: { bar: 'bg-gradient-to-r from-[hsl(var(--status-success))] to-[hsl(var(--status-teal))]', icon: 'text-success bg-success-soft' },
+  warning: { bar: 'bg-gradient-to-r from-[hsl(var(--status-warning))] to-[hsl(var(--status-critical))]', icon: 'text-warning bg-warning-soft' },
+  critical: { bar: 'bg-gradient-to-r from-[hsl(var(--status-critical))] to-[hsl(var(--status-warning))]', icon: 'text-critical bg-critical-soft' },
+  new: { bar: 'bg-gradient-to-r from-[hsl(var(--status-new))] to-[hsl(var(--status-info))]', icon: 'text-status-new bg-new-soft' },
+  teal: { bar: 'bg-gradient-to-r from-[hsl(var(--status-teal))] to-[hsl(var(--status-success))]', icon: 'text-[hsl(var(--status-teal))] bg-[hsl(var(--status-teal)/0.12)]' },
+  default: { bar: 'bg-muted', icon: 'text-muted-foreground bg-muted' },
+};
+
+function StatCard({ icon: Icon, label, value, sub, tone = 'default', live = false }) {
+  const t = TONE_STYLES[tone] || TONE_STYLES.default;
   return (
-    <Card className="p-5 relative overflow-hidden">
-      {accent && <div className="absolute top-0 left-0 w-1 h-full bg-accent" />}
-      <div className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">{label}</div>
-      <div className="font-display text-3xl mt-2 text-foreground">{value}</div>
+    <Card className="p-5 relative overflow-hidden hover-lift">
+      <div className={`absolute top-0 inset-x-0 h-1 ${t.bar}`} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">{label}</div>
+        {Icon && (
+          <div className={`w-7 h-7 rounded-md flex items-center justify-center ${t.icon}`}>
+            <Icon className="w-3.5 h-3.5" />
+          </div>
+        )}
+      </div>
+      <div className="font-display text-3xl mt-2 text-foreground flex items-center gap-2">
+        {value}
+        {live && (
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-[hsl(var(--status-info))] opacity-60 animate-ping" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[hsl(var(--status-info))]" />
+          </span>
+        )}
+      </div>
       {sub && <div className="text-xs text-muted-foreground mt-1">{sub}</div>}
     </Card>
   );
 }
 
-function QuickAction({ to, icon: Icon, title, description }) {
+function QuickAction({ to, icon: Icon, title, description, tone = 'info' }) {
+  const t = TONE_STYLES[tone] || TONE_STYLES.info;
   return (
     <Link to={to}>
-      <Card className="p-5 h-full hover:border-primary/40 hover:shadow-md transition-all group cursor-pointer">
-        <Icon className="w-5 h-5 text-accent" />
+      <Card className="p-5 h-full hover-lift group cursor-pointer relative overflow-hidden">
+        <div className={`absolute top-0 inset-x-0 h-1 ${t.bar} opacity-80`} />
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${t.icon}`}>
+          <Icon className="w-5 h-5" />
+        </div>
         <div className="font-display text-lg mt-4 group-hover:text-primary transition-colors">{title}</div>
         <div className="text-sm text-muted-foreground mt-1">{description}</div>
-        <div className="text-xs text-primary mt-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="text-xs text-primary mt-3 flex items-center gap-1 opacity-60 group-hover:opacity-100 group-hover:gap-2 transition-all">
           Open <ArrowRight className="w-3 h-3" />
         </div>
       </Card>

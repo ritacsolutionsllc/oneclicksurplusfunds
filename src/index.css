@@ -6,8 +6,8 @@
 
 @layer base {
   :root {
-    /* Editorial palette — deep navy primary, warm gold accent, ivory background */
-    --background: 38 33% 97%;
+    /* Canvas — cool light slate */
+    --background: 220 25% 98%;
     --foreground: 222 35% 11%;
 
     --card: 0 0% 100%;
@@ -16,42 +16,53 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 35% 11%;
 
-    --primary: 222 47% 14%;
-    --primary-foreground: 38 33% 97%;
+    /* Primary — electric blue */
+    --primary: 222 85% 55%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 38 25% 93%;
+    --secondary: 220 20% 95%;
     --secondary-foreground: 222 35% 14%;
 
-    --muted: 38 22% 94%;
+    --muted: 220 20% 95%;
     --muted-foreground: 222 12% 42%;
 
-    --accent: 38 60% 60%;
+    /* Accent — kept as gold for premium/pro highlights */
+    --accent: 38 90% 55%;
     --accent-foreground: 222 47% 14%;
 
-    --destructive: 0 65% 48%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 80% 55%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 38 18% 88%;
-    --input: 38 18% 88%;
-    --ring: 222 47% 14%;
+    --border: 220 20% 90%;
+    --input: 220 20% 90%;
+    --ring: 222 85% 55%;
 
-    --chart-1: 222 47% 14%;
-    --chart-2: 38 60% 60%;
-    --chart-3: 197 37% 34%;
-    --chart-4: 12 60% 55%;
-    --chart-5: 142 35% 40%;
+    /* Status palette — used via direct hsl(var(--status-*)) refs */
+    --status-info: 222 85% 55%;       /* blue — active claims */
+    --status-success: 152 65% 42%;    /* green — recovered/paid */
+    --status-warning: 38 95% 55%;     /* amber — awaiting docs */
+    --status-critical: 12 85% 58%;    /* red/orange — deadline risk */
+    --status-new: 268 75% 62%;        /* purple — new leads */
+    --status-teal: 178 70% 42%;       /* teal — secondary accent */
+    --status-pro: 42 90% 56%;         /* gold — pro */
+
+    --chart-1: 222 85% 55%;
+    --chart-2: 38 90% 55%;
+    --chart-3: 178 70% 42%;
+    --chart-4: 12 85% 58%;
+    --chart-5: 152 65% 42%;
 
     --radius: 0.625rem;
 
-    /* Sidebar — dark navy with cream accents */
-    --sidebar-background: 222 47% 11%;
-    --sidebar-foreground: 38 30% 90%;
-    --sidebar-primary: 38 60% 60%;
-    --sidebar-primary-foreground: 222 47% 14%;
-    --sidebar-accent: 222 35% 18%;
-    --sidebar-accent-foreground: 38 33% 97%;
-    --sidebar-border: 222 35% 18%;
-    --sidebar-ring: 38 60% 60%;
+    /* Sidebar — deep navy with energetic primary */
+    --sidebar-background: 224 45% 11%;
+    --sidebar-foreground: 220 25% 92%;
+    --sidebar-primary: 222 85% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 35% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 224 35% 18%;
+    --sidebar-ring: 222 85% 60%;
 
     --font-display: 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Inter', system-ui, sans-serif;
@@ -59,32 +70,32 @@
 
   .dark {
     --background: 222 35% 8%;
-    --foreground: 38 30% 92%;
+    --foreground: 220 25% 92%;
     --card: 222 35% 11%;
-    --card-foreground: 38 30% 92%;
+    --card-foreground: 220 25% 92%;
     --popover: 222 35% 11%;
-    --popover-foreground: 38 30% 92%;
-    --primary: 38 33% 97%;
-    --primary-foreground: 222 47% 14%;
+    --popover-foreground: 220 25% 92%;
+    --primary: 222 85% 62%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 222 25% 16%;
-    --secondary-foreground: 38 30% 92%;
+    --secondary-foreground: 220 25% 92%;
     --muted: 222 25% 16%;
     --muted-foreground: 222 12% 60%;
-    --accent: 38 60% 55%;
+    --accent: 38 90% 55%;
     --accent-foreground: 222 47% 14%;
-    --destructive: 0 65% 48%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 80% 55%;
+    --destructive-foreground: 0 0% 100%;
     --border: 222 25% 18%;
     --input: 222 25% 18%;
-    --ring: 38 60% 55%;
-    --sidebar-background: 222 47% 7%;
-    --sidebar-foreground: 38 30% 90%;
-    --sidebar-primary: 38 60% 60%;
-    --sidebar-primary-foreground: 222 47% 14%;
-    --sidebar-accent: 222 35% 14%;
-    --sidebar-accent-foreground: 38 33% 97%;
-    --sidebar-border: 222 35% 14%;
-    --sidebar-ring: 38 60% 60%;
+    --ring: 222 85% 62%;
+    --sidebar-background: 224 45% 7%;
+    --sidebar-foreground: 220 25% 90%;
+    --sidebar-primary: 222 85% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 35% 14%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 224 35% 14%;
+    --sidebar-ring: 222 85% 62%;
   }
 }
 
@@ -104,6 +115,7 @@
 }
 
 @layer utilities {
+  /* Animated entry */
   .animate-fade-in {
     animation: fadeIn 0.4s ease-out;
   }
@@ -111,8 +123,103 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .prose-elegant {
-    line-height: 1.75;
+
+  /* Soft pulse — for urgent/active indicators */
+  .animate-pulse-soft {
+    animation: pulseSoft 2.4s ease-in-out infinite;
   }
+  @keyframes pulseSoft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.92); }
+  }
+
+  /* Pulsing glow ring — for live/critical dots */
+  .animate-pulse-glow {
+    box-shadow: 0 0 0 0 currentColor;
+    animation: pulseGlow 2s ease-out infinite;
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 currentColor; }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  /* Shimmer — for skeletons / loading states */
+  .animate-shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Hover lift — subtle elevation on cards/tiles */
+  .hover-lift {
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -12px hsl(var(--primary) / 0.18);
+  }
+
+  /* Gradient backgrounds */
+  .bg-hero-gradient {
+    background:
+      radial-gradient(1200px 400px at 0% 0%, hsl(var(--primary) / 0.10), transparent 60%),
+      radial-gradient(900px 360px at 100% 0%, hsl(var(--status-new) / 0.10), transparent 55%),
+      linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%);
+  }
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--status-new)) 100%);
+  }
+  .bg-gradient-success {
+    background: linear-gradient(135deg, hsl(var(--status-success)) 0%, hsl(var(--status-teal)) 100%);
+  }
+  .bg-gradient-warning {
+    background: linear-gradient(135deg, hsl(var(--status-warning)) 0%, hsl(var(--status-critical)) 100%);
+  }
+  .bg-gradient-pro {
+    background: linear-gradient(135deg, hsl(var(--status-pro)) 0%, hsl(38 80% 45%) 100%);
+  }
+
+  /* Status color helpers (text + bg tints) */
+  .text-info { color: hsl(var(--status-info)); }
+  .text-success { color: hsl(var(--status-success)); }
+  .text-warning { color: hsl(var(--status-warning)); }
+  .text-critical { color: hsl(var(--status-critical)); }
+  .text-status-new { color: hsl(var(--status-new)); }
+  .text-pro { color: hsl(var(--status-pro)); }
+
+  .bg-info-soft { background-color: hsl(var(--status-info) / 0.12); }
+  .bg-success-soft { background-color: hsl(var(--status-success) / 0.12); }
+  .bg-warning-soft { background-color: hsl(var(--status-warning) / 0.14); }
+  .bg-critical-soft { background-color: hsl(var(--status-critical) / 0.12); }
+  .bg-new-soft { background-color: hsl(var(--status-new) / 0.12); }
+  .bg-pro-soft { background-color: hsl(var(--status-pro) / 0.14); }
+
+  .border-info-soft { border-color: hsl(var(--status-info) / 0.30); }
+  .border-success-soft { border-color: hsl(var(--status-success) / 0.30); }
+  .border-warning-soft { border-color: hsl(var(--status-warning) / 0.35); }
+  .border-critical-soft { border-color: hsl(var(--status-critical) / 0.30); }
+  .border-new-soft { border-color: hsl(var(--status-new) / 0.30); }
+  .border-pro-soft { border-color: hsl(var(--status-pro) / 0.35); }
+
+  /* Prose helpers */
+  .prose-elegant { line-height: 1.75; }
   .prose-elegant p { margin-bottom: 1rem; }
+
+  /* Respect reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-fade-in,
+    .animate-pulse-soft,
+    .animate-pulse-glow,
+    .animate-shimmer,
+    .hover-lift {
+      animation: none !important;
+      transition: none !important;
+    }
+    .hover-lift:hover { transform: none; }
+  }
 }

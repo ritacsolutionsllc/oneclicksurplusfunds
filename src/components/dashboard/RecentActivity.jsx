@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Briefcase, FileSignature, MessageSquare } from 'lucide-react';
+import { Briefcase, FileSignature, MessageSquare, Radio } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 // Merges claims, agreements, and contact logs into a single timeline.
@@ -13,7 +13,7 @@ export default function RecentActivity({ claims = [], agreements = [], contactLo
       id: `claim-${c.id}`,
       ts: c.created_date,
       icon: Briefcase,
-      tone: 'bg-blue-100 text-blue-800',
+      tone: 'text-info bg-info-soft',
       title: `Claim created — ${c.owner_name || 'Untitled'}`,
       sub: [c.county_name, c.state].filter(Boolean).join(', '),
       to: `/workspace/${c.id}`,
@@ -25,7 +25,7 @@ export default function RecentActivity({ claims = [], agreements = [], contactLo
       id: `agr-${a.id}`,
       ts: isSigned ? a.signed_at : a.created_date,
       icon: FileSignature,
-      tone: isSigned ? 'bg-green-100 text-green-800' : 'bg-indigo-100 text-indigo-800',
+      tone: isSigned ? 'text-success bg-success-soft' : 'text-status-new bg-new-soft',
       title: isSigned ? `Agreement signed${a.signer_name ? ` by ${a.signer_name}` : ''}` : `Agreement ${a.status || 'created'}`,
       sub: a.type ? a.type.replace('_', ' ') : '',
       to: a.claim_id ? `/workspace/${a.claim_id}` : null,
@@ -36,7 +36,7 @@ export default function RecentActivity({ claims = [], agreements = [], contactLo
       id: `log-${l.id}`,
       ts: l.created_date,
       icon: MessageSquare,
-      tone: 'bg-purple-100 text-purple-800',
+      tone: 'text-[hsl(var(--status-teal))] bg-[hsl(var(--status-teal)/0.12)]',
       title: `${l.channel || 'Contact'} · ${l.status || ''}`,
       sub: l.notes || '',
       to: l.claim_id ? `/workspace/${l.claim_id}` : null,
@@ -49,8 +49,14 @@ export default function RecentActivity({ claims = [], agreements = [], contactLo
     .slice(0, 8);
 
   return (
-    <Card className="overflow-hidden h-full">
-      <div className="px-5 py-3 bg-muted/30 border-b border-border text-sm font-medium">Recent activity</div>
+    <Card className="overflow-hidden h-full hover-lift">
+      <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-gradient-to-r from-info-soft to-transparent">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Radio className="w-3.5 h-3.5 text-info animate-pulse-soft" />
+          Live activity
+        </div>
+        <div className="text-[10px] tracking-widest uppercase text-muted-foreground">Recent</div>
+      </div>
       {sorted.length === 0 ? (
         <div className="px-5 py-10 text-center text-muted-foreground italic text-sm">
           Activity will appear here as you work claims.
@@ -61,7 +67,7 @@ export default function RecentActivity({ claims = [], agreements = [], contactLo
             const Icon = e.icon;
             const row = (
               <div className="flex items-start gap-3 px-5 py-3">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${e.tone}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${e.tone}`}>
                   <Icon className="w-3.5 h-3.5" />
                 </div>
                 <div className="flex-1 min-w-0">
