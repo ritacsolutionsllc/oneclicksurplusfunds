@@ -7,11 +7,21 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Mail, MessageCircle, Clock, Send, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { isPro } from '@/lib/plan';
+import SupportTierPanel from '@/components/contact/SupportTierPanel';
 
 const SUPPORT_EMAIL = 'support@oneclickit.com';
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', topic: 'General', message: '' });
+  const { data: user } = useCurrentUser();
+  const userIsPro = isPro(user?.plan);
+  const [form, setForm] = useState({
+    name: user?.full_name || '',
+    email: user?.email || '',
+    topic: userIsPro ? 'Priority support' : 'General',
+    message: '',
+  });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -48,6 +58,8 @@ export default function Contact() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-10">
         {/* Contact methods */}
         <div className="space-y-4">
+          <SupportTierPanel userIsPro={userIsPro} />
+
           <Card className="p-5">
             <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
               <Mail className="w-3.5 h-3.5 text-accent" /> Email
@@ -115,6 +127,7 @@ export default function Contact() {
                   onChange={(e) => setForm({ ...form, topic: e.target.value })}
                   className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
+                  {userIsPro && <option>Priority support</option>}
                   <option>General</option>
                   <option>Sales & plans</option>
                   <option>Billing</option>

@@ -13,6 +13,7 @@ import OpsMetricsRow from '@/components/dashboard/OpsMetricsRow';
 import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
+import SupportCard from '@/components/dashboard/SupportCard';
 
 export default function Dashboard() {
   const { data: user } = useCurrentUser();
@@ -77,6 +78,9 @@ export default function Dashboard() {
             <RecentActivity claims={claims} agreements={agreements} contactLogs={contactLogs} />
           </div>
         )}
+
+        {/* Support / contact us */}
+        <SupportCard userIsPro={userIsPro} />
 
         {/* Pro depth panel */}
         <ProInsightsPanel
