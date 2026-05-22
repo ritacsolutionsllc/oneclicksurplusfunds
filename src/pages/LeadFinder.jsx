@@ -19,10 +19,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Download, Lock, Search, Upload } from 'lucide-react';
+import { Download, Lock, Search, Upload, Sparkles } from 'lucide-react';
 import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import CsvImportDialog from '@/components/leads/CsvImportDialog';
+import ConvertLeadDialog from '@/components/leads/ConvertLeadDialog';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import MobileSelect from '@/components/common/MobileSelect';
 import { useQueryClient } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ export default function LeadFinder() {
 
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
+  const [convertLead, setConvertLead] = useState(null);
   const [state, setState] = useState('all');
   const [countySlug, setCountySlug] = useState('all');
   const [minAmount, setMinAmount] = useState('');
@@ -246,6 +248,7 @@ export default function LeadFinder() {
                   <th className="text-left px-5 py-3 font-medium">Sale date</th>
                   <th className="text-left px-5 py-3 font-medium">Status</th>
                   <th className="text-right px-5 py-3 font-medium">Score</th>
+                  <th className="text-right px-5 py-3 font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -271,11 +274,33 @@ export default function LeadFinder() {
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right text-muted-foreground">{l.score ?? '—'}</td>
+                      <td className="px-5 py-3 text-right">
+                        {l.status === 'claimed' ? (
+                          <span className="text-xs text-muted-foreground italic">Claimed</span>
+                        ) : userIsPro ? (
+                          <Button size="sm" variant="outline" onClick={() => setConvertLead(l)}>
+                            <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Convert
+                          </Button>
+                        ) : (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>
+                                  <Button size="sm" variant="outline" disabled>
+                                    <Lock className="w-3.5 h-3.5 mr-1.5" /> Convert
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>Lead-to-claim conversion is a Pro feature.</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
                 {!isLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={7} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
+                  <tr><td colSpan={8} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
                 )}
               </tbody>
             </table>
@@ -295,6 +320,12 @@ export default function LeadFinder() {
       </div>
 
       <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} counties={counties} />
+      <ConvertLeadDialog
+        open={!!convertLead}
+        onOpenChange={(v) => { if (!v) setConvertLead(null); }}
+        lead={convertLead}
+        county={convertLead ? countyBySlug[convertLead.county_slug] : null}
+      />
     </div>
     </PullToRefresh>
   );
