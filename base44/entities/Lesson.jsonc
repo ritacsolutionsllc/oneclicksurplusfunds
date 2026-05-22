@@ -26,9 +26,15 @@
         "Advanced",
         "County Playbooks",
         "Legal",
-        "OSINT"
+        "OSINT",
+        "Foundations",
+        "Legal & Compliance",
+        "County Research",
+        "Process & Workflow",
+        "Lead & Outreach",
+        "OSINT & Automation"
       ],
-      "default": "Basics"
+      "default": "Foundations"
     },
     "required_plan": {
       "type": "string",
@@ -41,6 +47,20 @@
     "duration_min": {
       "type": "integer",
       "description": "Estimated reading time in minutes"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "description": "Difficulty level"
+    },
+    "is_stub": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when only metadata exists and full content has not been written yet"
     }
   },
   "required": [
