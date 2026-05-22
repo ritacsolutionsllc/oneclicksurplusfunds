@@ -11,6 +11,7 @@ export default function AppFooter() {
         </div>
         <nav className="flex items-center gap-5">
           <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors">About</Link>
+          <Link to="/trust" className="text-muted-foreground hover:text-foreground transition-colors">Trust & Compliance</Link>
           <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors">Contact</Link>
           <Link to="/upgrade" className="text-muted-foreground hover:text-foreground transition-colors">Plans</Link>
         </nav>
