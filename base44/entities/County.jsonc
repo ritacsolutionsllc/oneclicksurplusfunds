@@ -77,6 +77,28 @@
       "type": "boolean",
       "default": false,
       "description": "Available to free users"
+    },
+    "priority_tier": {
+      "type": "string",
+      "enum": [
+        "starter county",
+        "core opportunity",
+        "enterprise",
+        "watchlist"
+      ],
+      "description": "Bucket for rollout: starter (easy/training), core (main opportunity), enterprise (large metros), watchlist (partial info)"
+    },
+    "county_type": {
+      "type": "string",
+      "description": "Size descriptor, e.g. rural county, small county, mid county, mid-large county, large county, large metro"
+    },
+    "reason_to_include": {
+      "type": "string",
+      "description": "Short rationale for why this county is in the platform"
+    },
+    "source_type": {
+      "type": "string",
+      "description": "Where the source info comes from, e.g. official county page, internal priority list"
     }
   },
   "required": [
