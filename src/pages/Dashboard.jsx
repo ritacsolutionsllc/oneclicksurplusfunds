@@ -4,11 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency } from '@/lib/plan';
+import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { GraduationCap, Map, Search, Briefcase, ArrowRight, TrendingUp } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, ArrowRight } from 'lucide-react';
+import OpsMetricsRow from '@/components/dashboard/OpsMetricsRow';
+import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
+import RecentActivity from '@/components/dashboard/RecentActivity';
+import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 
 export default function Dashboard() {
   const { data: user } = useCurrentUser();
@@ -20,10 +24,25 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  const { data: agreements = [] } = useQuery({
+    queryKey: ['agreements', user?.email],
+    queryFn: () => base44.entities.Agreement.list('-created_date', 100),
+    enabled: !!user,
+  });
+
+  const { data: contactLogs = [] } = useQuery({
+    queryKey: ['contact_logs', user?.email],
+    queryFn: () => base44.entities.ContactLog.list('-created_date', 50),
+    enabled: !!user,
+  });
+
   const activeClaims = claims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
   const paidClaims = claims.filter((c) => c.status === 'paid');
   const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.paid_amount || 0), 0);
   const totalPipeline = activeClaims.reduce((sum, c) => sum + (c.amount || 0), 0);
+
+  const opsMetrics = React.useMemo(() => computeOpsMetrics(claims, agreements), [claims, agreements]);
+  const breakdown = React.useMemo(() => statusBreakdown(claims), [claims]);
 
   return (
     <div className="animate-fade-in">
@@ -40,13 +59,34 @@ export default function Dashboard() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
-        {/* Stats */}
+        {/* Primary stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Active claims" value={activeClaims.length} sub={`of ${userIsPro ? 'unlimited' : '2 max'}`} />
           <StatCard label="Total pipeline" value={formatCurrency(totalPipeline)} sub="across active claims" />
           <StatCard label="Recovered" value={formatCurrency(totalRecovered)} sub={`${paidClaims.length} paid`} accent />
           <StatCard label="All claims" value={claims.length} sub="lifetime" />
         </div>
+
+        {/* Operations metrics */}
+        <OpsMetricsRow metrics={opsMetrics} />
+
+        {/* Pipeline + Recent activity */}
+        {claims.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <PipelineBreakdown breakdown={breakdown} total={claims.length} />
+            <RecentActivity claims={claims} agreements={agreements} contactLogs={contactLogs} />
+          </div>
+        )}
+
+        {/* Pro depth panel */}
+        <ProInsightsPanel
+          userIsPro={userIsPro}
+          metrics={opsMetrics}
+          totalRecovered={totalRecovered}
+          totalPipeline={totalPipeline}
+          paidCount={paidClaims.length}
+          totalCount={claims.length}
+        />
 
         {/* Quick actions */}
         <div>
