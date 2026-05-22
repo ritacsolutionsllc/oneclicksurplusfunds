@@ -20,6 +20,7 @@ import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
 import ProfitCalculator from '@/components/claim/ProfitCalculator';
 import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
 import ClaimOsintLookup from '@/components/claim/ClaimOsintLookup';
+import ClaimInternalNotes from '@/components/claim/ClaimInternalNotes';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -151,6 +152,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="contact" className="mt-6 space-y-6">
+          <ClaimInternalNotes claim={claim} />
           <ContactSection claimId={id} logs={contactLogs} />
         </TabsContent>
 

@@ -75,6 +75,45 @@
     "description": {
       "type": "string",
       "description": "One-line claim summary for list views, up to 1000 chars"
+    },
+    "internal_notes": {
+      "type": "array",
+      "description": "Timestamped internal notes for tracking calls, conversations, and updates on the claimant.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author_email": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "note",
+              "call",
+              "voicemail",
+              "email",
+              "sms",
+              "meeting",
+              "research",
+              "other"
+            ],
+            "default": "note"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [
