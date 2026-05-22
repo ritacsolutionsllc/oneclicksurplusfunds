@@ -8,6 +8,7 @@ import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Lock, Clock } from 'lucide-react';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
+import LessonFeedbackWidget from '@/components/learn/LessonFeedbackWidget';
 
 export default function LessonDetail() {
   const { slug } = useParams();
@@ -86,6 +87,8 @@ export default function LessonDetail() {
           {lesson.content || '*No content yet.*'}
         </ReactMarkdown>
       </article>
+
+      <LessonFeedbackWidget lesson={lesson} user={user} />
 
       <div className="mt-16 pt-8 border-t border-border flex items-center justify-between">
         <Link to="/learn"><Button variant="outline">← All lessons</Button></Link>

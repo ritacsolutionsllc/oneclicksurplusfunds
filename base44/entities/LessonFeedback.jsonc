@@ -1,0 +1,52 @@
+{
+  "name": "LessonFeedback",
+  "type": "object",
+  "properties": {
+    "lesson_slug": {
+      "type": "string",
+      "description": "Slug of the lesson this feedback is about"
+    },
+    "lesson_title": {
+      "type": "string",
+      "description": "Denormalized title for admin display"
+    },
+    "rating": {
+      "type": "string",
+      "enum": [
+        "up",
+        "down"
+      ],
+      "description": "Thumbs up or down"
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Optional free-text comment, up to 2000 chars"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_plan": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "lesson_slug",
+    "rating"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user.role": "admin"
+        }
+      ]
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AppFooter from '@/components/layout/AppFooter';
 import AuthMenu from '@/components/layout/AuthMenu';
+import FeedbackButton from '@/components/feedback/FeedbackButton';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -140,6 +141,8 @@ export default function AppLayout() {
         </div>
         <AppFooter />
       </main>
+
+      <FeedbackButton />
     </div>
   );
 }
