@@ -8,6 +8,7 @@ import { isPro } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import ProLocked from '@/components/pro/ProLocked';
 import ProBenefitCard from '@/components/pro/ProBenefitCard';
+import SuggestionBox from '@/components/pro/SuggestionBox';
 import { Card } from '@/components/ui/card';
 
 const BENEFITS = [
@@ -128,6 +129,9 @@ export default function ProHub() {
             ))}
           </div>
         </section>
+
+        {/* Suggestion box */}
+        <SuggestionBox />
 
         {/* Founder note */}
         <section>
