@@ -1,0 +1,43 @@
+{
+  "name": "OsintSearch",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who ran the search"
+    },
+    "search_date": {
+      "type": "string",
+      "format": "date",
+      "description": "YYYY-MM-DD of the search (for daily quota tracking)"
+    },
+    "search_type": {
+      "type": "string",
+      "enum": [
+        "person",
+        "address",
+        "phone",
+        "email"
+      ],
+      "default": "person"
+    },
+    "input": {
+      "type": "object",
+      "description": "Raw input fields used for the search"
+    },
+    "linked_lead_id": {
+      "type": "string"
+    },
+    "linked_claim_id": {
+      "type": "string"
+    },
+    "result_count": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "user_email",
+    "search_date"
+  ]
+}

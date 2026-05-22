@@ -13,6 +13,7 @@ import LessonDetail from '@/pages/LessonDetail';
 import Playbooks from '@/pages/Playbooks';
 import PlaybookDetail from '@/pages/PlaybookDetail';
 import LeadFinder from '@/pages/LeadFinder';
+import ResearchLab from '@/pages/ResearchLab';
 import Workspace from '@/pages/Workspace';
 import ClaimDetail from '@/pages/ClaimDetail';
 import Upgrade from '@/pages/Upgrade';
@@ -49,6 +50,7 @@ const AuthenticatedApp = () => {
         <Route path="/playbooks" element={<Playbooks />} />
         <Route path="/playbooks/:slug" element={<PlaybookDetail />} />
         <Route path="/leads" element={<LeadFinder />} />
+        <Route path="/research" element={<ResearchLab />} />
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/workspace/:id" element={<ClaimDetail />} />
         <Route path="/upgrade" element={<Upgrade />} />
