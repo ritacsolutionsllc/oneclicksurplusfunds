@@ -9,10 +9,6 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -20,8 +16,10 @@ import ClaimsKanban from '@/components/workspace/ClaimsKanban';
 import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
 import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
 import DeadlineAlerts from '@/components/workspace/DeadlineAlerts';
+import ClaimWizard from '@/components/workspace/ClaimWizard';
 import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
+import { buildClaimTasks } from '@/lib/playbookTasks';
 
 export default function Workspace() {
   const { data: user } = useCurrentUser();
@@ -31,21 +29,17 @@ export default function Workspace() {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('kanban');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [form, setForm] = useState({
-    county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium',
-  });
+  const [wizardPrefill, setWizardPrefill] = useState(null);
 
   // Prefill from URL params (e.g. coming from a playbook "Start a claim" button).
   useEffect(() => {
     if (searchParams.get('new') === '1') {
-      setForm((f) => ({
-        ...f,
-        county_name: searchParams.get('county') || f.county_name,
-        state: searchParams.get('state') || f.state,
-        deadline_date: searchParams.get('deadline') || f.deadline_date,
-      }));
+      setWizardPrefill({
+        county_name: searchParams.get('county') || '',
+        state: searchParams.get('state') || '',
+        deadline_date: searchParams.get('deadline') || '',
+      });
       setOpen(true);
-      // Clean the URL so the dialog doesn't re-open after closing
       const next = new URLSearchParams(searchParams);
       next.delete('new'); next.delete('county'); next.delete('state'); next.delete('deadline');
       setSearchParams(next, { replace: true });
@@ -70,23 +64,45 @@ export default function Workspace() {
   const filteredClosed = filteredClaims.filter((c) => !ACTIVE_CLAIM_STATUSES.includes(c.status));
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Claim.create({
-      ...data,
-      amount: data.amount ? parseFloat(data.amount) : null,
-      status: 'open',
-      user_id: user?.email,
-    }),
-    onSuccess: (created) => {
+    mutationFn: async (data) => {
+      // 1. Create claim
+      const created = await base44.entities.Claim.create({
+        ...data,
+        amount: data.amount ? parseFloat(data.amount) : null,
+        status: 'open',
+        user_id: user?.email,
+      });
+      // 2. Try to match a County playbook (best-effort, non-blocking on failure)
+      let county = null;
+      try {
+        if (data.county_name) {
+          const matches = await base44.entities.County.filter({
+            name: data.county_name,
+            ...(data.state ? { state: data.state.toUpperCase() } : {}),
+          }, '-rank', 1);
+          county = matches?.[0] || null;
+        }
+      } catch (_) { /* ignore */ }
+      // 3. Auto-generate task checklist
+      const tasks = buildClaimTasks(created, county);
+      if (tasks.length > 0) {
+        await base44.entities.Task.bulkCreate(tasks);
+      }
+      return { created, taskCount: tasks.length };
+    },
+    onSuccess: ({ created, taskCount }) => {
       qc.invalidateQueries({ queryKey: ['claims'] });
+      qc.invalidateQueries({ queryKey: ['tasks'] });
       setOpen(false);
-      setForm({ county_name: '', state: '', owner_name: '', amount: '', deadline_date: '', priority: 'medium' });
+      setWizardPrefill(null);
       trackEvent(EVENTS.CLAIM_CREATED, {
         claim_id: created?.id || null,
         state: created?.state || null,
         priority: created?.priority || null,
         has_amount: !!created?.amount,
+        tasks_generated: taskCount,
       });
-      toast.success('Claim created');
+      toast.success(taskCount > 0 ? `Claim created · ${taskCount} tasks scheduled` : 'Claim created');
     },
     onError: () => toast.error('Could not create claim'),
   });
@@ -96,18 +112,32 @@ export default function Workspace() {
       toast.error(`Free accounts can manage ${max} active claims. Upgrade to Pro for more.`);
       return;
     }
+    setWizardPrefill(null);
     setOpen(true);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleWizardSubmit = (data) => {
     if (atLimit) return;
-    if (!form.county_name || !form.owner_name) {
+    if (!data.county_name || !data.owner_name) {
       toast.error('County and owner name are required');
       return;
     }
-    createMutation.mutate(form);
+    createMutation.mutate(data);
   };
+
+  // Look up county playbook context for the wizard (best-effort match on prefill).
+  const { data: prefilledCounty } = useQuery({
+    queryKey: ['county-prefill', wizardPrefill?.county_name, wizardPrefill?.state],
+    queryFn: async () => {
+      if (!wizardPrefill?.county_name) return null;
+      const matches = await base44.entities.County.filter({
+        name: wizardPrefill.county_name,
+        ...(wizardPrefill.state ? { state: wizardPrefill.state.toUpperCase() } : {}),
+      }, '-rank', 1);
+      return matches?.[0] || null;
+    },
+    enabled: !!wizardPrefill?.county_name && open,
+  });
 
   return (
     <div className="animate-fade-in">
@@ -235,57 +265,14 @@ export default function Workspace() {
         {!userIsPro && <UpgradeCTA title="Run an unlimited pipeline" description="Pro removes the claim cap and unlocks agreements, full activity timeline, OSINT integration, and export." />}
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-display text-2xl">New claim</DialogTitle>
-            <DialogDescription>You can edit any of these fields later.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>County</Label>
-                <Input value={form.county_name} onChange={(e) => setForm({ ...form, county_name: e.target.value })} placeholder="Inyo" required />
-              </div>
-              <div className="space-y-1.5">
-                <Label>State</Label>
-                <Input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} placeholder="CA" maxLength={2} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Owner name</Label>
-              <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} required />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Surplus amount</Label>
-                <Input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="12500" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Deadline</Label>
-                <Input type="date" value={form.deadline_date} onChange={(e) => setForm({ ...form, deadline_date: e.target.value })} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Priority</Label>
-              <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Creating…' : 'Create claim'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ClaimWizard
+        open={open}
+        onOpenChange={setOpen}
+        prefill={wizardPrefill}
+        county={prefilledCounty}
+        onSubmit={handleWizardSubmit}
+        isSubmitting={createMutation.isPending}
+      />
     </div>
   );
 }
