@@ -6,6 +6,7 @@ import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AppFooter from '@/components/layout/AppFooter';
+import AuthMenu from '@/components/layout/AuthMenu';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -114,9 +115,17 @@ export default function AppLayout() {
       {/* Mobile header */}
       <header className="lg:hidden fixed top-0 inset-x-0 z-40 bg-sidebar text-sidebar-foreground border-b border-sidebar-border h-14 flex items-center justify-between px-4">
         <Link to="/" className="font-display text-lg">SurplusFunds</Link>
-        <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <AuthMenu compact />
+          <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Desktop top bar (right-aligned auth/upgrade) */}
+      <header className="hidden lg:flex fixed top-0 right-0 left-64 z-30 h-14 items-center justify-end gap-3 px-6 bg-background/80 backdrop-blur border-b border-border">
+        <AuthMenu />
       </header>
 
       {mobileOpen && (
@@ -125,7 +134,7 @@ export default function AppLayout() {
         </div>
       )}
 
-      <main className="flex-1 lg:ml-64 pt-14 lg:pt-0 min-h-screen flex flex-col">
+      <main className="flex-1 lg:ml-64 pt-14 min-h-screen flex flex-col">
         <div className="flex-1">
           <Outlet />
         </div>
