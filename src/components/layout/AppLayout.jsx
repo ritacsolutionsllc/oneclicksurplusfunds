@@ -11,6 +11,7 @@ import FeedbackButton from '@/components/feedback/FeedbackButton';
 import BottomNav from '@/components/layout/BottomNav';
 import MobileHeader from '@/components/layout/MobileHeader';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useRef, useEffect, useCallback } from 'react';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -23,12 +24,40 @@ const NAV = [
   { to: '/referrals', label: 'Refer & Earn', icon: Gift },
 ];
 
+const PRIMARY_TABS = ['/', '/learn', '/leads', '/workspace'];
+
 export default function AppLayout() {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
   const userIsPro = isPro(user?.plan);
   const isAdmin = user?.role === 'admin';
+
+  // Preserve scroll positions for primary bottom-nav tabs
+  const scrollPositions = useRef({});
+  const prevPath = useRef(location.pathname);
+
+  const getTabKey = useCallback((path) => PRIMARY_TABS.find(t => t === path || (t !== '/' && path.startsWith(t))), []);
+
+  useEffect(() => {
+    const prev = prevPath.current;
+    const prevTab = getTabKey(prev);
+    const currTab = getTabKey(location.pathname);
+
+    // Save scroll position of previous tab
+    if (prevTab) {
+      scrollPositions.current[prevTab] = window.scrollY;
+    }
+
+    // Restore scroll position for new tab, or scroll to top for non-tab pages
+    if (currTab && scrollPositions.current[currTab] != null) {
+      requestAnimationFrame(() => window.scrollTo(0, scrollPositions.current[currTab]));
+    } else {
+      window.scrollTo(0, 0);
+    }
+
+    prevPath.current = location.pathname;
+  }, [location.pathname, getTabKey]);
 
   const navLinks = (
     <nav className="space-y-1">
@@ -147,20 +176,10 @@ export default function AppLayout() {
         )}
       </AnimatePresence>
 
-      {/* Main content with route transition */}
+      {/* Main content */}
       <main className="flex-1 lg:ml-64 pt-14 pb-16 lg:pb-0 min-h-screen flex flex-col">
         <div className="flex-1">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.15, ease: 'easeOut' }}
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          <Outlet />
         </div>
         <AppFooter />
       </main>

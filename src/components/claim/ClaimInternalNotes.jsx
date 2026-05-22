@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MobileSelect from '@/components/common/MobileSelect';
 import { Plus, Trash2, NotebookPen, Phone, Mail, MessageSquare, Users, Search, Voicemail, MoreHorizontal } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -37,10 +37,19 @@ export default function ClaimInternalNotes({ claim }) {
 
   const saveMutation = useMutation({
     mutationFn: (next) => base44.entities.Claim.update(claim.id, { internal_notes: next }),
-    onSuccess: () => {
+    onMutate: async (next) => {
+      await qc.cancelQueries({ queryKey: ['claim', claim.id] });
+      const prev = qc.getQueryData(['claim', claim.id]);
+      qc.setQueryData(['claim', claim.id], (old) => old ? { ...old, internal_notes: next } : old);
+      return { prev };
+    },
+    onError: (_err, _data, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['claim', claim.id], ctx.prev);
+      toast.error('Could not save note');
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['claim', claim.id] });
     },
-    onError: () => toast.error('Could not save note'),
   });
 
   const handleAdd = () => {
@@ -58,12 +67,10 @@ export default function ClaimInternalNotes({ claim }) {
       body: text,
     };
     const next = [entry, ...notes];
+    setBody('');
+    setType('note');
     saveMutation.mutate(next, {
-      onSuccess: () => {
-        setBody('');
-        setType('note');
-        toast.success('Note added');
-      },
+      onSuccess: () => toast.success('Note added'),
     });
   };
 
@@ -86,14 +93,14 @@ export default function ClaimInternalNotes({ claim }) {
         <div className="grid grid-cols-1 sm:grid-cols-[180px,1fr] gap-3">
           <div>
             <Label>Type</Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(TYPE_META).map(([key, meta]) => (
-                  <SelectItem key={key} value={key}>{meta.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect
+                value={type}
+                onValueChange={setType}
+                label="Note type"
+                options={Object.entries(TYPE_META).map(([key, meta]) => ({ value: key, label: meta.label }))}
+              />
+            </div>
           </div>
           <div>
             <Label>Note</Label>

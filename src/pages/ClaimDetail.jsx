@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
@@ -88,20 +88,23 @@ export default function ClaimDetail() {
         </div>
         <div className="text-right">
           <div className="font-display text-3xl">{formatCurrency(claim.amount)}</div>
-          <Select value={claim.status} onValueChange={(v) => {
-            trackEvent(EVENTS.CLAIM_STATUS_CHANGED, { claim_id: id, from_status: claim.status, to_status: v, via: 'detail_select' });
-            updateMutation.mutate({ status: v });
-          }}>
-            <SelectTrigger className="w-40 mt-2"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="open">Open</SelectItem>
-              <SelectItem value="in_progress">In progress</SelectItem>
-              <SelectItem value="submitted">Submitted</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-              <SelectItem value="closed">Closed</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
+          <MobileSelect
+            value={claim.status}
+            onValueChange={(v) => {
+              trackEvent(EVENTS.CLAIM_STATUS_CHANGED, { claim_id: id, from_status: claim.status, to_status: v, via: 'detail_select' });
+              updateMutation.mutate({ status: v });
+            }}
+            label="Claim status"
+            triggerClassName="w-40 mt-2"
+            options={[
+              { value: 'open', label: 'Open' },
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'submitted', label: 'Submitted' },
+              { value: 'paid', label: 'Paid' },
+              { value: 'closed', label: 'Closed' },
+              { value: 'rejected', label: 'Rejected' },
+            ]}
+          />
         </div>
       </div>
 
@@ -226,41 +229,29 @@ function ContactSection({ claimId, logs }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <Label>Channel</Label>
-            <Select value={form.channel} onValueChange={(v) => setForm({ ...form, channel: v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="phone">Phone</SelectItem>
-                <SelectItem value="email">Email</SelectItem>
-                <SelectItem value="sms">SMS</SelectItem>
-                <SelectItem value="mail">Mail</SelectItem>
-                <SelectItem value="in_person">In person</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect value={form.channel} onValueChange={(v) => setForm({ ...form, channel: v })} label="Channel" options={[
+                { value: 'phone', label: 'Phone' }, { value: 'email', label: 'Email' }, { value: 'sms', label: 'SMS' },
+                { value: 'mail', label: 'Mail' }, { value: 'in_person', label: 'In person' }, { value: 'other', label: 'Other' },
+              ]} />
+            </div>
           </div>
           <div>
             <Label>Direction</Label>
-            <Select value={form.direction} onValueChange={(v) => setForm({ ...form, direction: v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="outbound">Outbound</SelectItem>
-                <SelectItem value="inbound">Inbound</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect value={form.direction} onValueChange={(v) => setForm({ ...form, direction: v })} label="Direction" options={[
+                { value: 'outbound', label: 'Outbound' }, { value: 'inbound', label: 'Inbound' },
+              ]} />
+            </div>
           </div>
           <div>
             <Label>Status</Label>
-            <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="attempted">Attempted</SelectItem>
-                <SelectItem value="connected">Connected</SelectItem>
-                <SelectItem value="voicemail">Voicemail</SelectItem>
-                <SelectItem value="no_answer">No answer</SelectItem>
-                <SelectItem value="replied">Replied</SelectItem>
-                <SelectItem value="bounced">Bounced</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect value={form.status} onValueChange={(v) => setForm({ ...form, status: v })} label="Status" options={[
+                { value: 'attempted', label: 'Attempted' }, { value: 'connected', label: 'Connected' }, { value: 'voicemail', label: 'Voicemail' },
+                { value: 'no_answer', label: 'No answer' }, { value: 'replied', label: 'Replied' }, { value: 'bounced', label: 'Bounced' },
+              ]} />
+            </div>
           </div>
         </div>
         <div className="mt-3">
@@ -318,8 +309,25 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
       fee_percent: data.fee_percent ? parseFloat(data.fee_percent) : null,
       fee_amount: data.fee_amount ? parseFloat(data.fee_amount) : null,
     }),
+    onMutate: async (data) => {
+      await qc.cancelQueries({ queryKey: ['agreements', claimId] });
+      const prev = qc.getQueryData(['agreements', claimId]);
+      const optimistic = {
+        id: 'temp-' + Date.now(),
+        ...data,
+        claim_id: claimId,
+        fee_percent: data.fee_percent ? parseFloat(data.fee_percent) : null,
+        fee_amount: data.fee_amount ? parseFloat(data.fee_amount) : null,
+        created_date: new Date().toISOString(),
+      };
+      qc.setQueryData(['agreements', claimId], (old = []) => [optimistic, ...old]);
+      return { prev };
+    },
+    onError: (_err, _data, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['agreements', claimId], ctx.prev);
+      toast.error('Could not add agreement');
+    },
     onSuccess: (created) => {
-      qc.invalidateQueries({ queryKey: ['agreements', claimId] });
       trackEvent(EVENTS.AGREEMENT_CREATED, {
         claim_id: claimId,
         agreement_id: created?.id || null,
@@ -328,6 +336,9 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
       });
       setForm({ type: 'fee_agreement', fee_percent: '', fee_amount: '', status: 'draft' });
       toast.success('Agreement added');
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['agreements', claimId] });
     },
   });
 
@@ -349,15 +360,12 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <Label>Type</Label>
-            <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="fee_agreement">Fee agreement</SelectItem>
-                <SelectItem value="assignment">Assignment</SelectItem>
-                <SelectItem value="poa">Power of attorney</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect value={form.type} onValueChange={(v) => setForm({ ...form, type: v })} label="Agreement type" options={[
+                { value: 'fee_agreement', label: 'Fee agreement' }, { value: 'assignment', label: 'Assignment' },
+                { value: 'poa', label: 'Power of attorney' }, { value: 'other', label: 'Other' },
+              ]} />
+            </div>
           </div>
           <div>
             <Label>Fee %</Label>
@@ -369,15 +377,12 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
           </div>
           <div>
             <Label>Status</Label>
-            <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-              <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="sent">Sent</SelectItem>
-                <SelectItem value="signed">Signed</SelectItem>
-                <SelectItem value="void">Void</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="mt-1.5">
+              <MobileSelect value={form.status} onValueChange={(v) => setForm({ ...form, status: v })} label="Agreement status" options={[
+                { value: 'draft', label: 'Draft' }, { value: 'sent', label: 'Sent' },
+                { value: 'signed', label: 'Signed' }, { value: 'void', label: 'Void' },
+              ]} />
+            </div>
           </div>
         </div>
         <Button className="mt-4" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending}>

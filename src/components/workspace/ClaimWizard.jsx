@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MobileSelect from '@/components/common/MobileSelect';
 import { Textarea } from '@/components/ui/textarea';
 import { Check, ChevronRight, ChevronLeft, Sparkles, MapPin, User, Calendar, ListChecks } from 'lucide-react';
 import { format } from 'date-fns';
@@ -174,14 +174,16 @@ function ClaimantStep({ form, update }) {
       </div>
       <div className="space-y-1.5">
         <Label>Priority</Label>
-        <Select value={form.priority} onValueChange={(v) => update({ priority: v })}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="low">Low</SelectItem>
-            <SelectItem value="medium">Medium</SelectItem>
-            <SelectItem value="high">High</SelectItem>
-          </SelectContent>
-        </Select>
+        <MobileSelect
+          value={form.priority}
+          onValueChange={(v) => update({ priority: v })}
+          label="Priority"
+          options={[
+            { value: 'low', label: 'Low' },
+            { value: 'medium', label: 'Medium' },
+            { value: 'high', label: 'High' },
+          ]}
+        />
       </div>
       <p className="text-xs text-muted-foreground">You can add full claimant contact details (phone, email, address) from the claim page after creation.</p>
     </div>

@@ -5,7 +5,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import MobileSelect from '@/components/common/MobileSelect';
 import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
@@ -78,17 +78,20 @@ export default function Admin() {
                       <div className="col-span-6 md:col-span-3 text-sm text-muted-foreground capitalize">{u.role || 'user'}</div>
                       <div className="col-span-6 md:col-span-3 text-sm">{PLAN_LABELS[u.plan] || 'Free'}</div>
                       <div className="col-span-12 md:col-span-2">
-                        <Select value={u.plan || 'free'} onValueChange={(plan) => updatePlan.mutate({ id: u.id, plan })}>
-                          <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="free">Free</SelectItem>
-                            <SelectItem value="starter_weekly">Starter Weekly</SelectItem>
-                            <SelectItem value="starter_monthly">Starter Monthly</SelectItem>
-                            <SelectItem value="starter_annual">Starter Annual</SelectItem>
-                            <SelectItem value="pro_monthly">Pro Monthly</SelectItem>
-                            <SelectItem value="pro_annual">Pro Annual</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <MobileSelect
+                          value={u.plan || 'free'}
+                          onValueChange={(plan) => updatePlan.mutate({ id: u.id, plan })}
+                          label="Change plan"
+                          triggerClassName="h-9"
+                          options={[
+                            { value: 'free', label: 'Free' },
+                            { value: 'starter_weekly', label: 'Starter Weekly' },
+                            { value: 'starter_monthly', label: 'Starter Monthly' },
+                            { value: 'starter_annual', label: 'Starter Annual' },
+                            { value: 'pro_monthly', label: 'Pro Monthly' },
+                            { value: 'pro_annual', label: 'Pro Annual' },
+                          ]}
+                        />
                       </div>
                     </div>
                   ))}
