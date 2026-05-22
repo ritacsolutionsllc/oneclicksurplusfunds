@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
@@ -21,6 +21,9 @@ import ProfitCalculator from '@/components/claim/ProfitCalculator';
 import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
 import ClaimOsintLookup from '@/components/claim/ClaimOsintLookup';
 import ClaimInternalNotes from '@/components/claim/ClaimInternalNotes';
+import ClaimActivityTimeline from '@/components/claim/ClaimActivityTimeline';
+import { logActivity } from '@/lib/activityLogger';
+import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 
 const RESEARCH_STEPS = [
   'Pull official surplus list / verify amount',
@@ -62,9 +65,40 @@ export default function ClaimDetail() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['claim', id] });
       qc.invalidateQueries({ queryKey: ['claims'] });
+      qc.invalidateQueries({ queryKey: ['activities', id] });
       toast.success('Saved');
     },
   });
+
+  const currentStage = claim?.claim_stage || legacyStatusToStage(claim?.status);
+
+  const handleStageChange = (next) => {
+    if (next === currentStage) return;
+    updateMutation.mutate({ claim_stage: next });
+    logActivity({
+      claim_id: id,
+      activity_type: 'stage_change',
+      summary: `Stage: ${CLAIM_STAGE_LABEL[currentStage] || currentStage} → ${CLAIM_STAGE_LABEL[next] || next}`,
+      meta: { from: currentStage, to: next },
+      actor_email: user?.email,
+      actor_name: user?.full_name,
+    });
+    trackEvent(EVENTS.CLAIM_STATUS_CHANGED, { claim_id: id, from_status: currentStage, to_status: next, via: 'detail_stage_select' });
+  };
+
+  const handlePriorityChange = (next) => {
+    if (next === (claim?.priority || 'medium')) return;
+    const prev = claim?.priority || 'medium';
+    updateMutation.mutate({ priority: next });
+    logActivity({
+      claim_id: id,
+      activity_type: 'priority_change',
+      summary: `Priority: ${CLAIM_PRIORITY_LABEL[prev] || prev} → ${CLAIM_PRIORITY_LABEL[next] || next}`,
+      meta: { from: prev, to: next },
+      actor_email: user?.email,
+      actor_name: user?.full_name,
+    });
+  };
 
   if (isLoading) return <div className="max-w-5xl mx-auto px-6 py-16 text-muted-foreground">Loading claim…</div>;
   if (!claim) return (
@@ -86,25 +120,24 @@ export default function ClaimDetail() {
           <h1 className="font-display text-4xl mt-2 leading-tight">{claim.owner_name || 'Untitled'}</h1>
           <p className="text-muted-foreground mt-2">{claim.county_name}, {claim.state}</p>
         </div>
-        <div className="text-right">
+        <div className="text-right space-y-2">
           <div className="font-display text-3xl">{formatCurrency(claim.amount)}</div>
-          <MobileSelect
-            value={claim.status}
-            onValueChange={(v) => {
-              trackEvent(EVENTS.CLAIM_STATUS_CHANGED, { claim_id: id, from_status: claim.status, to_status: v, via: 'detail_select' });
-              updateMutation.mutate({ status: v });
-            }}
-            label="Claim status"
-            triggerClassName="w-40 mt-2"
-            options={[
-              { value: 'open', label: 'Open' },
-              { value: 'in_progress', label: 'In progress' },
-              { value: 'submitted', label: 'Submitted' },
-              { value: 'paid', label: 'Paid' },
-              { value: 'closed', label: 'Closed' },
-              { value: 'rejected', label: 'Rejected' },
-            ]}
-          />
+          <div className="flex items-center gap-2 justify-end flex-wrap">
+            <MobileSelect
+              value={currentStage}
+              onValueChange={handleStageChange}
+              label="Claim stage"
+              triggerClassName="w-44"
+              options={CLAIM_STAGES}
+            />
+            <MobileSelect
+              value={claim.priority || 'medium'}
+              onValueChange={handlePriorityChange}
+              label="Priority"
+              triggerClassName="w-32"
+              options={CLAIM_PRIORITIES}
+            />
+          </div>
         </div>
       </div>
 
@@ -113,11 +146,12 @@ export default function ClaimDetail() {
       </div>
 
       <Tabs defaultValue="research" className="mt-8">
-        <TabsList className="grid grid-cols-4 w-full max-w-2xl">
+        <TabsList className="grid grid-cols-5 w-full max-w-3xl">
           <TabsTrigger value="research"><Search className="w-3.5 h-3.5 mr-1.5" /> Research</TabsTrigger>
           <TabsTrigger value="contact"><Phone className="w-3.5 h-3.5 mr-1.5" /> Contact</TabsTrigger>
           <TabsTrigger value="documents"><FileText className="w-3.5 h-3.5 mr-1.5" /> Documents</TabsTrigger>
           <TabsTrigger value="submission"><Send className="w-3.5 h-3.5 mr-1.5" /> Submission</TabsTrigger>
+          <TabsTrigger value="timeline"><ActivityIcon className="w-3.5 h-3.5 mr-1.5" /> Timeline</TabsTrigger>
         </TabsList>
 
         <TabsContent value="research" className="mt-6 space-y-6">
@@ -163,6 +197,10 @@ export default function ClaimDetail() {
           <ProfitCalculator surplusAmount={claim.amount} />
           <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
           <GeneratePdfCard claimId={id} ownerName={claim.owner_name} userIsPro={userIsPro} />
+        </TabsContent>
+
+        <TabsContent value="timeline" className="mt-6 space-y-6">
+          <ClaimActivityTimeline claim={claim} />
         </TabsContent>
 
         <TabsContent value="submission" className="mt-6 space-y-6">
@@ -211,11 +249,19 @@ function ContactSection({ claimId, logs }) {
     }),
     onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['contact_logs', claimId] });
+      qc.invalidateQueries({ queryKey: ['activities', claimId] });
       trackEvent(EVENTS.CONTACT_LOGGED, {
         claim_id: claimId,
         channel: form.channel,
         direction: form.direction,
         status: form.status,
+      });
+      logActivity({
+        claim_id: claimId,
+        activity_type: form.channel === 'phone' ? 'call' : form.channel === 'sms' ? 'sms' : form.channel === 'email' ? 'email' : 'note',
+        summary: `${form.direction === 'inbound' ? 'Inbound' : 'Outbound'} ${form.channel} · ${form.status}`,
+        body: form.notes,
+        meta: { channel: form.channel, direction: form.direction, status: form.status, contact_log_id: created?.id },
       });
       setForm({ channel: 'phone', direction: 'outbound', status: 'attempted', notes: '', duration: '' });
       toast.success('Contact logged');

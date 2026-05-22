@@ -30,16 +30,54 @@
         "closed",
         "rejected"
       ],
-      "default": "open"
+      "default": "open",
+      "description": "Legacy 6-stage status. Kept for backward compatibility; new code should use claim_stage."
+    },
+    "claim_stage": {
+      "type": "string",
+      "enum": [
+        "intake",
+        "researching",
+        "outreach",
+        "packet_prep",
+        "submitted",
+        "awaiting_response",
+        "approved",
+        "paid",
+        "closed_lost"
+      ],
+      "default": "intake",
+      "description": "Detailed 9-stage CRM workflow stage. Replaces legacy status going forward."
     },
     "priority": {
       "type": "string",
       "enum": [
         "low",
         "medium",
-        "high"
+        "high",
+        "urgent"
       ],
       "default": "medium"
+    },
+    "fee_type": {
+      "type": "string",
+      "enum": [
+        "flat",
+        "percent",
+        "hybrid",
+        "none"
+      ],
+      "description": "How fees are structured for this claim"
+    },
+    "next_action": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Short human label for the next action to take on this claim"
+    },
+    "missing_docs_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "Cached count of required docs not yet uploaded/ready"
     },
     "filed_date": {
       "type": "string",
@@ -121,16 +159,10 @@
     "owner_name"
   ],
   "rls": {
-    "create": {
-      "created_by": "{{user.email}}"
-    },
     "read": {
       "created_by": "{{user.email}}"
     },
-    "update": {
-      "created_by": "{{user.email}}"
-    },
-    "delete": {
+    "write": {
       "created_by": "{{user.email}}"
     }
   }

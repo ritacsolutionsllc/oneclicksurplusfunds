@@ -1,0 +1,80 @@
+{
+  "name": "Activity",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Claim this activity belongs to"
+    },
+    "contact_id": {
+      "type": "string",
+      "description": "Optional related claimant/contact"
+    },
+    "activity_type": {
+      "type": "string",
+      "enum": [
+        "note",
+        "stage_change",
+        "priority_change",
+        "task_created",
+        "task_completed",
+        "call",
+        "sms",
+        "email",
+        "document_upload",
+        "document_generated",
+        "agreement_created",
+        "agreement_sent",
+        "agreement_signed",
+        "osint_lookup",
+        "system"
+      ],
+      "default": "note",
+      "description": "Type of timeline event"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "One-line summary shown in the timeline"
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Optional longer body"
+    },
+    "meta": {
+      "type": "object",
+      "description": "Arbitrary metadata payload (from/to values, ids, etc.)"
+    },
+    "happened_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the event occurred (falls back to created_date)"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user or 'system' that triggered the event"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Display name of the actor"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short indexable description"
+    }
+  },
+  "required": [
+    "claim_id",
+    "activity_type"
+  ],
+  "rls": {
+    "read": {
+      "created_by": "{{user.email}}"
+    },
+    "write": {
+      "created_by": "{{user.email}}"
+    }
+  }
+}
