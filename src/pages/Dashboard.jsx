@@ -15,6 +15,9 @@ import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
 import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
+import ActionQueues from '@/components/dashboard/ActionQueues';
+import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
+import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -124,11 +127,17 @@ export default function Dashboard() {
         {/* Operations metrics */}
         <OpsMetricsRow metrics={opsMetrics} />
 
-        {/* Pipeline + Recent activity */}
+        {/* Conversion funnel — this week */}
+        <ConversionMetrics claims={claims} />
+
+        {/* Action queues — overdue tasks, missing docs, today's actions, leads ready */}
+        <ActionQueues claims={claims} user={user} />
+
+        {/* Pipeline + Live activity feed */}
         {claims.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <PipelineBreakdown breakdown={breakdown} total={claims.length} />
-            <RecentActivity claims={claims} agreements={agreements} contactLogs={contactLogs} />
+            <LiveActivityFeed claims={claims} />
           </div>
         )}
 

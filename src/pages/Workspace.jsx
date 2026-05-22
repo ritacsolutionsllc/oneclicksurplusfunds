@@ -18,6 +18,8 @@ import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
 import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
 import DeadlineAlerts from '@/components/workspace/DeadlineAlerts';
 import ClaimWizard from '@/components/workspace/ClaimWizard';
+import ClaimInboxViews from '@/components/workspace/ClaimInboxViews';
+import { filterClaimsByView } from '@/lib/dashboardQueues';
 import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import { buildClaimTasks } from '@/lib/playbookTasks';
@@ -29,6 +31,7 @@ export default function Workspace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('status');
+  const [inboxView, setInboxView] = useState('all_active');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [wizardPrefill, setWizardPrefill] = useState(null);
 
@@ -66,7 +69,8 @@ export default function Workspace() {
   const atLimit = activeClaims.length >= max;
 
   const states = React.useMemo(() => uniqueStates(claims), [claims]);
-  const filteredClaims = React.useMemo(() => applyClaimFilters(claims, filters), [claims, filters]);
+  const inboxFiltered = React.useMemo(() => filterClaimsByView(claims, inboxView), [claims, inboxView]);
+  const filteredClaims = React.useMemo(() => applyClaimFilters(inboxFiltered, filters), [inboxFiltered, filters]);
   const filteredActive = filteredClaims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
   const filteredClosed = filteredClaims.filter((c) => !ACTIVE_CLAIM_STATUSES.includes(c.status));
 
@@ -189,6 +193,15 @@ export default function Workspace() {
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
         {!isLoading && claims.length > 0 && <WorkspaceSummary claims={claims} />}
+
+        {!isLoading && claims.length > 0 && (
+          <ClaimInboxViews
+            claims={claims}
+            activeView={inboxView}
+            onChange={setInboxView}
+            userIsPro={userIsPro}
+          />
+        )}
 
         {!isLoading && claims.length > 0 && <DeadlineAlerts claims={claims} />}
 
