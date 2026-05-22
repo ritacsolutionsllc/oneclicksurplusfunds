@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Phone, MessageSquare, Mail, Lock, Sparkles } from 'lucide-react';
 
 const PRO_PHONE = '+1 (888) 555-0144';
-const PRO_CHAT_URL = 'mailto:priority@oneclickit.com?subject=Pro%20Live%20Chat';
+const PRO_CHAT_URL = 'mailto:priority@oneclickit.ai?subject=Pro%20Live%20Chat';
 
 export default function SupportTierPanel({ userIsPro }) {
   if (userIsPro) {
