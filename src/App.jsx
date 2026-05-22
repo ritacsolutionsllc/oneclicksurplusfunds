@@ -10,7 +10,7 @@ import { ThemeProvider } from 'next-themes';
 import AppLayout from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/Dashboard';
 import Learn from '@/pages/Learn';
-import LessonDetail from '@/pages/LessonDetail';
+import LessonDetail from '@/pages/LessonDetail.jsx';
 import Playbooks from '@/pages/Playbooks';
 import PlaybookDetail from '@/pages/PlaybookDetail';
 import LeadFinder from '@/pages/LeadFinder';

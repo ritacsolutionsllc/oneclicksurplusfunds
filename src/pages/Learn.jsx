@@ -10,6 +10,8 @@ import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Clock, Lock, BookOpen, ArrowRight, Sparkles } from 'lucide-react';
 import { TRACKS, groupByTrack } from '@/lib/lessonTracks';
+import { useLessonProgressMap } from '@/hooks/useLessonProgress';
+import LessonProgressChip from '@/components/learn/LessonProgressChip';
 
 export default function Learn() {
   const { data: user } = useCurrentUser();
@@ -19,10 +21,18 @@ export default function Learn() {
     queryKey: ['lessons'],
     queryFn: () => base44.entities.Lesson.list('order', 200),
   });
+  const { map: progressMap } = useLessonProgressMap(user?.email);
 
-  const grouped = React.useMemo(() => groupByTrack(lessons), [lessons]);
-  const total = lessons.length;
-  const ready = lessons.filter((l) => !l.is_stub).length;
+  // Hide drafts from the catalog.
+  const visibleLessons = React.useMemo(
+    () => lessons.filter((l) => !l.status || l.status === 'published'),
+    [lessons]
+  );
+
+  const grouped = React.useMemo(() => groupByTrack(visibleLessons), [visibleLessons]);
+  const total = visibleLessons.length;
+  const ready = visibleLessons.filter((l) => !l.is_stub).length;
+  const completed = visibleLessons.filter((l) => progressMap.get(l.slug)?.status === 'completed').length;
 
   return (
     <div className="animate-fade-in">
@@ -53,8 +63,13 @@ export default function Learn() {
         </div>
 
         {!isLoading && total > 0 && (
-          <div className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{ready}</span> of {total} lessons fully written. The rest are stubs we're shipping content for.
+          <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+            <span><span className="font-medium text-foreground">{ready}</span> of {total} lessons fully written.</span>
+            {user?.email && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-success-soft text-success font-medium">
+                {completed} completed
+              </span>
+            )}
           </div>
         )}
 
@@ -63,7 +78,7 @@ export default function Learn() {
           <div className="text-muted-foreground">Loading lessons…</div>
         ) : (
           grouped.map((track) => (
-            <TrackSection key={track.key} track={track} user={user} userIsPro={userIsPro} />
+            <TrackSection key={track.key} track={track} user={user} userIsPro={userIsPro} progressMap={progressMap} />
           ))
         )}
 
@@ -73,9 +88,10 @@ export default function Learn() {
   );
 }
 
-function TrackSection({ track, user, userIsPro }) {
+function TrackSection({ track, user, userIsPro, progressMap }) {
   if (track.lessons.length === 0) return null;
   const Icon = track.icon;
+  const trackCompleted = track.lessons.filter((l) => progressMap?.get(l.slug)?.status === 'completed').length;
 
   return (
     <section id={`track-${track.key}`} className="scroll-mt-20">
@@ -83,8 +99,13 @@ function TrackSection({ track, user, userIsPro }) {
         <div className="w-11 h-11 rounded-lg bg-accent/15 border border-accent/30 flex items-center justify-center flex-shrink-0">
           <Icon className="w-5 h-5 text-accent-foreground" />
         </div>
-        <div>
-          <h2 className="font-display text-3xl leading-tight">{track.label}</h2>
+        <div className="flex-1">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h2 className="font-display text-3xl leading-tight">{track.label}</h2>
+            <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+              {trackCompleted}/{track.lessons.length} done
+            </span>
+          </div>
           <p className="text-muted-foreground mt-1">{track.blurb}</p>
         </div>
       </div>
@@ -92,14 +113,15 @@ function TrackSection({ track, user, userIsPro }) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {track.lessons.map((l) => {
           const canOpen = canViewLesson(user?.plan, l.required_plan);
-          return <LessonCard key={l.id} lesson={l} canOpen={canOpen} userIsPro={userIsPro} />;
+          const progress = progressMap?.get(l.slug)?.status || 'not_started';
+          return <LessonCard key={l.id} lesson={l} canOpen={canOpen} userIsPro={userIsPro} progress={progress} />;
         })}
       </div>
     </section>
   );
 }
 
-function LessonCard({ lesson, canOpen }) {
+function LessonCard({ lesson, canOpen, progress }) {
   const isStub = !!lesson.is_stub;
 
   const content = (
@@ -121,7 +143,10 @@ function LessonCard({ lesson, canOpen }) {
             </span>
           )}
         </div>
-        {lesson.required_plan === 'pro' && <ProBadge variant={canOpen ? 'default' : 'lock'} />}
+        <div className="flex items-center gap-1.5">
+          {canOpen && progress && progress !== 'not_started' && <LessonProgressChip status={progress} />}
+          {lesson.required_plan === 'pro' && <ProBadge variant={canOpen ? 'default' : 'lock'} />}
+        </div>
       </div>
 
       <h3 className="font-display text-lg leading-snug">{lesson.title}</h3>

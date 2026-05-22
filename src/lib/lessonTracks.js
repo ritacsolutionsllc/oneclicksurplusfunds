@@ -2,7 +2,7 @@
 // Maps both the new CSV-defined categories and the legacy ones onto a unified
 // set of tracks so the page renders cleanly without breaking existing content.
 
-import { BookOpen, Scale, MapPin, ListChecks, Megaphone, Search } from 'lucide-react';
+import { BookOpen, Scale, MapPin, ListChecks, Megaphone, Search, Building2 } from 'lucide-react';
 
 export const TRACKS = [
   {
@@ -46,6 +46,13 @@ export const TRACKS = [
     icon: Search,
     blurb: 'People, phone, email, and address research — done quickly and cheaply.',
     categories: ['OSINT & Automation', 'OSINT'],
+  },
+  {
+    key: 'business',
+    label: 'Business',
+    icon: Building2,
+    blurb: 'Turn surplus work into a system: pricing, ops, and growth.',
+    categories: ['Business'],
   },
 ];
 

@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap } from 'lucide-react';
+import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
@@ -146,12 +147,13 @@ export default function ClaimDetail() {
       </div>
 
       <Tabs defaultValue="research" className="mt-8">
-        <TabsList className="grid grid-cols-5 w-full max-w-3xl">
+        <TabsList className="grid grid-cols-6 w-full max-w-4xl">
           <TabsTrigger value="research"><Search className="w-3.5 h-3.5 mr-1.5" /> Research</TabsTrigger>
           <TabsTrigger value="contact"><Phone className="w-3.5 h-3.5 mr-1.5" /> Contact</TabsTrigger>
           <TabsTrigger value="documents"><FileText className="w-3.5 h-3.5 mr-1.5" /> Documents</TabsTrigger>
           <TabsTrigger value="submission"><Send className="w-3.5 h-3.5 mr-1.5" /> Submission</TabsTrigger>
           <TabsTrigger value="timeline"><ActivityIcon className="w-3.5 h-3.5 mr-1.5" /> Timeline</TabsTrigger>
+          <TabsTrigger value="help"><GraduationCap className="w-3.5 h-3.5 mr-1.5" /> Help</TabsTrigger>
         </TabsList>
 
         <TabsContent value="research" className="mt-6 space-y-6">
@@ -192,6 +194,10 @@ export default function ClaimDetail() {
 
         <TabsContent value="timeline" className="mt-6 space-y-6">
           <ClaimActivityTimeline claim={claim} />
+        </TabsContent>
+
+        <TabsContent value="help" className="mt-6 space-y-6">
+          <ClaimLearnHelp claim={claim} />
         </TabsContent>
 
         <TabsContent value="submission" className="mt-6 space-y-6">

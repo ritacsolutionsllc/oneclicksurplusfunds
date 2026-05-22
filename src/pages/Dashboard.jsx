@@ -19,6 +19,7 @@ import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
+import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -141,6 +142,9 @@ export default function Dashboard() {
             <LiveActivityFeed claims={claims} />
           </div>
         )}
+
+        {/* Recommended next lesson + playbook */}
+        <RecommendedNextCard user={user} claims={claims} />
 
         {/* Recently updated claims */}
         {claims.length > 0 && <RecentlyUpdatedClaims claims={claims} />}

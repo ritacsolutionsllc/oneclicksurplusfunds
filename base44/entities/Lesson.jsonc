@@ -32,7 +32,8 @@
         "County Research",
         "Process & Workflow",
         "Lead & Outreach",
-        "OSINT & Automation"
+        "OSINT & Automation",
+        "Business"
       ],
       "default": "Foundations"
     },
@@ -61,6 +62,50 @@
       "type": "boolean",
       "default": false,
       "description": "True when only metadata exists and full content has not been written yet"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published",
+      "description": "Editorial status \u2014 published lessons show in Learn, drafts are hidden."
+    },
+    "related_county_slug": {
+      "type": "string",
+      "description": "Slug of the County this lesson is tied to (e.g. 'inyo-ca')."
+    },
+    "related_playbook_slug": {
+      "type": "string",
+      "description": "Slug of a related playbook/county for cross-linking."
+    },
+    "related_claim_stage": {
+      "type": "string",
+      "enum": [
+        "intake",
+        "researching",
+        "outreach",
+        "packet_prep",
+        "submitted",
+        "awaiting_response",
+        "approved",
+        "paid",
+        "closed_lost"
+      ],
+      "description": "Which claim-lifecycle stage this lesson helps with."
+    },
+    "related_tool": {
+      "type": "string",
+      "enum": [
+        "leads",
+        "osint",
+        "workspace",
+        "claim",
+        "playbooks",
+        "research"
+      ],
+      "description": "Which in-app tool this lesson empowers \u2014 drives 'Use this in the app' CTAs."
     }
   },
   "required": [

@@ -86,48 +86,63 @@
         "enterprise",
         "watchlist"
       ],
-      "description": "Bucket for rollout: starter (easy/training), core (main opportunity), enterprise (large metros), watchlist (partial info)"
+      "description": "Bucket for rollout"
     },
     "county_type": {
       "type": "string",
-      "description": "Size descriptor, e.g. rural county, small county, mid county, mid-large county, large county, large metro, mixed county"
+      "description": "Size descriptor"
     },
     "reason_to_include": {
-      "type": "string",
-      "description": "Short rationale for why this county is in the platform"
+      "type": "string"
     },
     "source_type": {
-      "type": "string",
-      "description": "Where the source info comes from, e.g. official county page, official county policy, official state guidance, internal priority list, internal template row"
+      "type": "string"
     },
     "pro_tip": {
       "type": "string",
       "description": "Field-tested pro tip for working this county"
     },
     "helpful_info": {
-      "type": "string",
-      "description": "Helpful contextual info grounded in official county guidance"
+      "type": "string"
     },
     "template_bundle": {
-      "type": "string",
-      "description": "Name of the reusable document packet template for this county, e.g. CA_Excess_Proceeds_Packet, FL_Tax_Deed_Surplus_Packet, MI_Foreclosure_Proceeds_Packet"
+      "type": "string"
     },
     "recommended_docs": {
       "type": "string",
-      "description": "Semicolon-separated list of recommended documents to include in the claim packet"
+      "description": "Semicolon-separated list of recommended documents"
     },
     "deadline_note": {
-      "type": "string",
-      "description": "Specific deadline guidance or watch-out for this county"
+      "type": "string"
     },
     "workflow_note": {
-      "type": "string",
-      "description": "Recommended workflow / order-of-operations for this county"
+      "type": "string"
     },
     "is_template": {
       "type": "boolean",
-      "default": false,
-      "description": "True for generic template rows (not actual counties) used to seed packets"
+      "default": false
+    },
+    "process_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale",
+        "tax_deed",
+        "mortgage_foreclosure",
+        "court_supervised",
+        "mixed"
+      ],
+      "description": "Type of surplus process for this county."
+    },
+    "common_pitfalls": {
+      "type": "string",
+      "description": "Operator-written warnings about things that commonly go wrong in this county."
+    },
+    "related_lesson_slugs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Slugs of lessons most relevant to this county playbook."
     }
   },
   "required": [

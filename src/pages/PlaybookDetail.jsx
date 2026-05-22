@@ -6,22 +6,48 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { canAccessCounty } from '@/lib/plan';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ExternalLink, Mail, Phone, MapPin, Clock, Scale, DollarSign, Star, Lock, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ExternalLink, Mail, Phone, MapPin, Clock, Scale, DollarSign, Star, Lock, CheckCircle2, Lightbulb, AlertTriangle, FileCheck2 } from 'lucide-react';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import { getDifficulty } from '@/lib/countyDifficulty';
 import { addDays, format as fmtDate } from 'date-fns';
+import RelatedLessonsCard from '@/components/learn/RelatedLessonsCard';
+import { useLessonProgressMap } from '@/hooks/useLessonProgress';
+import { TOOL_TO_LESSON_SLUGS } from '@/lib/learnPlaybookLinks';
 
 export default function PlaybookDetail() {
   const { slug } = useParams();
   const { data: user } = useCurrentUser();
+  const { map: progressMap } = useLessonProgressMap(user?.email);
 
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
   });
 
+  const { data: lessons = [] } = useQuery({
+    queryKey: ['lessons'],
+    queryFn: () => base44.entities.Lesson.list('order', 200),
+  });
+
   const county = counties.find((c) => c.slug === slug);
+
+  // Related lessons: explicit slugs on county → lessons tagged with this slug → playbooks-default fallback.
+  const explicitSlugs = county?.related_lesson_slugs || [];
+  const explicit = explicitSlugs.map((s) => lessons.find((l) => l.slug === s)).filter(Boolean);
+  const tagged = lessons.filter((l) =>
+    (l.related_county_slug === county?.slug || l.related_playbook_slug === county?.slug) &&
+    !explicit.includes(l)
+  );
+  const fallback = !explicit.length && !tagged.length
+    ? TOOL_TO_LESSON_SLUGS.playbooks.map((s) => lessons.find((l) => l.slug === s)).filter(Boolean)
+    : [];
+  const relatedLessons = [...explicit, ...tagged, ...fallback].slice(0, 5);
+
+  const recommendedDocs = (county?.recommended_docs || '')
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   if (isLoading) return <div className="max-w-4xl mx-auto px-6 py-16 text-muted-foreground">Loading…</div>;
   if (!county) return (
@@ -123,6 +149,49 @@ export default function PlaybookDetail() {
             </Card>
           </section>
 
+          {recommendedDocs.length > 0 && (
+            <section>
+              <h2 className="font-display text-2xl mb-3 flex items-center gap-2">
+                <FileCheck2 className="w-5 h-5 text-primary" /> Recommended documents
+              </h2>
+              <Card className="p-6">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {recommendedDocs.map((doc, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-foreground/90">
+                      <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                      {doc}
+                    </li>
+                  ))}
+                </ul>
+                {county.template_bundle && (
+                  <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground">
+                    Packet template: <span className="font-medium text-foreground">{county.template_bundle}</span>
+                  </div>
+                )}
+              </Card>
+            </section>
+          )}
+
+          {county.common_pitfalls && (
+            <section>
+              <h2 className="font-display text-2xl mb-3 flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-warning" /> Common pitfalls
+              </h2>
+              <Card className="p-6 border-warning-soft bg-warning-soft/40 text-foreground/90 whitespace-pre-wrap">
+                {county.common_pitfalls}
+              </Card>
+            </section>
+          )}
+
+          {county.pro_tip && (
+            <section>
+              <h2 className="font-display text-2xl mb-3 flex items-center gap-2">
+                <Lightbulb className="w-5 h-5 text-accent" /> Pro tip
+              </h2>
+              <Card className="p-6 border-accent/30 bg-accent/5 text-foreground/90 italic">{county.pro_tip}</Card>
+            </section>
+          )}
+
           {county.notes && (
             <section>
               <h2 className="font-display text-2xl mb-3">Operator notes</h2>
@@ -169,6 +238,15 @@ export default function PlaybookDetail() {
               </div>
             )}
           </Card>
+
+          {relatedLessons.length > 0 && (
+            <RelatedLessonsCard
+              title="Recommended lessons"
+              lessons={relatedLessons}
+              user={user}
+              progressMap={progressMap}
+            />
+          )}
         </aside>
       </div>
     </div>
