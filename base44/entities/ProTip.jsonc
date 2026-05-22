@@ -1,0 +1,69 @@
+{
+  "name": "ProTip",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "week": {
+      "type": "integer",
+      "description": "Sequential week number in the editorial calendar"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "tip",
+        "video"
+      ],
+      "default": "tip"
+    },
+    "hook": {
+      "type": "string",
+      "description": "One-sentence opener shown on cards and at the top of the article"
+    },
+    "bullets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Three short bullet tips"
+    },
+    "example": {
+      "type": "string",
+      "description": "Mini real-world example"
+    },
+    "cta_label": {
+      "type": "string",
+      "description": "Call-to-action button text"
+    },
+    "cta_href": {
+      "type": "string",
+      "description": "Internal route or external URL for the CTA"
+    },
+    "video_url": {
+      "type": "string",
+      "description": "Optional video URL (YouTube/Loom/etc.) when type is video"
+    },
+    "duration_label": {
+      "type": "string",
+      "description": "Read time or video duration, e.g. '2 min read', '8 min video'"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the tip was published / scheduled"
+    },
+    "is_draft": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title",
+    "slug",
+    "week"
+  ]
+}

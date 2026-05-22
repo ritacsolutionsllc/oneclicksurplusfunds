@@ -1,5 +1,8 @@
 import React from 'react';
-import { Map, Microscope, FileText, Sparkles, Users, Video, Briefcase, GraduationCap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Map, Microscope, FileText, Sparkles, Users, Video, Briefcase, GraduationCap, ArrowRight } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
@@ -46,7 +49,8 @@ const BENEFITS = [
     icon: Sparkles,
     title: 'Pro Tips',
     description: 'Weekly 1–2 minute posts: county quirks, OSINT tricks, letter phrasing that gets approved.',
-    badge: 'Coming soon',
+    to: '/pro/tips',
+    cta: 'Open archive',
   },
   {
     icon: Video,
@@ -66,6 +70,13 @@ export default function ProHub() {
   const { data: user } = useCurrentUser();
   const userIsPro = isPro(user?.plan);
 
+  const { data: tips = [] } = useQuery({
+    queryKey: ['pro-tips'],
+    queryFn: () => base44.entities.ProTip.filter({ is_draft: false }, 'week', 100),
+    enabled: userIsPro,
+  });
+  const latestTip = tips.length > 0 ? tips[tips.length - 1] : null;
+
   if (!userIsPro) return <ProLocked />;
 
   return (
@@ -78,19 +89,32 @@ export default function ProHub() {
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10 space-y-12">
         {/* This week */}
-        <section>
-          <div className="mb-5">
-            <h2 className="font-display text-2xl leading-tight">This week</h2>
-            <p className="text-muted-foreground text-sm mt-1">A weekly snapshot to keep momentum.</p>
-          </div>
-          <Card className="p-6 bg-gradient-to-br from-accent/5 to-background border-accent/30">
-            <div className="text-[11px] tracking-[0.22em] uppercase text-accent-foreground/80 mb-2">Pro Tip · Week of May 18</div>
-            <h3 className="font-display text-2xl leading-tight">Pull tax sale lists every Monday morning.</h3>
-            <p className="text-muted-foreground mt-2 max-w-2xl">
-              Most counties publish updates over the weekend. Being first to fresh inventory on Monday gives you a 5–7 day head start on competitors who batch-pull at end of month.
-            </p>
-          </Card>
-        </section>
+        {latestTip && (
+          <section>
+            <div className="mb-5 flex items-end justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="font-display text-2xl leading-tight">This week</h2>
+                <p className="text-muted-foreground text-sm mt-1">Latest Pro Tip — new one drops every Monday.</p>
+              </div>
+              <Link to="/pro/tips" className="text-sm text-primary flex items-center gap-1">
+                See all tips <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <Link to={`/pro/tips/${latestTip.slug}`} className="block">
+              <Card className="p-6 bg-gradient-to-br from-accent/5 to-background border-accent/30 hover:shadow-md transition-all cursor-pointer">
+                <div className="text-[11px] tracking-[0.22em] uppercase text-accent-foreground/80 mb-2">
+                  {latestTip.type === 'video' ? 'Video' : 'Pro Tip'} · Week {latestTip.week}
+                  {latestTip.duration_label && <span className="normal-case tracking-normal text-muted-foreground"> · {latestTip.duration_label}</span>}
+                </div>
+                <h3 className="font-display text-2xl leading-tight">{latestTip.title}</h3>
+                {latestTip.hook && <p className="text-muted-foreground mt-2 max-w-2xl">{latestTip.hook}</p>}
+                <div className="text-xs text-primary flex items-center gap-1 mt-4">
+                  Read this tip <ArrowRight className="w-3 h-3" />
+                </div>
+              </Card>
+            </Link>
+          </section>
+        )}
 
         {/* Benefits grid */}
         <section>
