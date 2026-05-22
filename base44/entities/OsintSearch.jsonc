@@ -34,6 +34,11 @@
     "result_count": {
       "type": "integer",
       "default": 0
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional short note describing this search, up to 1000 chars"
     }
   },
   "required": [

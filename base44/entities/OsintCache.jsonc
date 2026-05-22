@@ -38,6 +38,11 @@
     "hit_count": {
       "type": "integer",
       "default": 0
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional human-readable summary of this cache entry, up to 1000 chars"
     }
   },
   "required": [
