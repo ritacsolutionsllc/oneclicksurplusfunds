@@ -5,10 +5,12 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sparkles, LogOut, User as UserIcon, CreditCard, LogIn } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, CreditCard, LogIn, Trash2 } from 'lucide-react';
+import DeleteAccountDialog from '@/components/account/DeleteAccountDialog';
 
 export default function AuthMenu({ compact = false }) {
   const { data: user, isLoading } = useCurrentUser();
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
 
   if (isLoading) {
     return <div className="h-9 w-24 rounded-md bg-muted animate-pulse" />;
@@ -103,8 +105,12 @@ export default function AuthMenu({ compact = false }) {
           <DropdownMenuItem onClick={() => base44.auth.logout()} className="cursor-pointer text-destructive focus:text-destructive">
             <LogOut className="w-4 h-4 mr-2" /> Log out
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setDeleteOpen(true)} className="cursor-pointer text-destructive/70 focus:text-destructive">
+            <Trash2 className="w-4 h-4 mr-2" /> Delete account
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} userEmail={user.email} />
     </div>
   );
 }

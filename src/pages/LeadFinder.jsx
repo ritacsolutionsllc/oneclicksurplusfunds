@@ -23,6 +23,9 @@ import { Download, Lock, Search, Upload } from 'lucide-react';
 import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import CsvImportDialog from '@/components/leads/CsvImportDialog';
+import PullToRefresh from '@/components/common/PullToRefresh';
+import MobileSelect from '@/components/common/MobileSelect';
+import { useQueryClient } from '@tanstack/react-query';
 
 const PAGE_SIZE = 25;
 
@@ -31,6 +34,7 @@ export default function LeadFinder() {
   const userIsPro = isPro(user?.plan);
   const userPlan = user?.plan || 'free';
 
+  const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
   const [state, setState] = useState('all');
   const [countySlug, setCountySlug] = useState('all');
@@ -99,7 +103,15 @@ export default function LeadFinder() {
     a.click(); URL.revokeObjectURL(url);
   };
 
+  const handleRefresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['surplus_leads'] }),
+      queryClient.invalidateQueries({ queryKey: ['counties'] }),
+    ]);
+  };
+
   return (
+    <PullToRefresh onRefresh={handleRefresh}>
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="Lead Finder"
@@ -135,39 +147,71 @@ export default function LeadFinder() {
         <Card className="p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <FilterField label="State">
-              <Select value={state} onValueChange={(v) => { setState(v); setPage(0); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All states</SelectItem>
-                  {states.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <MobileSelect
+                value={state}
+                onValueChange={(v) => { setState(v); setPage(0); }}
+                label="State"
+                placeholder="All states"
+                options={[{ value: 'all', label: 'All states' }, ...states.map((s) => ({ value: s, label: s }))]}
+              >
+                <Select value={state} onValueChange={(v) => { setState(v); setPage(0); }}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All states</SelectItem>
+                    {states.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </MobileSelect>
             </FilterField>
             <FilterField label="County">
-              <Select value={countySlug} onValueChange={(v) => { setCountySlug(v); setPage(0); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All counties</SelectItem>
-                  {availableCounties.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}, {c.state}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <MobileSelect
+                value={countySlug}
+                onValueChange={(v) => { setCountySlug(v); setPage(0); }}
+                label="County"
+                placeholder="All counties"
+                options={[{ value: 'all', label: 'All counties' }, ...availableCounties.map((c) => ({ value: c.slug, label: `${c.name}, ${c.state}` }))]}
+              >
+                <Select value={countySlug} onValueChange={(v) => { setCountySlug(v); setPage(0); }}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All counties</SelectItem>
+                    {availableCounties.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}, {c.state}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </MobileSelect>
             </FilterField>
             <FilterField label="Min amount">
               <Input type="number" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} />
             </FilterField>
             <FilterField label="Status">
-              <Select value={status} onValueChange={(v) => { setStatus(v); setPage(0); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Any</SelectItem>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="in_research">In research</SelectItem>
-                  <SelectItem value="contacted">Contacted</SelectItem>
-                  <SelectItem value="claimed">Claimed</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="dead">Dead</SelectItem>
-                </SelectContent>
-              </Select>
+              <MobileSelect
+                value={status}
+                onValueChange={(v) => { setStatus(v); setPage(0); }}
+                label="Status"
+                placeholder="Any"
+                options={[
+                  { value: 'all', label: 'Any' },
+                  { value: 'new', label: 'New' },
+                  { value: 'in_research', label: 'In research' },
+                  { value: 'contacted', label: 'Contacted' },
+                  { value: 'claimed', label: 'Claimed' },
+                  { value: 'paid', label: 'Paid' },
+                  { value: 'dead', label: 'Dead' },
+                ]}
+              >
+                <Select value={status} onValueChange={(v) => { setStatus(v); setPage(0); }}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Any</SelectItem>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="in_research">In research</SelectItem>
+                    <SelectItem value="contacted">Contacted</SelectItem>
+                    <SelectItem value="claimed">Claimed</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="dead">Dead</SelectItem>
+                  </SelectContent>
+                </Select>
+              </MobileSelect>
             </FilterField>
             <FilterField label=" ">
               <Button variant="outline" className="w-full" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setPage(0); }}>
@@ -252,6 +296,7 @@ export default function LeadFinder() {
 
       <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} counties={counties} />
     </div>
+    </PullToRefresh>
   );
 }
 

@@ -15,6 +15,8 @@ import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
 import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
+import PullToRefresh from '@/components/common/PullToRefresh';
+import { useQueryClient } from '@tanstack/react-query';
 
 const STATUS_TONE = {
   open: { text: 'text-info', bg: 'bg-info-soft', dot: 'bg-[hsl(var(--status-info))]' },
@@ -28,6 +30,7 @@ const STATUS_TONE = {
 export default function Dashboard() {
   const { data: user } = useCurrentUser();
   const userIsPro = isPro(user?.plan);
+  const queryClient = useQueryClient();
 
   const { data: claims = [] } = useQuery({
     queryKey: ['claims', user?.email],
@@ -55,7 +58,16 @@ export default function Dashboard() {
   const opsMetrics = React.useMemo(() => computeOpsMetrics(claims, agreements), [claims, agreements]);
   const breakdown = React.useMemo(() => statusBreakdown(claims), [claims]);
 
+  const handleRefresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['claims'] }),
+      queryClient.invalidateQueries({ queryKey: ['agreements'] }),
+      queryClient.invalidateQueries({ queryKey: ['contact_logs'] }),
+    ]);
+  };
+
   return (
+    <PullToRefresh onRefresh={handleRefresh}>
     <div className="animate-fade-in">
       <PageHeader
         eyebrow={`Welcome, ${user?.full_name?.split(' ')[0] || 'Operator'}`}
@@ -183,6 +195,7 @@ export default function Dashboard() {
         {!userIsPro && <UpgradeCTA />}
       </div>
     </div>
+    </PullToRefresh>
   );
 }
 

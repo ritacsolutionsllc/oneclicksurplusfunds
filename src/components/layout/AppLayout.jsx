@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Menu, X, Sparkles, Microscope, Crown, Gift } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, Gift } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils';
 import AppFooter from '@/components/layout/AppFooter';
 import AuthMenu from '@/components/layout/AuthMenu';
 import FeedbackButton from '@/components/feedback/FeedbackButton';
+import BottomNav from '@/components/layout/BottomNav';
+import MobileHeader from '@/components/layout/MobileHeader';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -122,33 +125,48 @@ export default function AppLayout() {
       </aside>
 
       {/* Mobile header */}
-      <header className="lg:hidden fixed top-0 inset-x-0 z-40 bg-sidebar text-sidebar-foreground border-b border-sidebar-border h-14 flex items-center justify-between px-4">
-        <Link to="/" className="font-display text-lg">SurplusFunds</Link>
-        <div className="flex items-center gap-2">
-          <AuthMenu compact />
-          <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </header>
+      <MobileHeader mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
-      {/* Desktop top bar (right-aligned auth/upgrade) */}
+      {/* Desktop top bar */}
       <header className="hidden lg:flex fixed top-0 right-0 left-64 z-30 h-14 items-center justify-end gap-3 px-6 bg-background/80 backdrop-blur border-b border-border">
         <AuthMenu />
       </header>
 
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-30 bg-sidebar pt-14 p-4">
-          {navLinks}
-        </div>
-      )}
+      {/* Mobile slide-over menu */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.2 }}
+            className="lg:hidden fixed inset-0 z-30 bg-sidebar pt-14 p-4 overflow-y-auto"
+          >
+            {navLinks}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <main className="flex-1 lg:ml-64 pt-14 min-h-screen flex flex-col">
+      {/* Main content with route transition */}
+      <main className="flex-1 lg:ml-64 pt-14 pb-16 lg:pb-0 min-h-screen flex flex-col">
         <div className="flex-1">
-          <Outlet />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
         </div>
         <AppFooter />
       </main>
+
+      {/* Mobile bottom nav */}
+      <BottomNav />
 
       <FeedbackButton />
     </div>
