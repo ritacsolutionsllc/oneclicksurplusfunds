@@ -1,0 +1,175 @@
+{
+  "name": "OsintEnrichment",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who ran the enrichment"
+    },
+    "search_type": {
+      "type": "string",
+      "enum": [
+        "person",
+        "phone",
+        "address",
+        "email"
+      ],
+      "default": "person",
+      "description": "Type of enrichment query"
+    },
+    "query_input": {
+      "type": "object",
+      "description": "Original normalized query \u2014 first_name, last_name, city, state, address, phone, email, etc."
+    },
+    "matched_person": {
+      "type": "string",
+      "description": "Best-match person name, or null if no match"
+    },
+    "matched_address": {
+      "type": "string",
+      "description": "Best-match address or 'Possible match found' / 'Not found'"
+    },
+    "possible_phone": {
+      "type": "string",
+      "description": "Best-match phone or 'Possible match found' / 'Not found' / null"
+    },
+    "possible_email": {
+      "type": "string",
+      "description": "Best-match email or 'Possible match found' / 'Not found' / null"
+    },
+    "source_list": {
+      "type": "array",
+      "description": "Sources that contributed signal to this enrichment",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_name": {
+            "type": "string"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "free",
+              "freemium",
+              "paid",
+              "public_record",
+              "open_web"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "description": "0-1 contribution weight"
+          }
+        }
+      }
+    },
+    "confidence_score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0-100 confidence in the match"
+    },
+    "match_reasoning": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Plain-English explanation of why this match is or isn't strong"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "auto_merged",
+        "needs_review",
+        "approved",
+        "rejected",
+        "no_match"
+      ],
+      "default": "needs_review",
+      "description": "Triage state"
+    },
+    "suggested_next_action": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "raw_enformion": {
+      "type": "object",
+      "description": "Raw normalized Enformion result payload"
+    },
+    "raw_web_search": {
+      "type": "object",
+      "description": "Raw normalized AI web-search payload"
+    },
+    "linked_claim_id": {
+      "type": "string"
+    },
+    "linked_lead_id": {
+      "type": "string"
+    },
+    "linked_claimant_id": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "review_notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short indexable summary"
+    }
+  },
+  "required": [
+    "user_email",
+    "search_type"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
