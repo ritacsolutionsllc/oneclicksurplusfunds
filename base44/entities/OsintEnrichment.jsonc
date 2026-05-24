@@ -120,6 +120,9 @@
     "search_type"
   ],
   "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
     "read": {
       "data.user_email": "{{user.email}}"
     },
