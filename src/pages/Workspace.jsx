@@ -42,10 +42,13 @@ export default function Workspace() {
         county_name: searchParams.get('county') || '',
         state: searchParams.get('state') || '',
         deadline_date: searchParams.get('deadline') || '',
+        owner_name: searchParams.get('owner') || '',
+        notes: searchParams.get('notes') || '',
       });
       setOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('new'); next.delete('county'); next.delete('state'); next.delete('deadline');
+      next.delete('owner'); next.delete('notes');
       setSearchParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

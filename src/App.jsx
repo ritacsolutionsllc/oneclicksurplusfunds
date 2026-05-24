@@ -17,6 +17,10 @@ import LeadFinder from '@/pages/LeadFinder';
 import OsintLab from '@/pages/OsintLab';
 import ResearchLab from '@/pages/ResearchLab';
 import Enrichment from '@/pages/Enrichment';
+import Search from '@/pages/Search';
+import SearchResults from '@/pages/SearchResults';
+import StateDirectory from '@/pages/StateDirectory';
+import HelpTemplates from '@/pages/HelpTemplates';
 import EnrichmentQueue from '@/pages/EnrichmentQueue';
 import EnrichmentHistory from '@/pages/EnrichmentHistory';
 import EnrichmentDetail from '@/pages/EnrichmentDetail';
@@ -63,6 +67,10 @@ const AuthenticatedApp = () => {
         <Route path="/playbooks" element={<Playbooks />} />
         <Route path="/playbooks/:slug" element={<PlaybookDetail />} />
         <Route path="/leads" element={<LeadFinder />} />
+        <Route path="/search" element={<Search />} />
+        <Route path="/search/results" element={<SearchResults />} />
+        <Route path="/states" element={<StateDirectory />} />
+        <Route path="/help" element={<HelpTemplates />} />
         <Route path="/osint" element={<OsintLab />} />
         <Route path="/research" element={<ResearchLab />} />
         <Route path="/enrichment" element={<Enrichment />} />
