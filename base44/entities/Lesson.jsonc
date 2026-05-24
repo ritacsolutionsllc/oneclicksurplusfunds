@@ -118,27 +118,7 @@
         "role": "admin"
       }
     },
-    "read": {
-      "$or": [
-        {
-          "data.status": "published",
-          "data.required_plan": "free"
-        },
-        {
-          "data.status": "published",
-          "user_condition": {
-            "plan": {
-              "$regex": "^pro_.*$"
-            }
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
+    "read": {},
     "update": {
       "user_condition": {
         "role": "admin"
