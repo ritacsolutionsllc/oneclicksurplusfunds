@@ -46,9 +46,6 @@
     "search_date"
   ],
   "rls": {
-    "create": {
-      "data.user_email": "{{user.email}}"
-    },
     "read": {
       "$or": [
         {
