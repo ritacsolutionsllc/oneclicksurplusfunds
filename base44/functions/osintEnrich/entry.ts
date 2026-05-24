@@ -273,18 +273,6 @@ Deno.serve(async (req) => {
       description: `${search_type} · ${matched_person} · confidence ${score}`,
     });
 
-    // Log the search for quota accounting (reuse existing OsintSearch entity)
-    await base44.asServiceRole.entities.OsintSearch.create({
-      user_email: user.email,
-      search_date: today,
-      search_type,
-      input,
-      linked_lead_id: linked_lead_id || undefined,
-      linked_claim_id: linked_claim_id || undefined,
-      result_count: efMatches.length + (webData?.matched_person ? 1 : 0),
-      description: `enrichment:${enrichment.id}`,
-    });
-
     return Response.json({
       enrichment_id: enrichment.id,
       query_input: input,
