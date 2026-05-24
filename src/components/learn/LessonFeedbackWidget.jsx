@@ -14,9 +14,9 @@ export default function LessonFeedbackWidget({ lesson, user }) {
 
   // Has this user already rated this lesson?
   const { data: existing } = useQuery({
-    queryKey: ['lesson_feedback_mine', lesson.slug, user?.email],
+    queryKey: ['lesson_feedback_mine', lesson?.slug, user?.email],
     queryFn: async () => {
-      if (!user?.email) return null;
+      if (!user?.email || !lesson?.slug) return null;
       const list = await base44.entities.LessonFeedback.filter(
         { lesson_slug: lesson.slug, created_by: user.email },
         '-created_date',
@@ -30,15 +30,15 @@ export default function LessonFeedbackWidget({ lesson, user }) {
   const submit = useMutation({
     mutationFn: ({ rating, commentText }) =>
       base44.entities.LessonFeedback.create({
-        lesson_slug: lesson.slug,
-        lesson_title: lesson.title,
+        lesson_slug: lesson?.slug,
+        lesson_title: lesson?.title,
         rating,
         comment: commentText || undefined,
         user_email: user?.email,
         user_plan: user?.plan,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['lesson_feedback_mine', lesson.slug] });
+      qc.invalidateQueries({ queryKey: ['lesson_feedback_mine', lesson?.slug] });
       toast.success('Thanks for the feedback!');
       setShowComment(false);
       setComment('');
@@ -46,6 +46,8 @@ export default function LessonFeedbackWidget({ lesson, user }) {
     },
     onError: () => toast.error('Could not save feedback'),
   });
+
+  if (!lesson?.slug) return null;
 
   if (existing) {
     return (
