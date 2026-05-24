@@ -120,7 +120,22 @@ export default function AppLayout() {
             <div className="text-xs text-sidebar-foreground/60 mt-0.5 italic">Training & Deal Platform</div>
           </Link>
         </div>
-        <div className="flex-1 px-3 py-5 overflow-y-auto">{navLinks}</div>
+        <div className="flex-1 px-3 py-5 overflow-y-auto">
+          {navLinks}
+          {!userIsPro && (
+            <Link
+              to="/upgrade"
+              onClick={() => setMobileOpen(false)}
+              className="mt-4 mx-1 block rounded-lg p-3 bg-gradient-to-br from-accent to-accent/80 text-accent-foreground hover:shadow-lg transition-all group"
+            >
+              <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase font-semibold">
+                <Sparkles className="w-3 h-3" /> Start free trial
+              </div>
+              <div className="font-display text-lg leading-tight mt-1">Get started for free</div>
+              <div className="text-xs mt-1 opacity-90">14-day Pro trial · no charge today</div>
+            </Link>
+          )}
+        </div>
         <div className="p-4 border-t border-sidebar-border">
           {user ? (
             <div className="space-y-3">
