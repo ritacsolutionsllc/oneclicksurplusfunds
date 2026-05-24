@@ -6,7 +6,7 @@ import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, Sparkles, ChevronLeft } from 'lucide-react';
+import { Check, Sparkles, ChevronLeft, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -20,6 +20,7 @@ const STARTER_FEATURES = [
 
 const PRO_FEATURES = [
   'Everything in Starter',
+  'AI Claims Agent — generate templates & communications on demand',
   'All schooling lessons (Basics → Advanced)',
   '50+ county playbooks with full rules',
   'Claim tracking & timeline',
@@ -231,8 +232,27 @@ export default function Upgrade() {
           </Card>
         </div>
 
+        {/* AI Claims Agent callout */}
+        <Card className="max-w-4xl mx-auto p-6 lg:p-8 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/5 flex items-start gap-5 flex-wrap">
+          <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
+            <Bot className="w-6 h-6 text-primary" />
+          </div>
+          <div className="flex-1 min-w-[260px]">
+            <div className="inline-flex items-center gap-1.5 text-[10px] tracking-widest uppercase text-accent-foreground font-semibold px-2 py-0.5 rounded bg-accent/20">
+              <Sparkles className="w-2.5 h-2.5" /> New · Pro only
+            </div>
+            <div className="font-display text-2xl leading-tight mt-2">AI Claims Agent</div>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              Generate custom templates, claimant communications, document requests, county checklists, and SOPs on demand. Built for surplus funds operators — ask for short, standard, or premium variants and drop them straight into your workflow.
+            </p>
+            <div className="mt-3 text-xs text-muted-foreground italic">
+              Example: "Build me a template for requesting missing documents from a claimant in a Florida surplus funds case."
+            </div>
+          </div>
+        </Card>
+
         <div className="text-center text-sm text-muted-foreground max-w-xl mx-auto">
-          Starter gets you the lists and templates. Pro unlocks the full platform — claim tracking, e-signatures, and all schooling content.
+          Starter gets you the lists and templates. Pro unlocks the full platform — claim tracking, e-signatures, AI Claims Agent, and all schooling content.
         </div>
       </div>
     </div>
