@@ -80,7 +80,14 @@
     "read": {
       "$or": [
         {
-          "data.is_draft": false
+          "user_condition": {
+            "plan": "pro_monthly"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "pro_annual"
+          }
         },
         {
           "user_condition": {
