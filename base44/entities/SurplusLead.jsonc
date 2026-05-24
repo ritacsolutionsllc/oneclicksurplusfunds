@@ -91,25 +91,6 @@
         },
         {
           "user_condition": {
-            "plan": "pro_monthly"
-          }
-        },
-        {
-          "user_condition": {
-            "plan": "pro_annual"
-          }
-        },
-        {
-          "data.county_slug": {
-            "$in": [
-              "inyo-ca",
-              "alpine-ca",
-              "loving-tx"
-            ]
-          }
-        },
-        {
-          "user_condition": {
             "role": "admin"
           }
         }
