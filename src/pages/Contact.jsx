@@ -11,7 +11,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
 import SupportTierPanel from '@/components/contact/SupportTierPanel';
 
-const SUPPORT_EMAIL = 'support@oneclickit.ai';
+const SUPPORT_EMAIL = 'support@oneclicksurplusfunds.com';
 
 export default function Contact() {
   const { data: user } = useCurrentUser();
