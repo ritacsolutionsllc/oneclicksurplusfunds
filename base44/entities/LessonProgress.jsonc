@@ -35,11 +35,17 @@
     "lesson_slug"
   ],
   "rls": {
-    "read": {
-      "created_by": "{{user.email}}"
+    "create": {
+      "data.user_email": "{{user.email}}"
     },
-    "write": {
-      "created_by": "{{user.email}}"
+    "read": {
+      "data.user_email": "{{user.email}}"
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "data.user_email": "{{user.email}}"
     }
   }
 }
