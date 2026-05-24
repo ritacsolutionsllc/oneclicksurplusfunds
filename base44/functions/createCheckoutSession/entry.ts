@@ -26,6 +26,9 @@ Deno.serve(async (req) => {
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
     const plan = PRICE_TO_PLAN[price_id];
     const isAnnual = plan.endsWith('_annual');
+    const isProMonthly = plan === 'pro_monthly';
+    // 14-day trial on Pro monthly, 7-day trial on annual plans, no trial otherwise.
+    const trialDays = isProMonthly ? 14 : isAnnual ? 7 : 0;
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -39,7 +42,7 @@ Deno.serve(async (req) => {
         plan,
       },
       subscription_data: {
-        ...(isAnnual ? { trial_period_days: 7 } : {}),
+        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: {
           base44_app_id: Deno.env.get('BASE44_APP_ID'),
           user_email: user.email,

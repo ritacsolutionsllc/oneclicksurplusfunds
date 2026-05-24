@@ -187,6 +187,11 @@ export default function Upgrade() {
               {proKey === 'pro_monthly' && 'Full platform. Cancel anytime.'}
               {proKey === 'pro_annual' && 'Save 20% vs monthly. For serious operators.'}
             </p>
+            {proKey === 'pro_monthly' && (
+              <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent text-accent-foreground">
+                <Sparkles className="w-3 h-3" /> 14-day free trial
+              </div>
+            )}
             {proKey === 'pro_annual' && (
               <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent text-accent-foreground">
                 <Sparkles className="w-3 h-3" /> 7-day free trial

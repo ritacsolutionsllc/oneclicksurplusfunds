@@ -43,8 +43,9 @@ const BENEFITS = [
   {
     icon: FileText,
     title: 'Templates Library',
-    description: 'Attorney-ready affidavits, fee agreements, POAs, and client reports.',
-    badge: 'Coming soon',
+    description: 'Outreach emails, SMS scripts, voicemails, fee agreements, POAs, and county letters.',
+    to: '/templates',
+    cta: 'Open Templates',
   },
   {
     icon: Sparkles,

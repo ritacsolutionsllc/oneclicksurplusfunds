@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ const NAV = [
   { to: '/osint', label: 'OSINT Lab', icon: Microscope },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
   { to: '/research', label: 'Research Lab', icon: Microscope },
+  { to: '/templates', label: 'Templates', icon: FileText, proOnly: true },
   { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
 ];
 
