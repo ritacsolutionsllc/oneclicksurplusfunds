@@ -1,12 +1,14 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
-import ProLocked from '@/components/pro/ProLocked';
 import TemplateCard from '@/components/templates/TemplateCard';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { TEMPLATE_CATEGORIES, TEMPLATES, templatesByCategory } from '@/lib/templatesCatalog';
-import { Search, FileText, AlertTriangle } from 'lucide-react';
+import { Search, FileText, AlertTriangle, Sparkles, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function Templates() {
@@ -16,30 +18,48 @@ export default function Templates() {
   const [search, setSearch] = useState('');
 
   const visible = useMemo(() => {
-    const base = search ? TEMPLATES : templatesByCategory(activeCat);
-    if (!search) return base;
+    if (!search) return templatesByCategory(activeCat);
     const q = search.toLowerCase();
     return TEMPLATES.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.description?.toLowerCase().includes(q) ||
-        t.content.toLowerCase().includes(q)
+        t.body.toLowerCase().includes(q)
     );
   }, [activeCat, search]);
 
-  if (!userIsPro) return <ProLocked />;
-
   const activeMeta = TEMPLATE_CATEGORIES.find((c) => c.key === activeCat);
+  const proCount = TEMPLATES.filter((t) => t.isPro).length;
 
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Pro · Templates Library"
+        eyebrow="Templates Library"
         title="Operator-ready templates."
-        description="Outreach emails, SMS scripts, voicemails, claim documents, and county letters — copy, customize, send."
+        description="Outreach, document requests, status updates, county checklists, and internal SOPs — copy, customize, send."
       />
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10 space-y-8">
+        {/* Free user banner */}
+        {!userIsPro && (
+          <Card className="p-5 border-accent/40 bg-gradient-to-br from-accent/10 to-background flex items-start gap-4 flex-wrap">
+            <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
+              <Lock className="w-5 h-5 text-accent-foreground" />
+            </div>
+            <div className="flex-1 min-w-[260px]">
+              <div className="font-display text-xl leading-tight">Browsing as free user</div>
+              <div className="text-sm text-muted-foreground mt-1">
+                You can see all {TEMPLATES.length} template titles and a short preview. Upgrade to Pro to unlock the full body of {proCount} Pro-only templates and one-click copy on everything.
+              </div>
+            </div>
+            <Link to="/upgrade">
+              <Button className="gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" /> Start 14-day trial
+              </Button>
+            </Link>
+          </Card>
+        )}
+
         {/* Search */}
         <div className="relative max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -100,7 +120,11 @@ export default function Templates() {
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {visible.map((t) => (
-              <TemplateCard key={t.id} template={t} />
+              <TemplateCard
+                key={t.id}
+                template={t}
+                locked={!userIsPro && t.isPro}
+              />
             ))}
           </div>
         )}
@@ -109,7 +133,7 @@ export default function Templates() {
         <div className="mt-10 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex items-start gap-3">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <div>
-            <strong>Use responsibly.</strong> These templates are starting points, not legal advice. Have an attorney licensed in your state review any contract, assignment, or POA before using it on a real claim. Always comply with state-specific surplus funds laws and TCPA/CAN-SPAM rules for outreach.
+            <strong>Use responsibly.</strong> These templates are starting points, not legal advice. Have an attorney licensed in your state review any contract, assignment, or notarized filing before using it on a real claim. Always comply with state-specific surplus funds laws and TCPA/CAN-SPAM rules for outreach.
           </div>
         </div>
       </div>
