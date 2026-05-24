@@ -2,47 +2,35 @@
   "name": "User",
   "type": "object",
   "properties": {
-    "saved_searches": {
-      "type": "object",
-      "description": "Saved filter searches as JSON"
-    },
     "plan": {
       "type": "string",
+      "description": "User's subscription plan (e.g. 'free', 'pro_monthly', 'pro_yearly')"
+    },
+    "welcomeEmailSentAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the welcome email was sent"
+    },
+    "welcomeEmailStatus": {
+      "type": "string",
       "enum": [
+        "sent",
+        "failed"
+      ],
+      "description": "Delivery status of the welcome email"
+    },
+    "welcomeEmailTemplate": {
+      "type": "string",
+      "enum": [
+        "pro",
         "free",
-        "pro_weekly",
-        "pro_monthly",
-        "pro_annual"
+        "general"
       ],
-      "default": "free",
-      "description": "Current subscription plan"
+      "description": "Which welcome email template was used"
     },
-    "billing_provider": {
+    "welcomeEmailError": {
       "type": "string",
-      "enum": [
-        "stripe",
-        "paypal",
-        "none"
-      ],
-      "default": "none"
-    },
-    "billing_customer_id": {
-      "type": "string"
-    },
-    "subscription_id": {
-      "type": "string"
-    },
-    "trial_ends_at": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "current_period_end": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "cancel_at_period_end": {
-      "type": "boolean",
-      "default": false
+      "description": "Error message if welcome email delivery failed"
     }
   }
 }
