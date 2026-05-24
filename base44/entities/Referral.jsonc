@@ -48,19 +48,7 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "data.referrer_email": "{{user.email}}"
-        },
-        {
-          "data.referred_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "created_by": "{{user.email}}"
     },
     "read": {
       "$or": [
@@ -78,16 +66,7 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "data.referrer_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "created_by": "{{user.email}}"
     },
     "delete": {
       "user_condition": {
