@@ -3,15 +3,183 @@
 // Categories drive the tab navigation in /templates.
 
 export const TEMPLATE_CATEGORIES = [
-  { key: 'outreach_email', label: 'Outreach Emails', description: 'First-touch and follow-up emails to surplus claimants.' },
+  { key: 'initial_outreach', label: 'Initial Outreach', description: 'First-touch messages introducing a possible surplus claim.' },
+  { key: 'qualification', label: 'Lead Qualification', description: 'Confirm interest, eligibility, and role of the claimant.' },
+  { key: 'verification', label: 'Identity & Ownership', description: 'Request ID, ownership proof, and heirship documentation.' },
+  { key: 'doc_requests', label: 'Document Requests', description: 'Notary, missing documents, and packet-completion requests.' },
+  { key: 'status_updates', label: 'Status Updates', description: 'Filing confirmation, county status, approval, and payout updates.' },
+  { key: 'reminders', label: 'Reminders & Follow-ups', description: 'Gentle nudges and deadline reminders for pending claimants.' },
+  { key: 'county_checklists', label: 'County Checklists', description: 'Pre-filing checklists by claimant type.' },
+  { key: 'internal_sops', label: 'Internal SOPs', description: 'Operator checklists for review, filing, and quality control.' },
+  { key: 'outreach_email', label: 'Outreach Emails', description: 'Long-form first-touch and follow-up emails.' },
   { key: 'outreach_sms', label: 'SMS & Texts', description: 'Short, friendly opener and follow-up texts.' },
   { key: 'phone_scripts', label: 'Phone & Voicemail', description: 'Cold call openers, objection handlers, and voicemails.' },
   { key: 'claim_docs', label: 'Claim Documents', description: 'Fee agreements, assignments, POAs, and cover letters.' },
   { key: 'county_letters', label: 'County Letters', description: 'Formal letters to county offices, treasurers, and courts.' },
-  { key: 'client_comms', label: 'Client Updates', description: 'Keep approved claimants informed through the process.' },
+  { key: 'client_comms', label: 'Client Updates', description: 'Long-form claimant updates through the process.' },
 ];
 
 export const TEMPLATES = [
+  // ─────────────── INITIAL OUTREACH ───────────────
+  {
+    id: 'initial-outreach-possible-claim',
+    category: 'initial_outreach',
+    title: 'Initial Outreach — Possible Claim Found',
+    description: 'Short opener for a newly identified surplus opportunity.',
+    placeholders: ['claimant_name', 'county_or_property'],
+    content: `Hi {claimant_name}, we found a possible surplus funds opportunity connected to {county_or_property}. If you'd like us to review it, reply to this message and we'll send the next steps and documents needed to move forward.`,
+  },
+
+  // ─────────────── LEAD QUALIFICATION ───────────────
+  {
+    id: 'qualification-confirm-interest',
+    category: 'qualification',
+    title: 'Lead Qualification — Confirm Interest',
+    description: 'Confirm whether the contact is the right party before investing time.',
+    placeholders: ['claimant_name'],
+    content: `Hi {claimant_name}, thanks for your interest. Before we proceed, please confirm whether you are the former owner, heir, beneficiary, or authorized representative for this claim. This helps us make sure we route your case correctly.`,
+  },
+
+  // ─────────────── IDENTITY & OWNERSHIP ───────────────
+  {
+    id: 'verification-photo-id',
+    category: 'verification',
+    title: 'Identity Verification — Photo ID Request',
+    description: 'Request a valid government-issued ID from the claimant.',
+    placeholders: ['claimant_name'],
+    content: `To continue with your claim, please send a clear copy of a valid government-issued photo ID for {claimant_name}. Once received, we'll review it and move to the next step.`,
+  },
+  {
+    id: 'verification-ownership-proof',
+    category: 'verification',
+    title: 'Ownership Proof — Property Connection Request',
+    description: 'Request documentation showing the claimant\'s tie to the property.',
+    placeholders: [],
+    content: `Please send any document that helps show your connection to the property, such as a deed, mortgage statement, tax bill, title record, or other county-accepted proof. If you're not sure which document is best, send what you have and we'll review it.`,
+  },
+  {
+    id: 'verification-heir-estate',
+    category: 'verification',
+    title: 'Heir / Estate Request',
+    description: 'Request estate and heirship documentation for deceased owners.',
+    placeholders: [],
+    content: `If you are claiming on behalf of a deceased owner, please send the death certificate, proof of heirship or probate documentation, and any county-required estate papers. If you have letters testamentary, short certificate, or court appointment documents, please include those as well.`,
+  },
+
+  // ─────────────── DOCUMENT REQUESTS ───────────────
+  {
+    id: 'doc-request-notary',
+    category: 'doc_requests',
+    title: 'Notary Request',
+    description: 'Ask the claimant to notarize and return the claim packet.',
+    placeholders: [],
+    content: `The county requires a notarized signature on the claim packet. Please complete the attached form, sign it in front of a notary, and return the notarized copy so we can continue.`,
+  },
+  {
+    id: 'doc-request-missing-followup',
+    category: 'doc_requests',
+    title: 'Missing Document Follow-Up',
+    description: 'Polite nudge listing remaining required items.',
+    placeholders: ['claimant_name'],
+    content: `Hi {claimant_name}, we're close to finishing your claim, but we still need one or more documents before we can submit it. Please review the list below and send the missing items when ready.`,
+  },
+
+  // ─────────────── STATUS UPDATES ───────────────
+  {
+    id: 'status-filing-confirmation',
+    category: 'status_updates',
+    title: 'Filing Confirmation',
+    description: 'Confirm to the claimant that the packet has been filed.',
+    placeholders: [],
+    content: `Good news — your claim packet has been completed and submitted for filing. We'll keep tracking the case and send you an update when we receive the next response.`,
+  },
+  {
+    id: 'status-county-pending',
+    category: 'status_updates',
+    title: 'County Status Update — Pending',
+    description: 'Hold-pattern update while waiting for the county.',
+    placeholders: [],
+    content: `Your claim is currently pending review with the county. At this stage, we're waiting for processing or a response from the relevant office. We'll let you know as soon as the status changes.`,
+  },
+  {
+    id: 'status-approval-payout',
+    category: 'status_updates',
+    title: 'Approval / Payout Update',
+    description: 'Notify the claimant that approval or payout is in motion.',
+    placeholders: [],
+    content: `Great news — your claim has advanced to the next stage and may be approved or queued for payout. We'll continue monitoring it and share the next update as soon as it becomes available.`,
+  },
+
+  // ─────────────── REMINDERS & FOLLOW-UPS ───────────────
+  {
+    id: 'reminder-no-response',
+    category: 'reminders',
+    title: 'Reminder — No Response',
+    description: 'First gentle reminder when the claimant goes quiet.',
+    placeholders: ['claimant_name'],
+    content: `Hi {claimant_name}, just following up on your claim. We're still waiting on the documents below so we can move your file forward. Once you send them, we'll continue with the next step.`,
+  },
+  {
+    id: 'reminder-deadline-approaching',
+    category: 'reminders',
+    title: 'Reminder — Deadline Approaching',
+    description: 'Urgency-flavored reminder when filing window is closing.',
+    placeholders: ['claimant_name'],
+    content: `Hi {claimant_name}, this is a reminder that your claim packet still has a few items pending. Please send the missing documents as soon as possible so we can avoid delays in filing.`,
+  },
+
+  // ─────────────── COUNTY CHECKLISTS ───────────────
+  {
+    id: 'checklist-standard',
+    category: 'county_checklists',
+    title: 'County Checklist — Standard Claim Packet',
+    description: 'Baseline packet contents for most counties.',
+    placeholders: [],
+    content: `Most counties require a completed claim form, government-issued photo ID, proof of ownership or entitlement, and notarized signatures when applicable. Always confirm county-specific instructions before filing.`,
+  },
+  {
+    id: 'checklist-former-owner',
+    category: 'county_checklists',
+    title: 'County Checklist — Former Owner',
+    description: 'Packet items for prior owner claims.',
+    placeholders: [],
+    content: `For former owner claims, include the signed claim form, photo ID, and any ownership proof requested by the county such as deed records, tax documents, or foreclosure paperwork.`,
+  },
+  {
+    id: 'checklist-heir-estate',
+    category: 'county_checklists',
+    title: 'County Checklist — Heir / Estate',
+    description: 'Packet items for heir and estate claims.',
+    placeholders: [],
+    content: `For heir or estate claims, include the claim form, photo ID, death certificate, probate or estate documentation, and any additional county instructions for heirs or beneficiaries.`,
+  },
+  {
+    id: 'checklist-third-party',
+    category: 'county_checklists',
+    title: 'County Checklist — Third Party Representative',
+    description: 'Packet items for third-party representative claims.',
+    placeholders: [],
+    content: `Third-party claims usually require the claimant's signed authorization, proof of relationship or assignment, notary acknowledgment, and any contract or representation paperwork required by the county.`,
+  },
+  {
+    id: 'checklist-pre-filing',
+    category: 'county_checklists',
+    title: 'County Checklist — Pre-Filing',
+    description: 'Final spot-check before mailing or filing the packet.',
+    placeholders: [],
+    content: `Before filing, confirm the county form is complete, the claim is notarized if required, photo ID is attached, ownership or heirship proof is included, and any additional county documents are present.`,
+  },
+
+  // ─────────────── INTERNAL SOPs ───────────────
+  {
+    id: 'sop-claim-review',
+    category: 'internal_sops',
+    title: 'Internal SOP — Claim Review Checklist',
+    description: 'Operator-side QA checklist before submitting a packet.',
+    placeholders: [],
+    content: `Review the claimant's identity, verify county, confirm ownership or heirship, check required documents, and mark any missing items. Do not file until all required county documents are present.`,
+  },
+
   // ─────────────── OUTREACH EMAILS ───────────────
   {
     id: 'email-first-touch',
