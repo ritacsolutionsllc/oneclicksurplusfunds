@@ -5,7 +5,12 @@ import Stripe from 'npm:stripe@17.5.0';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const me = await base44.auth.me();
+    let me = null;
+    try {
+      me = await base44.auth.me();
+    } catch (_) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
     if (!me || me.role !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -10,7 +10,16 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <!-- IONOS AI Receptionist chat widget -->
-    <script defer src="https://ionos.ai-voice-receptionist.com/chat-scripts-MqGN74WP/web-chat.js" name="web-chat" data-client-secret="ffc51bae-1f1f-4c5d-a893-c46e7ecf2afb"></script>
+    <!-- IONOS AI Receptionist chat widget: load only outside embedded previews/WebViews -->
+    <script>
+      if (window.self === window.top) {
+        const script = document.createElement('script');
+        script.defer = true;
+        script.src = 'https://ionos.ai-voice-receptionist.com/chat-scripts-MqGN74WP/web-chat.js';
+        script.setAttribute('name', 'web-chat');
+        script.setAttribute('data-client-secret', 'ffc51bae-1f1f-4c5d-a893-c46e7ecf2afb');
+        document.body.appendChild(script);
+      }
+    </script>
   </body>
 </html>

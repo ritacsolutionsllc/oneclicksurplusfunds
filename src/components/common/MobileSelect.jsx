@@ -10,19 +10,29 @@ import { cn } from '@/lib/utils';
  * Drop-in replacement for Select that uses a Drawer on mobile.
  * Props: value, onValueChange, placeholder, label, options=[{value, label}], children (for desktop fallback)
  */
+const EMPTY_SELECT_VALUE = '__empty__';
+
 export default function MobileSelect({ value, onValueChange, placeholder, label, options = [], triggerClassName, children }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+  const desktopValue = value === '' ? EMPTY_SELECT_VALUE : value;
+  const desktopOptions = options.map((opt) => ({
+    ...opt,
+    selectValue: opt.value === '' ? EMPTY_SELECT_VALUE : opt.value,
+  }));
 
   if (!isMobile) {
     // On desktop, render normal Select
     if (children) return children;
     return (
-      <Select value={value} onValueChange={onValueChange}>
+      <Select
+        value={desktopValue}
+        onValueChange={(next) => onValueChange(next === EMPTY_SELECT_VALUE ? '' : next)}
+      >
         <SelectTrigger className={triggerClassName}><SelectValue placeholder={placeholder} /></SelectTrigger>
         <SelectContent>
-          {options.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+          {desktopOptions.map((opt) => (
+            <SelectItem key={opt.selectValue} value={opt.selectValue}>{opt.label}</SelectItem>
           ))}
         </SelectContent>
       </Select>

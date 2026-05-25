@@ -81,6 +81,7 @@ export default function Search() {
                   value={form.state}
                   onValueChange={(v) => update({ state: v })}
                   label="State"
+                  placeholder="All states"
                   options={[
                     { value: '', label: 'All states' },
                     ...STATE_SITES.map((s) => ({ value: s.code, label: `${s.code} — ${s.name}` })),
