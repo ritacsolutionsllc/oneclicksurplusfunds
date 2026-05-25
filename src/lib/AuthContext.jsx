@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { storeReferralFromUrl, claimStoredReferral } from '@/lib/referralCapture';
 
 const AuthContext = createContext();
 
@@ -15,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
   useEffect(() => {
+    storeReferralFromUrl();
     checkAppState();
   }, []);
 
@@ -95,6 +97,7 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(true);
       const currentUser = await base44.auth.me();
       setUser(currentUser);
+      await claimStoredReferral().catch((error) => console.warn('Referral claim skipped:', error?.message || error));
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);

@@ -2,30 +2,88 @@
   "name": "Referral",
   "type": "object",
   "properties": {
-    "referrer_email": {
-      "type": "string",
-      "description": "Email of the user whose code was used"
+    "referrer_user_id": {
+      "type": "string"
     },
-    "referrer_code": {
-      "type": "string",
-      "description": "The referral code (uppercase) used at signup"
+    "referrer_email": {
+      "type": "string"
+    },
+    "referrer_name": {
+      "type": "string"
+    },
+    "referred_user_id": {
+      "type": "string"
     },
     "referred_email": {
-      "type": "string",
-      "description": "Email of the new user who signed up with the code"
+      "type": "string"
+    },
+    "referred_name": {
+      "type": "string"
+    },
+    "referral_code": {
+      "type": "string"
     },
     "status": {
       "type": "string",
       "enum": [
         "pending",
+        "verified",
+        "approved",
         "completed",
-        "rewarded",
+        "cancelled",
+        "ineligible",
         "void"
       ],
-      "default": "pending",
-      "description": "pending = signed up but not paid; completed = referred user paid; rewarded = both sides credited"
+      "default": "pending"
     },
-    "completed_at": {
+    "reward_status": {
+      "type": "string",
+      "enum": [
+        "not_eligible",
+        "pending",
+        "granted",
+        "redeemed",
+        "denied"
+      ],
+      "default": "pending"
+    },
+    "manual_fulfillment_status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "in_review",
+        "approved",
+        "fulfilled",
+        "rejected"
+      ],
+      "default": "queued"
+    },
+    "discount_applied": {
+      "type": "boolean",
+      "default": false
+    },
+    "discount_coupon_id": {
+      "type": "string"
+    },
+    "stripe_customer_id": {
+      "type": "string"
+    },
+    "stripe_subscription_id": {
+      "type": "string"
+    },
+    "support_notified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "fulfilled_at": {
       "type": "string",
       "format": "date-time"
     },
@@ -33,22 +91,21 @@
       "type": "string",
       "format": "date-time"
     },
-    "reward_plan_purchased": {
-      "type": "string",
-      "description": "The plan the referred user purchased to trigger the reward"
-    },
     "notes": {
       "type": "string",
-      "maxLength": 1000
+      "maxLength": 2000
     }
   },
   "required": [
     "referrer_email",
-    "referrer_code"
+    "referred_email",
+    "referral_code"
   ],
   "rls": {
     "create": {
-      "created_by": "{{user.email}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [

@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, isStarter, PLAN_PRICING } from '@/lib/plan';
 import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/common/PageHeader';
+import ReferralSignupBanner from '@/components/referrals/ReferralSignupBanner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check, Sparkles, ChevronLeft, Bot } from 'lucide-react';
@@ -60,8 +61,11 @@ export default function Upgrade() {
     if (!priceId) return;
     setLoadingPlan(planKey);
     try {
+      const referralCode = localStorage.getItem('oneclick_referral_code');
       const res = await base44.functions.invoke('createCheckoutSession', {
         price_id: priceId,
+        user_email: user?.email,
+        referral_code: referralCode,
         success_url: `${window.location.origin}/upgrade?status=success`,
         cancel_url: `${window.location.origin}/upgrade?status=cancelled`,
       });
@@ -84,6 +88,8 @@ export default function Upgrade() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
+        <ReferralSignupBanner />
+
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ChevronLeft className="w-4 h-4" /> Back to dashboard
         </Link>

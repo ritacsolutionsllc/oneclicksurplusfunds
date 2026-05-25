@@ -62,6 +62,7 @@ const AuthenticatedApp = () => {
       <Route path="/sign/:token" element={<Sign />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
+        <Route path="/signup" element={<Upgrade />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/learn/:slug" element={<LessonDetail />} />
         <Route path="/playbooks" element={<Playbooks />} />

@@ -21,6 +21,8 @@ import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
 import PullToRefresh from '@/components/common/PullToRefresh';
+import ReferralDashboardCard from '@/components/referrals/ReferralDashboardCard';
+import SuggestionRewardsCard from '@/components/referrals/SuggestionRewardsCard';
 import { useQueryClient } from '@tanstack/react-query';
 
 const STATUS_TONE = {
@@ -92,6 +94,9 @@ export default function Dashboard() {
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
         {/* Announcement banner */}
         <AnnouncementBanner />
+
+        <ReferralDashboardCard />
+        <SuggestionRewardsCard />
 
         {/* Primary stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

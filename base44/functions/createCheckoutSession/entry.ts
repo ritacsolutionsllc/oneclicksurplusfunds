@@ -13,45 +13,90 @@ const PRICE_TO_PLAN = {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+    let authUser = null;
+
+    try {
+      authUser = await base44.auth.me();
+    } catch (_error) {
+      authUser = null;
     }
 
-    const { price_id, success_url, cancel_url } = await req.json();
+    const { price_id, user_email, success_url, cancel_url, referral_code } = await req.json();
     if (!price_id || !PRICE_TO_PLAN[price_id]) {
       return Response.json({ error: 'Invalid price_id' }, { status: 400 });
     }
 
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+    const checkoutEmail = authUser?.email || String(user_email || '').trim().toLowerCase();
+    if (!checkoutEmail) {
+      return Response.json({ error: 'Email is required to start checkout.' }, { status: 400 });
+    }
+
     const plan = PRICE_TO_PLAN[price_id];
     const isAnnual = plan.endsWith('_annual');
     const isProMonthly = plan === 'pro_monthly';
+    const isProPlan = plan.startsWith('pro_');
     // 14-day trial on Pro monthly, 7-day trial on annual plans, no trial otherwise.
     const trialDays = isProMonthly ? 14 : isAnnual ? 7 : 0;
+
+    let couponId = null;
+    let normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
+    let referralId = null;
+
+    if (isProPlan && normalizedReferralCode) {
+      const codeRecords = await base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' });
+      const codeRecord = codeRecords[0];
+      const existingReferralDiscount = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, discount_applied: true });
+
+      if (codeRecord && codeRecord.user_email !== checkoutEmail && existingReferralDiscount.length === 0) {
+        const referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, referral_code: normalizedReferralCode });
+        referralId = referrals[0]?.id || null;
+        const coupon = await stripe.coupons.create({
+          percent_off: 50,
+          duration: 'repeating',
+          duration_in_months: 3,
+          name: `OneClick referral ${normalizedReferralCode}`,
+          metadata: {
+            base44_app_id: Deno.env.get('BASE44_APP_ID'),
+            referral_code: normalizedReferralCode,
+            referred_email: checkoutEmail
+          }
+        });
+        couponId = coupon.id;
+      }
+    }
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       line_items: [{ price: price_id, quantity: 1 }],
-      customer_email: user.email,
+      customer_email: checkoutEmail,
       success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
       cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
+      ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
       metadata: {
         base44_app_id: Deno.env.get('BASE44_APP_ID'),
-        user_email: user.email,
+        user_email: checkoutEmail,
         plan,
+        referral_code: normalizedReferralCode || '',
+        referral_id: referralId || '',
+        referral_discount_applied: couponId ? 'true' : 'false',
+        referral_coupon_id: couponId || ''
       },
       subscription_data: {
         ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: {
           base44_app_id: Deno.env.get('BASE44_APP_ID'),
-          user_email: user.email,
+          user_email: checkoutEmail,
           plan,
+          referral_code: normalizedReferralCode || '',
+          referral_id: referralId || '',
+          referral_discount_applied: couponId ? 'true' : 'false',
+          referral_coupon_id: couponId || ''
         },
       },
     });
 
-    return Response.json({ url: session.url });
+    return Response.json({ url: session.url, referral_discount_applied: !!couponId });
   } catch (error) {
     console.error('createCheckoutSession error:', error);
     return Response.json({ error: error.message }, { status: 500 });

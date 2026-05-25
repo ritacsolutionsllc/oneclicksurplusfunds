@@ -10,6 +10,7 @@ import { Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
 import FeedbackInbox from '@/components/admin/FeedbackInbox';
+import RewardsAdminPanel from '@/components/admin/RewardsAdminPanel';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export default function Admin() {
@@ -53,6 +54,7 @@ export default function Admin() {
         <Tabs defaultValue="users" className="space-y-6">
           <TabsList>
             <TabsTrigger value="users">Users & plans</TabsTrigger>
+            <TabsTrigger value="rewards">Rewards</TabsTrigger>
             <TabsTrigger value="feedback">Feedback</TabsTrigger>
           </TabsList>
 
@@ -98,6 +100,10 @@ export default function Admin() {
                 </div>
               )}
             </Card>
+          </TabsContent>
+
+          <TabsContent value="rewards">
+            <RewardsAdminPanel />
           </TabsContent>
 
           <TabsContent value="feedback">
