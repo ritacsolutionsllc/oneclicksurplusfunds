@@ -59,8 +59,19 @@ export default function ClaimTasksPanel({ claim }) {
     mutationFn: ({ task, done }) => base44.entities.Task.update(task.id, {
       completed_at: done ? new Date().toISOString() : null,
     }),
+    onMutate: async ({ task, done }) => {
+      await qc.cancelQueries({ queryKey: ['tasks', claimId] });
+      const previous = qc.getQueryData(['tasks', claimId]);
+      qc.setQueryData(['tasks', claimId], (old = []) =>
+        old.map((t) => (t.id === task.id ? { ...t, completed_at: done ? new Date().toISOString() : null } : t))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) qc.setQueryData(['tasks', claimId], ctx.previous);
+      toast.error('Could not update task');
+    },
     onSuccess: (_res, vars) => {
-      invalidate();
       if (vars.done) {
         logActivity({
           claim_id: claimId,
@@ -72,6 +83,7 @@ export default function ClaimTasksPanel({ claim }) {
         });
       }
     },
+    onSettled: () => invalidate(),
   });
 
   const deleteMutation = useMutation({

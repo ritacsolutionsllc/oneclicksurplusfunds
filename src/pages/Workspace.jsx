@@ -338,7 +338,8 @@ export default function Workspace() {
 
 function ClaimsTable({ claims }) {
   return (
-    <div className="divide-y divide-border">
+    <div className="overflow-x-auto">
+    <div className="divide-y divide-border md:min-w-0 min-w-full">
       <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
         <div className="col-span-3">Owner</div>
         <div className="col-span-3">County</div>
@@ -366,6 +367,7 @@ function ClaimsTable({ claims }) {
           </div>
         </Link>
       ))}
+    </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, GraduationCap, Search, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,18 @@ const TABS = [
 
 export default function BottomNav() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  const handleTabClick = (to) => {
+    const active = pathname === to || (to !== '/' && pathname.startsWith(to));
+    // If tab is active but we're on a sub-route, reset to root. Otherwise, normal navigate.
+    if (active && pathname !== to) {
+      navigate(to);
+    } else if (!active) {
+      navigate(to);
+    }
+    // If already at root of this tab, do nothing.
+  };
 
   return (
     <nav
@@ -22,9 +34,10 @@ export default function BottomNav() {
         {TABS.map(({ to, label, icon: Icon }) => {
           const active = pathname === to || (to !== '/' && pathname.startsWith(to));
           return (
-            <Link
+            <button
               key={to}
-              to={to}
+              type="button"
+              onClick={() => handleTabClick(to)}
               className={cn(
                 'flex flex-col items-center justify-center flex-1 gap-0.5 text-[10px] transition-colors',
                 active
@@ -34,7 +47,7 @@ export default function BottomNav() {
             >
               <Icon className={cn('w-5 h-5', active && 'text-sidebar-primary')} />
               {label}
-            </Link>
+            </button>
           );
         })}
       </div>

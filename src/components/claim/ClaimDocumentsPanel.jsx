@@ -102,8 +102,19 @@ export default function ClaimDocumentsPanel({ claim }) {
 
   const updateMutation = useMutation({
     mutationFn: ({ doc, patch }) => base44.entities.ClaimDocument.update(doc.id, patch),
+    onMutate: async ({ doc, patch }) => {
+      await qc.cancelQueries({ queryKey: ['claim_docs', claimId] });
+      const previous = qc.getQueryData(['claim_docs', claimId]);
+      qc.setQueryData(['claim_docs', claimId], (old = []) =>
+        old.map((d) => (d.id === doc.id ? { ...d, ...patch } : d))
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) qc.setQueryData(['claim_docs', claimId], ctx.previous);
+      toast.error('Could not update document');
+    },
     onSuccess: (_res, { doc, patch }) => {
-      invalidate();
       if (patch.status && patch.status !== doc.status) {
         logActivity({
           claim_id: claimId,
@@ -115,6 +126,7 @@ export default function ClaimDocumentsPanel({ claim }) {
         });
       }
     },
+    onSettled: () => invalidate(),
   });
 
   const deleteMutation = useMutation({

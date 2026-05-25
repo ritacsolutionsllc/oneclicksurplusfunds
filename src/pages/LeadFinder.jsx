@@ -237,8 +237,8 @@ export default function LeadFinder() {
             </div>
             {!userIsPro && capped.length > 0 && <ProBadge variant="lock" />}
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
+            <table className="w-full text-sm min-w-[720px]">
               <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
                 <tr>
                   <th className="text-left px-5 py-3 font-medium">County</th>

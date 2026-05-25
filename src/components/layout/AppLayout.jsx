@@ -200,7 +200,17 @@ export default function AppLayout() {
       {/* Main content */}
       <main className="flex-1 lg:ml-64 pt-14 pb-16 lg:pb-0 min-h-screen flex flex-col">
         <div className="flex-1">
-          <Outlet />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
         </div>
         <AppFooter />
       </main>
