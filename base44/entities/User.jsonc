@@ -4,7 +4,40 @@
   "properties": {
     "plan": {
       "type": "string",
-      "description": "User's subscription plan (e.g. 'free', 'pro_monthly', 'pro_yearly')"
+      "description": "User's subscription plan"
+    },
+    "referral_code": {
+      "type": "string",
+      "description": "Unique shareable referral code for this user"
+    },
+    "referred_by_user_id": {
+      "type": "string",
+      "description": "User id of the referrer, if this user signed up through a referral"
+    },
+    "referred_by_code": {
+      "type": "string",
+      "description": "Referral code used during signup"
+    },
+    "referral_attributed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "manual_pro_access_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Manual Pro access expiration date granted by support/admin"
+    },
+    "manual_pro_access_reason": {
+      "type": "string"
+    },
+    "stripe_customer_id": {
+      "type": "string"
+    },
+    "stripe_subscription_id": {
+      "type": "string"
+    },
+    "stripe_subscription_status": {
+      "type": "string"
     },
     "welcomeEmailSentAt": {
       "type": "string",
@@ -32,5 +65,6 @@
       "type": "string",
       "description": "Error message if welcome email delivery failed"
     }
-  }
+  },
+  "required": []
 }

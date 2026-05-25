@@ -1,0 +1,75 @@
+{
+  "name": "ManualFulfillmentQueue",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "referral_id": {
+      "type": "string"
+    },
+    "suggestion_submission_id": {
+      "type": "string"
+    },
+    "queue_type": {
+      "type": "string",
+      "enum": [
+        "referral_pro_grant",
+        "referrer_reward",
+        "suggestion_reward"
+      ],
+      "default": "referral_pro_grant"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "in_review",
+        "approved",
+        "fulfilled",
+        "rejected"
+      ],
+      "default": "queued"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "fulfilled_by": {
+      "type": "string"
+    },
+    "fulfilled_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "user_email",
+    "queue_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "SuggestionSubmission",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "reviewing",
+        "planned",
+        "implemented",
+        "declined",
+        "duplicate"
+      ],
+      "default": "submitted"
+    },
+    "implementation_reference": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "reward_status": {
+      "type": "string",
+      "enum": [
+        "not_eligible",
+        "pending",
+        "granted",
+        "denied"
+      ],
+      "default": "not_eligible"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "implemented_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rewarded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "admin_notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "user_email",
+    "title",
+    "description"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
