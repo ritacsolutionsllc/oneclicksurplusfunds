@@ -1,0 +1,130 @@
+{
+  "name": "LibraryDocument",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Display name of the document"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Short note about contents / when to use it"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "claim_form",
+        "fee_agreement",
+        "assignment",
+        "poa",
+        "id_proof",
+        "heirship",
+        "court_filing",
+        "cover_letter",
+        "county_instructions",
+        "statute_reference",
+        "checklist",
+        "other"
+      ],
+      "default": "other",
+      "description": "Document category"
+    },
+    "state": {
+      "type": "string",
+      "description": "Two-letter state code, or empty for generic"
+    },
+    "county_slug": {
+      "type": "string",
+      "description": "Optional County.slug for county-specific docs"
+    },
+    "county_name": {
+      "type": "string",
+      "description": "Denormalized human county name for display/search"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Free-form tags for filtering"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "Uploaded file URL"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_size": {
+      "type": "integer",
+      "description": "Size in bytes"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type"
+    },
+    "version": {
+      "type": "string",
+      "description": "Optional version label, e.g. v2025-Q4"
+    },
+    "is_template": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if this is a reusable blank template"
+    },
+    "is_shared": {
+      "type": "boolean",
+      "default": false,
+      "description": "Admins can mark a doc as shared with all users (read-only library)"
+    }
+  },
+  "required": [
+    "title",
+    "file_url"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "data.is_shared": true
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

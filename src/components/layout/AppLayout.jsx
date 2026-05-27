@@ -27,6 +27,7 @@ const NAV = [
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
   { to: '/research', label: 'Research Lab', icon: Microscope },
   { to: '/templates', label: 'Templates', icon: FileText, proOnly: true },
+  { to: '/library', label: 'Document Library', icon: Library },
   { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
 ];
 

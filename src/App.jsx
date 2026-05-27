@@ -31,6 +31,7 @@ import Upgrade from '@/pages/Upgrade';
 import Admin from '@/pages/Admin';
 import ProHub from '@/pages/ProHub';
 import Templates from '@/pages/Templates';
+import Library from '@/pages/Library';
 import ProTips from '@/pages/ProTips';
 import ProTipDetail from '@/pages/ProTipDetail';
 import Sign from '@/pages/Sign';
@@ -85,6 +86,7 @@ const AuthenticatedApp = () => {
         <Route path="/upgrade" element={<Upgrade />} />
         <Route path="/pro" element={<ProHub />} />
         <Route path="/templates" element={<Templates />} />
+        <Route path="/library" element={<Library />} />
         <Route path="/pro/tips" element={<ProTips />} />
         <Route path="/pro/tips/:slug" element={<ProTipDetail />} />
         <Route path="/about" element={<About />} />
