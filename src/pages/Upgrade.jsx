@@ -7,6 +7,8 @@ import PageHeader from '@/components/common/PageHeader';
 import ReferralSignupBanner from '@/components/referrals/ReferralSignupBanner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Check, Sparkles, ChevronLeft, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -40,6 +42,7 @@ const BILLING_OPTIONS = [
 export default function Upgrade() {
   const { data: user } = useCurrentUser();
   const [billing, setBilling] = useState('monthly');
+  const [checkoutEmail, setCheckoutEmail] = useState(user?.email || '');
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [searchParams] = useSearchParams();
 
@@ -59,12 +62,17 @@ export default function Upgrade() {
     }
     const priceId = PLAN_PRICING[planKey]?.stripe_price_id;
     if (!priceId) return;
+    const emailForCheckout = user?.email || checkoutEmail.trim().toLowerCase();
+    if (!emailForCheckout) {
+      toast.error('Please enter your email to start checkout.');
+      return;
+    }
     setLoadingPlan(planKey);
     try {
       const referralCode = localStorage.getItem('oneclick_referral_code');
       const res = await base44.functions.invoke('createCheckoutSession', {
         price_id: priceId,
-        user_email: user?.email,
+        user_email: emailForCheckout,
         referral_code: referralCode,
         success_url: `${window.location.origin}/upgrade?status=success`,
         cancel_url: `${window.location.origin}/upgrade?status=cancelled`,
@@ -91,8 +99,25 @@ export default function Upgrade() {
         <ReferralSignupBanner />
 
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-          <ChevronLeft className="w-4 h-4" /> Back to dashboard
+          <ChevronLeft className="w-4 h-4" /> Back to home
         </Link>
+
+        {!user?.email && (
+          <Card className="max-w-xl mx-auto p-5 border-primary/20 bg-primary/5">
+            <Label htmlFor="checkout-email">Email for checkout and account access</Label>
+            <Input
+              id="checkout-email"
+              type="email"
+              value={checkoutEmail}
+              onChange={(e) => setCheckoutEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-2 bg-card"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              We'll use this email for your Stripe receipt and plan access.
+            </p>
+          </Card>
+        )}
 
         <div className="flex justify-center">
           <div className="inline-flex bg-muted p-1 rounded-full">

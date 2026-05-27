@@ -93,7 +93,16 @@ const AuthenticatedApp = () => {
           <Route path="/admin" element={<Admin />} />
         </Route>
       ) : (
-        <Route path="/" element={<Landing />} />
+        <>
+          <Route path="/" element={<Landing />} />
+          <Route path="/signup" element={<Upgrade />} />
+          <Route path="/upgrade" element={<Upgrade />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/trust" element={<Trust />} />
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/learn/:slug" element={<LessonDetail />} />
+        </>
       )}
       <Route path="*" element={<PageNotFound />} />
     </Routes>

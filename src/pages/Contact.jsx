@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Mail, MessageCircle, Clock, Send, Loader2, CheckCircle2, Wrench } from 'lucide-react';
+import { Mail, MessageCircle, Clock, Send, Loader2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
@@ -55,17 +55,14 @@ export default function Contact() {
         message and usually reply within one business day.
       </p>
 
-      {/* Under-construction banner */}
-      <div className="mt-8 rounded-xl border border-warning-soft bg-warning-soft p-4 flex items-start gap-3">
-        <div className="w-9 h-9 rounded-lg bg-warning-soft text-warning flex items-center justify-center flex-shrink-0 border border-warning-soft">
-          <Wrench className="w-4 h-4 animate-pulse-soft" />
+      <div className="mt-8 rounded-xl border border-success-soft bg-success-soft p-4 flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-card text-success flex items-center justify-center flex-shrink-0 border border-success-soft">
+          <ShieldCheck className="w-4 h-4" />
         </div>
         <div className="flex-1">
-          <div className="font-medium text-foreground">This page is under construction</div>
+          <div className="font-medium text-foreground">Responsive support for operators</div>
           <div className="text-sm text-muted-foreground mt-1">
-            We're upgrading our contact &amp; support system and expect everything to be fully working within the next 24 hours.
-            In the meantime, email us directly at{' '}
-            <a className="underline font-medium" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Thanks for your patience!
+            We handle platform questions, billing help, playbook feedback, and partnership inquiries with care. For sensitive claim details, include only the minimum information needed and we’ll follow up securely.
           </div>
         </div>
       </div>
