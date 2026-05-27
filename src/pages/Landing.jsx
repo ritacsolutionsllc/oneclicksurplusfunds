@@ -5,6 +5,8 @@ import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Map, Search, FileText, Bell, Users, BarChart3, ShieldCheck, ClipboardCheck } from 'lucide-react';
 import AppFooter from '@/components/layout/AppFooter';
 import CompetitorComparison from '@/components/landing/CompetitorComparison';
+import LandingFAQ from '@/components/landing/LandingFAQ';
+import ValueStrip from '@/components/landing/ValueStrip';
 import { base44 } from '@/api/base44Client';
 
 export default function Landing() {
@@ -89,6 +91,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <ValueStrip />
 
       {/* Problem → Solution */}
       <section className="py-16 lg:py-24 px-6 lg:px-10 bg-muted/40">
@@ -255,6 +259,8 @@ export default function Landing() {
           <p className="text-sm text-muted-foreground">Pro monthly includes a 14-day trial. Annual plans include a 7-day trial. Secure checkout powered by Stripe.</p>
         </div>
       </section>
+
+      <LandingFAQ />
 
       {/* Final CTA */}
       <section className="py-16 lg:py-24 px-6 lg:px-10 bg-gradient-to-br from-primary/10 via-background to-accent/10">
