@@ -7,7 +7,7 @@ export default function AppFooter() {
     <footer className="border-t border-border bg-card/40 mt-12">
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-6 flex items-center justify-between gap-4 flex-wrap text-sm">
         <div className="text-muted-foreground">
-          © {year} OneClickIT SurplusFunds
+          © {year} SurplusFunds
         </div>
         <nav className="flex items-center gap-5">
           <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors">About</Link>

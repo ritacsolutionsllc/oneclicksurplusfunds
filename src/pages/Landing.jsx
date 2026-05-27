@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Map, Search, FileText, Bell, Users, BarChart3, ShieldCheck, ClipboardCheck } from 'lucide-react';
 import AppFooter from '@/components/layout/AppFooter';
+import CompetitorComparison from '@/components/landing/CompetitorComparison';
 import { base44 } from '@/api/base44Client';
 
 export default function Landing() {
@@ -52,7 +53,7 @@ export default function Landing() {
           </h1>
           
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-            Replace spreadsheets with a repeatable recovery workflow. Manage counties, leads, claimants, documents, reminders, and compliance — built for surplus-funds operators.
+            Replace spreadsheets and list-only tools with a repeatable recovery workflow. Manage leads, skip-tracing notes, claimants, documents, reminders, signatures, and compliance — built for surplus-funds operators.
           </p>
 
           <div className="flex flex-wrap justify-center gap-4 mb-16">
@@ -170,7 +171,7 @@ export default function Landing() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: Map, title: 'County Playbooks', description: 'Research rules, deadlines, filing requirements, and proven workflows for each county.' },
-              { icon: Search, title: 'Lead Generation', description: 'Browse, import, and qualify surplus opportunities with OSINT enrichment.' },
+              { icon: Search, title: 'Lead Intelligence', description: 'Browse, import, qualify, and enrich surplus opportunities with OSINT and skip-tracing workflows.' },
               { icon: Users, title: 'Claimant Management', description: 'Track contacts, relationships, agreements, and outreach history in one record.' },
               { icon: FileText, title: 'Document Hub', description: 'Checklist, status tracking, and centralized storage for all claim documents.' },
               { icon: Bell, title: 'Smart Reminders', description: 'Automatic alerts for filing deadlines, follow-ups, and next actions.' },
@@ -207,6 +208,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <CompetitorComparison />
 
       {/* Pricing teaser */}
       <section className="py-16 lg:py-24 px-6 lg:px-10">

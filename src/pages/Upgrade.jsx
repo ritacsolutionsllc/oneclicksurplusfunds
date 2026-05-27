@@ -114,7 +114,10 @@ export default function Upgrade() {
               className="mt-2 bg-card"
             />
             <p className="text-xs text-muted-foreground mt-2">
-              We'll use this email for your Stripe receipt and plan access.
+              We'll use this email for your Stripe receipt and plan access. Already a member?{' '}
+              <button type="button" onClick={() => base44.auth.redirectToLogin(window.location.href)} className="underline font-medium text-primary">
+                Log in instead
+              </button>.
             </p>
           </Card>
         )}
@@ -262,6 +265,14 @@ export default function Upgrade() {
             </div>
           </Card>
         </div>
+
+        <Card className="max-w-5xl mx-auto p-6 border-success-soft bg-success-soft">
+          <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-2">Why this is different</div>
+          <div className="font-display text-2xl">A recovery operating system, not just a list subscription.</div>
+          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+            Many surplus-funds products focus on leads or skip-tracing alone. Starter helps you source and export opportunities; Pro adds the workflow layer operators need after the lead: county playbooks, claimant tracking, documents, e-signatures, task history, alerts, and AI-assisted templates.
+          </p>
+        </Card>
 
         {/* AI Claims Agent callout */}
         <Card className="max-w-4xl mx-auto p-6 lg:p-8 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/5 flex items-start gap-5 flex-wrap">
