@@ -27,6 +27,7 @@ import EnrichmentHistory from '@/pages/EnrichmentHistory';
 import EnrichmentDetail from '@/pages/EnrichmentDetail';
 import Workspace from '@/pages/Workspace';
 import ClaimDetail from '@/pages/ClaimDetail';
+import Reports from '@/pages/Reports';
 import Upgrade from '@/pages/Upgrade';
 import Admin from '@/pages/Admin';
 import ProHub from '@/pages/ProHub';
@@ -83,6 +84,7 @@ const AuthenticatedApp = () => {
         <Route path="/enrichment/:id" element={<EnrichmentDetail />} />
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/workspace/:id" element={<ClaimDetail />} />
+        <Route path="/reports" element={<Reports />} />
         <Route path="/upgrade" element={<Upgrade />} />
         <Route path="/pro" element={<ProHub />} />
         <Route path="/templates" element={<Templates />} />

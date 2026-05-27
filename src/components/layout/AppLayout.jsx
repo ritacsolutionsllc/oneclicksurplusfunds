@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText, Fingerprint, SearchCheck, Library, HelpCircle } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText, Fingerprint, SearchCheck, Library, HelpCircle, BarChart3 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ const NAV = [
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint },
   { to: '/osint', label: 'OSINT Lab', icon: Microscope },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/research', label: 'Research Lab', icon: Microscope },
   { to: '/templates', label: 'Templates', icon: FileText, proOnly: true },
   { to: '/library', label: 'Document Library', icon: Library },
@@ -134,10 +135,10 @@ export default function AppLayout() {
               className="mt-4 mx-1 block rounded-lg p-3 bg-gradient-to-br from-accent to-accent/80 text-accent-foreground hover:shadow-lg transition-all group"
             >
               <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase font-semibold">
-                <Sparkles className="w-3 h-3" /> Start free trial
+                <Sparkles className="w-3 h-3" /> Go Pro
               </div>
-              <div className="font-display text-lg leading-tight mt-1">Get started for free</div>
-              <div className="text-xs mt-1 opacity-90">14-day Pro trial · no charge today</div>
+              <div className="font-display text-lg leading-tight mt-1">Unlock everything</div>
+              <div className="text-xs mt-1 opacity-90">Subscribe to access the full platform</div>
             </Link>
           )}
         </div>
