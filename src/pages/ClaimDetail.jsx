@@ -20,6 +20,7 @@ import { trackEvent, EVENTS } from '@/lib/analytics';
 import SendForSignatureDialog from '@/components/claim/SendForSignatureDialog';
 import ProfitCalculator from '@/components/claim/ProfitCalculator';
 import ClaimProgressBar from '@/components/claim/ClaimProgressBar';
+import ClaimTasksProgress from '@/components/claim/ClaimTasksProgress';
 import ClaimOsintLookup from '@/components/claim/ClaimOsintLookup';
 import ClaimInternalNotes from '@/components/claim/ClaimInternalNotes';
 import ClaimActivityTimeline from '@/components/claim/ClaimActivityTimeline';
@@ -142,8 +143,9 @@ export default function ClaimDetail() {
         <ClaimNextActionPanel claim={claim} />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ClaimProgressBar claim={claim} agreements={agreements} />
+        <ClaimTasksProgress claimId={id} />
       </div>
 
       <Tabs defaultValue="research" className="mt-8">

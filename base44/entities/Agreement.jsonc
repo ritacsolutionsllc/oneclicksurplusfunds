@@ -73,50 +73,22 @@
       "format": "date-time",
       "description": "When the 48h follow-up reminder was sent"
     },
+    "second_reminder_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the 72h (3-day) follow-up reminder was sent"
+    },
     "description": {
       "type": "string",
       "description": "Brief summary of the agreement, up to 1000 chars"
     }
   },
   "rls": {
-    "create": {
+    "read": {
       "created_by": "{{user.email}}"
     },
-    "read": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
-    "update": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
-    "delete": {
-      "$or": [
-        {
-          "created_by": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+    "write": {
+      "created_by": "{{user.email}}"
     }
   },
   "required": []
