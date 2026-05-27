@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { ThemeProvider } from 'next-themes';
 import AppLayout from '@/components/layout/AppLayout';
+import Landing from '@/pages/Landing';
 import Dashboard from '@/pages/Dashboard';
 import Learn from '@/pages/Learn';
 import LessonDetail from '@/pages/LessonDetail';
@@ -38,7 +39,7 @@ import Contact from '@/pages/Contact';
 import Trust from '@/pages/Trust';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -60,8 +61,9 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/sign/:token" element={<Sign />} />
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<Dashboard />} />
+      {user ? (
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Dashboard />} />
         <Route path="/signup" element={<Upgrade />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/learn/:slug" element={<LessonDetail />} />
@@ -88,8 +90,11 @@ const AuthenticatedApp = () => {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/trust" element={<Trust />} />
-        <Route path="/admin" element={<Admin />} />
-      </Route>
+          <Route path="/admin" element={<Admin />} />
+        </Route>
+      ) : (
+        <Route path="/" element={<Landing />} />
+      )}
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
