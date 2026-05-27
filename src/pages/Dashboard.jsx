@@ -21,6 +21,7 @@ import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import LeadsMap from '@/components/dashboard/LeadsMap';
+import CountyHeatMap from '@/components/dashboard/CountyHeatMap';
 import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import ReferralDashboardCard from '@/components/referrals/ReferralDashboardCard';
@@ -56,6 +57,12 @@ export default function Dashboard() {
   const { data: contactLogs = [] } = useQuery({
     queryKey: ['contact_logs', user?.email],
     queryFn: () => base44.entities.ContactLog.list('-created_date', 50),
+    enabled: !!user,
+  });
+
+  const { data: surplusLeads = [] } = useQuery({
+    queryKey: ['surplus_leads_for_map', user?.email],
+    queryFn: () => base44.entities.SurplusLead.list('-surplus_amount', 200),
     enabled: !!user,
   });
 
@@ -148,6 +155,9 @@ export default function Dashboard() {
 
         {/* Interactive recovery map */}
         <LeadsMap claims={claims} />
+
+        {/* Top counties by surplus value */}
+        <CountyHeatMap claims={claims} leads={surplusLeads} />
 
         {/* Pipeline + Live activity feed */}
         {claims.length > 0 && (
