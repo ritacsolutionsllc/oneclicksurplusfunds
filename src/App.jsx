@@ -34,6 +34,7 @@ import FreshLeads from '@/pages/FreshLeads';
 import Certification from '@/pages/Certification';
 import Outreach from '@/pages/Outreach';
 import Upgrade from '@/pages/Upgrade';
+import Pricing from '@/pages/Pricing';
 import Admin from '@/pages/Admin';
 import ProHub from '@/pages/ProHub';
 import Templates from '@/pages/Templates';
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
         <Route path="/signup" element={<Upgrade />} />
+        <Route path="/pricing" element={<Pricing />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/learn/:slug" element={<LessonDetail />} />
         <Route path="/playbooks" element={<Playbooks />} />
