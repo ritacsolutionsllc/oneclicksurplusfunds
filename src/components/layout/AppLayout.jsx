@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText, Fingerprint, SearchCheck, Library, HelpCircle, BarChart3 } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText, Fingerprint, SearchCheck, Library, HelpCircle, BarChart3, CalendarDays, Handshake, Zap, Award, Send } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,11 @@ const NAV = [
   { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/playbooks', label: 'Playbooks', icon: Map },
   { to: '/leads', label: 'Lead Finder', icon: Search },
+  { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
+  { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
+  { to: '/learn/certification', label: 'Certification', icon: Award },
   { to: '/help', label: 'Help & Templates', icon: HelpCircle },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint },
   { to: '/osint', label: 'OSINT Lab', icon: Microscope },

@@ -28,6 +28,11 @@ import EnrichmentDetail from '@/pages/EnrichmentDetail';
 import Workspace from '@/pages/Workspace';
 import ClaimDetail from '@/pages/ClaimDetail';
 import Reports from '@/pages/Reports';
+import CalendarPage from '@/pages/Calendar';
+import Marketplace from '@/pages/Marketplace';
+import FreshLeads from '@/pages/FreshLeads';
+import Certification from '@/pages/Certification';
+import Outreach from '@/pages/Outreach';
 import Upgrade from '@/pages/Upgrade';
 import Admin from '@/pages/Admin';
 import ProHub from '@/pages/ProHub';
@@ -85,6 +90,11 @@ const AuthenticatedApp = () => {
         <Route path="/workspace" element={<Workspace />} />
         <Route path="/workspace/:id" element={<ClaimDetail />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/marketplace" element={<Marketplace />} />
+        <Route path="/leads/this-week" element={<FreshLeads />} />
+        <Route path="/learn/certification" element={<Certification />} />
+        <Route path="/outreach" element={<Outreach />} />
         <Route path="/upgrade" element={<Upgrade />} />
         <Route path="/pro" element={<ProHub />} />
         <Route path="/templates" element={<Templates />} />

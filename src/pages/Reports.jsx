@@ -5,6 +5,8 @@ import { Card } from '@/components/ui/card';
 import PageHeader from '@/components/common/PageHeader';
 import MonthlyRecoveredChart from '@/components/reports/MonthlyRecoveredChart';
 import CountySuccessTable from '@/components/reports/CountySuccessTable';
+import CountyROILeaderboard from '@/components/reports/CountyROILeaderboard';
+import TraceCreditsCard from '@/components/credits/TraceCreditsCard';
 import { buildMonthlyRecovered, buildCountyStats, totalsFor } from '@/lib/reportingMetrics';
 import { formatCurrency } from '@/lib/plan';
 import { DollarSign, Target, Briefcase, CheckCircle2 } from 'lucide-react';
@@ -45,6 +47,10 @@ export default function Reports() {
         ) : (
           <>
             <MonthlyRecoveredChart data={monthly} />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <CountyROILeaderboard rows={counties} />
+              <TraceCreditsCard />
+            </div>
             <CountySuccessTable rows={counties} />
           </>
         )}

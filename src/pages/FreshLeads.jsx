@@ -1,0 +1,116 @@
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import PageHeader from '@/components/common/PageHeader';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Zap, Sparkles, Clock, Lock, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { isPaid, isPro, formatCurrency, maskOwnerName } from '@/lib/plan';
+import LeadProfitHover from '@/components/leads/LeadProfitHover';
+import { formatDistanceToNow } from 'date-fns';
+
+const FRESH_WINDOW_DAYS = 7;
+const HOT_WINDOW_HOURS = 48;
+
+export default function FreshLeads() {
+  const { data: user } = useCurrentUser();
+  const userIsPaid = isPaid(user?.plan);
+  const userIsPro = isPro(user?.plan);
+
+  const { data: leads = [], isLoading } = useQuery({
+    queryKey: ['fresh_leads'],
+    queryFn: () => base44.entities.SurplusLead.list('-created_date', 200),
+  });
+
+  const fresh = useMemo(() => {
+    const cutoff = Date.now() - FRESH_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    return leads
+      .filter((l) => new Date(l.created_date).getTime() >= cutoff)
+      .sort((a, b) => (b.surplus_amount || 0) - (a.surplus_amount || 0));
+  }, [leads]);
+
+  return (
+    <div className="animate-fade-in">
+      <PageHeader
+        eyebrow="Fresh Leads"
+        title="This week's newly discovered surplus"
+        description="High-value leads added in the last 7 days. Pro members get exclusive access to the first 48 hours."
+      />
+
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 py-8">
+        {isLoading ? (
+          <Card className="p-16 text-center text-muted-foreground">Loading fresh leads…</Card>
+        ) : fresh.length === 0 ? (
+          <Card className="p-16 text-center">
+            <Zap className="w-10 h-10 mx-auto text-muted-foreground" />
+            <h3 className="font-display text-2xl mt-4">No new leads this week</h3>
+            <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
+              We refresh county surplus lists regularly. Check back soon or explore the full Lead Finder.
+            </p>
+            <Link to="/leads"><Button className="mt-6">Open Lead Finder</Button></Link>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {fresh.map((lead) => (
+              <LeadRow key={lead.id} lead={lead} userIsPaid={userIsPaid} userIsPro={userIsPro} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LeadRow({ lead, userIsPaid, userIsPro }) {
+  const ageMs = Date.now() - new Date(lead.created_date).getTime();
+  const hot = ageMs <= HOT_WINDOW_HOURS * 60 * 60 * 1000;
+  const proGated = hot && !userIsPro;
+
+  const displayName = userIsPaid ? lead.owner_name : maskOwnerName(lead.owner_name);
+  const displayAmount = userIsPaid ? formatCurrency(lead.surplus_amount) : '$' + (lead.surplus_amount ? Math.round(lead.surplus_amount / 1000) + 'k+' : '?');
+
+  return (
+    <Card className={`p-4 flex items-center gap-3 hover-lift ${hot ? 'border-pro-soft bg-pro-soft/30' : ''}`}>
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${hot ? 'bg-pro text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+        {hot ? <Sparkles className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-medium truncate">{displayName}</span>
+          {hot && (
+            <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-pro text-primary-foreground font-semibold">
+              First 48h
+            </span>
+          )}
+        </div>
+        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+          <Clock className="w-3 h-3" />
+          {formatDistanceToNow(new Date(lead.created_date), { addSuffix: true })}
+          {lead.county_slug && <span>· {lead.county_slug}</span>}
+        </div>
+      </div>
+
+      <div className="text-right">
+        <div className="font-display text-lg text-success">{displayAmount}</div>
+        {userIsPaid && <LeadProfitHover lead={lead} />}
+      </div>
+
+      {proGated ? (
+        <Link to="/upgrade">
+          <Button size="sm" variant="outline">
+            <Lock className="w-3 h-3 mr-1" /> Pro
+          </Button>
+        </Link>
+      ) : (
+        <Link to="/leads">
+          <Button size="sm" variant="outline">
+            View <ArrowRight className="w-3 h-3 ml-1" />
+          </Button>
+        </Link>
+      )}
+    </Card>
+  );
+}

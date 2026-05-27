@@ -1,0 +1,110 @@
+{
+  "name": "DealShare",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Optional reference to the Claim being shared"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Short headline, e.g. 'Inyo, CA \u2014 need notary'"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Full description of the JV opportunity"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "description": "Two-letter state code"
+    },
+    "estimated_surplus": {
+      "type": "number",
+      "description": "Estimated total surplus / claim amount"
+    },
+    "split_pct_offered": {
+      "type": "number",
+      "description": "Percentage of fee offered to the partner (0-100)"
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "notary",
+          "attorney",
+          "skip_trace",
+          "boots_on_ground",
+          "court_filing",
+          "spanish_speaker",
+          "title_research",
+          "other"
+        ]
+      },
+      "description": "What the poster needs help with"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "matched",
+        "closed",
+        "completed"
+      ],
+      "default": "open"
+    },
+    "contact_email": {
+      "type": "string"
+    },
+    "poster_name": {
+      "type": "string"
+    },
+    "interested_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Emails of users who expressed interest"
+    }
+  },
+  "required": [
+    "title",
+    "state",
+    "contact_email"
+  ],
+  "rls": {
+    "create": {
+      "created_by": "{{user.email}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
