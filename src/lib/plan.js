@@ -18,9 +18,9 @@ export const PLAN_LABELS = {
 export const PLAN_PRICING = {
   starter_weekly: { price: 5, interval: 'week', label: 'Weekly', tier: 'starter', stripe_price_id: 'price_1TZfvfGjV1Qo4p4LRYkolVHt' },
   starter_monthly: { price: 15, interval: 'month', label: 'Monthly', tier: 'starter', stripe_price_id: 'price_1TZfvfGjV1Qo4p4L3RqM9vVV' },
-  starter_annual: { price: 144, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%', trial_days: 7, stripe_price_id: 'price_1TZfvfGjV1Qo4p4LhZL9QbBO' },
+  starter_annual: { price: 144, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%', stripe_price_id: 'price_1TZfvfGjV1Qo4p4LhZL9QbBO' },
   pro_monthly: { price: 49, interval: 'month', label: 'Monthly', tier: 'pro', stripe_price_id: 'price_1TZfvfGjV1Qo4p4LrCo3kKyZ' },
-  pro_annual: { price: 470.40, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%', trial_days: 7, stripe_price_id: 'price_1TZfvfGjV1Qo4p4LVYaCt9JU' },
+  pro_annual: { price: 470.40, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%', stripe_price_id: 'price_1TZfvfGjV1Qo4p4LVYaCt9JU' },
 };
 
 export function isStarter(plan) {

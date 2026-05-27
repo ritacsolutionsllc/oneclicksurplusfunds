@@ -11,6 +11,9 @@ import { LIBRARY_CATEGORIES, US_STATES } from '@/lib/libraryCategories';
 import UploadDocumentDialog from '@/components/library/UploadDocumentDialog';
 import LibraryDocumentCard from '@/components/library/LibraryDocumentCard';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { isPaid } from '@/lib/plan';
+import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 
 const CATEGORY_OPTIONS = [{ value: 'all', label: 'All categories' }, ...LIBRARY_CATEGORIES];
@@ -23,6 +26,7 @@ const STATE_OPTIONS = [
 export default function Library() {
   const qc = useQueryClient();
   const { data: user } = useCurrentUser();
+  const userIsPaid = isPaid(user?.plan);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
@@ -69,6 +73,30 @@ export default function Library() {
     if (!confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
     deleteMutation.mutate(doc);
   };
+
+  if (!userIsPaid) {
+    return (
+      <div className="animate-fade-in">
+        <PageHeader
+          eyebrow="Document Library"
+          title="Your forms & county documents"
+          description="Upload, tag, and access standard legal forms and county-specific instructions in one place."
+        />
+        <div className="max-w-xl mx-auto px-6 lg:px-10 py-16 text-center">
+          <Card className="p-10">
+            <Lock className="w-10 h-10 mx-auto text-muted-foreground" />
+            <h2 className="font-display text-2xl mt-4">Subscription required</h2>
+            <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
+              The Document Library is available on Starter and Pro plans. Subscribe to upload, organize, and access your legal forms and county-specific documents.
+            </p>
+            <Link to="/upgrade">
+              <Button className="mt-6">View plans & subscribe</Button>
+            </Link>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in">

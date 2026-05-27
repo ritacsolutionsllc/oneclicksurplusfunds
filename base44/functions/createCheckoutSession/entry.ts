@@ -33,11 +33,9 @@ Deno.serve(async (req) => {
     }
 
     const plan = PRICE_TO_PLAN[price_id];
-    const isAnnual = plan.endsWith('_annual');
-    const isProMonthly = plan === 'pro_monthly';
     const isProPlan = plan.startsWith('pro_');
-    // 14-day trial on Pro monthly, 7-day trial on annual plans, no trial otherwise.
-    const trialDays = isProMonthly ? 14 : isAnnual ? 7 : 0;
+    // No trials — payment required immediately.
+    const trialDays = 0;
 
     let couponId = null;
     let normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
