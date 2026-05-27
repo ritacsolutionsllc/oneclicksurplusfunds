@@ -18,29 +18,28 @@ export default function AnnouncementBanner() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
             </span>
             <Rocket className="w-3.5 h-3.5" />
-            Big things are coming
+Built for surplus-funds operators
           </div>
 
           <h2 className="font-display text-3xl lg:text-4xl leading-tight mt-3">
-            OneClick Surplus Funds is leveling up.
+            Replace spreadsheets with a repeatable recovery workflow.
           </h2>
           <p className="text-primary-foreground/85 mt-3 max-w-2xl leading-relaxed">
-            Major upgrades and powerful new features are right around the corner — we're building
-            <span className="font-medium text-white"> the leading source of surplus funds intelligence on the internet</span>.
-            Stay tuned, and sign up now to be part of something big.
+            OneClickSurplusFunds helps you move from county research to claimant outreach, document prep,
+            filing reminders, and case tracking — with the structure generic CRMs do not provide.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
             <Link to="/upgrade">
               <Button className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold">
                 <Sparkles className="w-4 h-4 mr-1.5" />
-                Get on board — Sign up
+                Start trial
                 <ArrowRight className="w-4 h-4 ml-1.5" />
               </Button>
             </Link>
-            <Link to="/referrals">
+            <Link to="/contact">
               <Button variant="outline" className="border-primary-foreground/40 bg-white/5 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground">
-                Refer a friend — both get Pro free
+                Request onboarding
               </Button>
             </Link>
           </div>

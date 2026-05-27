@@ -8,6 +8,7 @@ import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { GraduationCap, Map, Search, Briefcase, ArrowRight, Activity, TrendingUp, DollarSign, Layers, Sparkles } from 'lucide-react';
 import OpsMetricsRow from '@/components/dashboard/OpsMetricsRow';
 import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
@@ -77,16 +78,20 @@ export default function Dashboard() {
     <PullToRefresh onRefresh={handleRefresh}>
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow={`Welcome, ${user?.full_name?.split(' ')[0] || 'Operator'}`}
-        title="Run your surplus funds business."
-        description="Learn the process, work county playbooks, track leads, and file claims — all in one workspace."
+        eyebrow="Surplus funds recovery platform"
+        title="Find, track, and recover surplus-funds cases faster."
+        description="Manage counties, leads, claimants, documents, reminders, OSINT research, and recovery workflows in one system built for surplus-funds operators."
         actions={
-          <div className="text-right">
-            <div className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">Current plan</div>
-            <div className={`font-display text-xl mt-0.5 ${userIsPro ? 'text-pro' : ''}`}>
-              {userIsPro && <Sparkles className="inline w-4 h-4 mr-1 -mt-0.5" />}
-              {PLAN_LABELS[user?.plan] || 'Free'}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/upgrade">
+              <Button>
+                Start trial
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+            <Link to="/contact">
+              <Button variant="outline">Book demo</Button>
+            </Link>
           </div>
         }
       />
@@ -171,10 +176,10 @@ export default function Dashboard() {
         <div>
           <h2 className="font-display text-2xl mb-5">Where to next</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <QuickAction to="/learn" icon={GraduationCap} title="Learn" description="Master the process step-by-step" tone="info" />
-            <QuickAction to="/playbooks" icon={Map} title="Playbooks" description="County rules & deadlines" tone="new" />
-            <QuickAction to="/leads" icon={Search} title="Lead Finder" description="Browse surplus opportunities" tone="teal" />
-            <QuickAction to="/workspace" icon={Briefcase} title="Workspace" description="Track your claims" tone="success" />
+            <QuickAction to="/learn" icon={GraduationCap} title="Training" description="Learn compliant recovery workflows" tone="info" />
+            <QuickAction to="/playbooks" icon={Map} title="County Playbooks" description="Work rules, deadlines, and filing steps" tone="new" />
+            <QuickAction to="/leads" icon={Search} title="Lead Generation" description="Find and qualify surplus opportunities" tone="teal" />
+            <QuickAction to="/workspace" icon={Briefcase} title="Case Management" description="Track claims, documents, and next actions" tone="success" />
           </div>
         </div>
 
