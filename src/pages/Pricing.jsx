@@ -1,105 +1,104 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Check, ArrowRight, ShieldCheck } from "lucide-react";
+import PublicNav from "@/components/public/PublicNav";
+import AppFooter from "@/components/layout/AppFooter";
+import PricingFAQ from "@/components/pricing/PricingFAQ";
 
 const CHECKOUT_URL = "https://superagent-b2d614b7.base44.app/functions/createStripeCheckout";
 
 const PLANS = [
   {
-    name: "Free", emoji: "🔎",
+    name: "Free",
     price: { monthly: "$0", annual: "$0" },
+    sub: { monthly: "forever", annual: "forever" },
     planKey: null,
-    tagline: "Search & explore",
+    best: "Explore the product & learn the process",
     features: [
-      "View up to 3 surplus claims",
-      "Basic county database",
-      "State directory (47 states)",
-      "Email support",
+      "Demo counties & masked lead preview",
+      "Lesson tracks & county playbooks",
+      "Up to 2 active claims",
+      "Document tracking basics",
     ],
     cta: "Start Free",
-    highlight: false,
   },
   {
-    name: "Starter", emoji: "⚡",
-    price: { monthly: "$29/mo", annual: "$278/yr" },
+    name: "Starter",
+    price: { monthly: "$29", annual: "$278" },
+    sub: { monthly: "per month", annual: "per year · save 20%" },
     planKey: { monthly: "starter_monthly", annual: "starter_annual" },
-    tagline: "For solo recovery professionals",
+    best: "A solo operator landing first deals",
+    trial: "7-day free trial",
     features: [
+      "Full county database",
       "Up to 20 active claims",
-      "Full 47-state county database",
       "Claim tracking & task pipeline",
       "Document vault (50 docs)",
-      "Basic OSINT search tools",
       "Agreement templates",
       "Email support",
     ],
-    cta: "Start Starter",
-    highlight: false,
-    trial: "7-day free trial",
+    cta: "Choose Starter",
   },
   {
-    name: "Pro", emoji: "💼",
-    price: { monthly: "$99/mo", annual: "$950/yr" },
+    name: "Pro",
+    price: { monthly: "$99", annual: "$950" },
+    sub: { monthly: "per month", annual: "per year · save 20%" },
     planKey: { monthly: "pro_monthly", annual: "pro_annual" },
-    tagline: "For active recovery businesses",
-    badge: "Most Popular",
-    features: [
-      "Unlimited active claims",
-      "Everything in Starter",
-      "AI-powered lead scoring",
-      "Advanced OSINT lab",
-      "Skip tracing tools",
-      "Deal share pipeline",
-      "Outreach playbooks",
-      "Referral rewards",
-      "Pro Hub access",
-      "Priority support",
-    ],
-    cta: "Get Pro",
+    best: "An active recovery business",
+    badge: "Most popular",
     highlight: true,
     trial: "7-day free trial",
+    features: [
+      "Everything in Starter",
+      "Unlimited active claims",
+      "AI lead scoring & OSINT lab",
+      "Skip tracing tools",
+      "Outreach playbooks & logging",
+      "Deal share pipeline",
+      "Pro Hub & priority support",
+    ],
+    cta: "Choose Pro",
   },
   {
-    name: "Agency", emoji: "🏢",
-    price: { monthly: "$249/mo", annual: "$2,390/yr" },
+    name: "Agency",
+    price: { monthly: "$249", annual: "$2,390" },
+    sub: { monthly: "per month", annual: "per year · save 20%" },
     planKey: { monthly: "agency_monthly", annual: "agency_annual" },
-    tagline: "For teams & high-volume operations",
+    best: "Teams running high-volume operations",
+    trial: "7-day free trial",
     features: [
       "Everything in Pro",
       "Up to 5 team seats",
-      "Team workspace & chat",
-      "Shared lead pipeline",
+      "Team workspace",
       "Bulk enrichment queue",
       "White-label claimant portal",
       "Custom reporting",
-      "Dedicated Slack support",
-      "Onboarding call included",
+      "Dedicated support",
     ],
-    cta: "Get Agency",
-    highlight: false,
-    trial: "7-day free trial",
+    cta: "Choose Agency",
   },
 ];
 
-const COMPETITOR_TABLE = [
-  { feature: "Nationwide leads database", us: true, sfl: true, missingMoney: false },
-  { feature: "CRM pipeline", us: true, sfl: true, missingMoney: false },
-  { feature: "AI lead scoring", us: true, sfl: false, missingMoney: false },
-  { feature: "OSINT research lab", us: true, sfl: false, missingMoney: false },
-  { feature: "Outreach playbooks", us: true, sfl: false, missingMoney: false },
-  { feature: "Agreement templates", us: true, sfl: true, missingMoney: false },
-  { feature: "Skip tracing", us: true, sfl: true, missingMoney: false },
-  { feature: "Starting price", us: "$29/mo", sfl: "$99/mo", missingMoney: "Free (no CRM)" },
-  { feature: "Pro/full access", us: "$99/mo", sfl: "$499/mo", missingMoney: "N/A" },
+const COMPARE = [
+  ["Official free state search", "Use any time", "Free elsewhere"],
+  ["County workflow & claim tracking", "Included", "Not offered"],
+  ["Built-in lessons & playbooks", "Included", "Usually separate"],
+  ["Outreach + agreements in one place", "Included (Pro)", "Varies"],
+  ["Accessible starting price", "$29/mo", "Often $99/mo+"],
 ];
 
 export default function Pricing() {
   const [billing, setBilling] = useState("monthly");
   const [loading, setLoading] = useState(null);
-  const [showComparison, setShowComparison] = useState(false);
 
   async function handleUpgrade(planKey) {
     if (!planKey) return;
+    if (window.self !== window.top) {
+      alert("Checkout works only from the published app. Please open this site in a new tab.");
+      return;
+    }
     setLoading(planKey);
     try {
       const res = await fetch(CHECKOUT_URL, {
@@ -115,6 +114,7 @@ export default function Pricing() {
       });
       const data = await res.json();
       if (data.url) window.location.href = data.url;
+      else alert("Could not start checkout. Please try again.");
     } catch {
       alert("Error starting checkout. Please try again.");
     } finally {
@@ -123,133 +123,168 @@ export default function Pricing() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto py-12 px-4">
-      <div className="text-center mb-10">
-        <Badge className="mb-3 bg-yellow-100 text-yellow-800 border-yellow-300">
-          🏆 Up to 5x cheaper than SurplusFundsList
-        </Badge>
-        <h1 className="text-3xl font-bold mb-2">Claim More. Earn More.</h1>
-        <p className="text-muted-foreground mb-2">
-          The most powerful surplus funds platform at the best price. Cancel anytime.
-        </p>
-        <p className="text-sm text-muted-foreground mb-6">
-          Recovery professionals using Pro typically recover $8K–$30K per claim at 10–30% fee.
-        </p>
-        <div className="inline-flex items-center gap-2 bg-muted rounded-full p-1">
-          <button
-            onClick={() => setBilling("monthly")}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${billing === "monthly" ? "bg-white shadow" : "text-muted-foreground"}`}
-          >
-            Monthly
-          </button>
-          <button
-            onClick={() => setBilling("annual")}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${billing === "annual" ? "bg-white shadow" : "text-muted-foreground"}`}
-          >
-            Annual <span className="text-green-600 font-semibold ml-1">Save 20%</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Plan cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-        {PLANS.map((plan) => {
-          const price = plan.price[billing];
-          const planKey = plan.planKey?.[billing] ?? null;
-          return (
-            <div
-              key={plan.name}
-              className={`rounded-2xl border-2 p-5 flex flex-col gap-3 bg-white relative
-                ${plan.highlight ? "border-yellow-500 shadow-xl" : "border-border"}`}
-            >
-              {plan.badge && (
-                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-3 whitespace-nowrap">
-                  {plan.badge}
-                </Badge>
-              )}
-              <div>
-                <div className="text-lg font-bold">{plan.emoji} {plan.name}</div>
-                <div className="text-xs text-muted-foreground mb-1">{plan.tagline}</div>
-                <div className="text-2xl font-bold">{price}</div>
-                {plan.trial && (
-                  <div className="text-xs text-green-600 font-medium mt-0.5">{plan.trial}</div>
-                )}
-              </div>
-              <ul className="space-y-1.5 text-sm flex-1">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex gap-2 items-start">
-                    <span className="text-green-500 mt-0.5">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              {planKey ? (
-                <Button
-                  onClick={() => handleUpgrade(planKey)}
-                  disabled={loading === planKey}
-                  className={`w-full mt-2 ${plan.highlight ? "bg-yellow-500 hover:bg-yellow-600 text-black font-bold" : ""}`}
-                  variant={plan.highlight ? "default" : "outline"}
+    <div className="min-h-screen bg-background flex flex-col">
+      <PublicNav />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="relative overflow-hidden px-5 lg:px-10 pt-14 lg:pt-20 pb-8">
+          <div className="absolute inset-0 bg-hero-gradient" />
+          <div className="relative max-w-3xl mx-auto text-center">
+            <div className="text-[11px] tracking-[0.22em] uppercase text-primary mb-3">Pricing</div>
+            <h1 className="font-display text-4xl lg:text-5xl text-foreground leading-tight mb-4">
+              Priced for the work you actually do.
+            </h1>
+            <p className="text-lg text-muted-foreground leading-relaxed mb-7">
+              Built to give recovery professionals more workflow depth at an accessible price.
+              Start free, learn the process, and upgrade as your case volume grows.
+            </p>
+            <div className="inline-flex items-center gap-1 bg-muted rounded-full p-1">
+              {["monthly", "annual"].map((b) => (
+                <button
+                  key={b}
+                  onClick={() => setBilling(b)}
+                  className={`px-5 py-1.5 rounded-full text-sm font-medium transition capitalize ${
+                    billing === b ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"
+                  }`}
                 >
-                  {loading === planKey ? "Loading..." : plan.cta}
-                </Button>
-              ) : (
-                <Button variant="outline" className="w-full mt-2">Start Free</Button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Competitor comparison */}
-      <div className="text-center mb-6">
-        <button
-          onClick={() => setShowComparison(!showComparison)}
-          className="text-sm text-blue-600 underline"
-        >
-          {showComparison ? "Hide" : "See how we compare to SurplusFundsList →"}
-        </button>
-      </div>
-
-      {showComparison && (
-        <div className="overflow-x-auto mb-10">
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="bg-muted">
-                <th className="text-left p-3 border border-border">Feature</th>
-                <th className="text-center p-3 border border-border text-yellow-700">OneClickSurplusFunds</th>
-                <th className="text-center p-3 border border-border">SurplusFundsList</th>
-                <th className="text-center p-3 border border-border">MissingMoney</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPETITOR_TABLE.map((row, i) => (
-                <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-muted/30"}>
-                  <td className="p-3 border border-border font-medium">{row.feature}</td>
-                  <td className="p-3 border border-border text-center">
-                    {typeof row.us === "boolean"
-                      ? (row.us ? <span className="text-green-600 font-bold">✓</span> : <span className="text-red-400">✗</span>)
-                      : <span className="font-bold text-yellow-700">{row.us}</span>}
-                  </td>
-                  <td className="p-3 border border-border text-center">
-                    {typeof row.sfl === "boolean"
-                      ? (row.sfl ? <span className="text-green-600 font-bold">✓</span> : <span className="text-red-400">✗</span>)
-                      : row.sfl}
-                  </td>
-                  <td className="p-3 border border-border text-center text-muted-foreground">
-                    {typeof row.missingMoney === "boolean"
-                      ? (row.missingMoney ? <span className="text-green-600 font-bold">✓</span> : <span className="text-red-400">✗</span>)
-                      : row.missingMoney}
-                  </td>
-                </tr>
+                  {b}
+                  {b === "annual" && <span className="text-success font-semibold ml-1.5">Save 20%</span>}
+                </button>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+          </div>
+        </section>
 
-      <p className="text-center text-sm text-muted-foreground">
-        No contracts. Cancel anytime. All plans include a 7-day free trial.
-      </p>
+        {/* Plans */}
+        <section className="px-5 lg:px-10 pb-12">
+          <div className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PLANS.map((plan) => {
+              const price = plan.price[billing];
+              const planKey = plan.planKey?.[billing] ?? null;
+              return (
+                <Card
+                  key={plan.name}
+                  className={`p-6 flex flex-col relative ${plan.highlight ? "border-primary/50 ring-1 ring-primary/20" : ""}`}
+                >
+                  {plan.badge && (
+                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[10px] tracking-widest uppercase font-semibold px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground whitespace-nowrap">
+                      {plan.badge}
+                    </div>
+                  )}
+                  <div className="font-display text-xl text-foreground">{plan.name}</div>
+                  <div className="mt-2 flex items-end gap-1">
+                    <span className="text-4xl font-display text-foreground">{price}</span>
+                    <span className="text-sm text-muted-foreground mb-1.5">/{billing === "monthly" ? "mo" : "yr"}</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">{plan.sub[billing]}</div>
+                  {plan.trial && <div className="text-xs text-success font-medium mt-1">{plan.trial}</div>}
+
+                  <div className="mt-4 mb-4 text-sm">
+                    <span className="text-[10px] tracking-widest uppercase text-muted-foreground">Best for</span>
+                    <p className="text-foreground/90 mt-0.5">{plan.best}</p>
+                  </div>
+
+                  <ul className="space-y-2 flex-1 mb-5">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex gap-2 items-start text-sm text-foreground/90">
+                        <Check className="w-4 h-4 text-success mt-0.5 shrink-0" /> <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {planKey ? (
+                    <Button
+                      onClick={() => handleUpgrade(planKey)}
+                      disabled={loading === planKey}
+                      variant={plan.highlight ? "default" : "outline"}
+                      className="w-full"
+                    >
+                      {loading === planKey ? "Loading…" : plan.cta}
+                    </Button>
+                  ) : (
+                    <Link to="/signup">
+                      <Button variant="outline" className="w-full">{plan.cta}</Button>
+                    </Link>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* What happens after signup */}
+        <section className="px-5 lg:px-10 pb-12">
+          <Card className="max-w-5xl mx-auto p-6 lg:p-8 bg-muted/40">
+            <h2 className="font-display text-2xl text-foreground mb-4">What happens after signup</h2>
+            <div className="grid sm:grid-cols-3 gap-5 text-sm">
+              {[
+                { n: "1", t: "Create your account", d: "Free in seconds — no card required. You land in the product, not a paywall." },
+                { n: "2", t: "Learn & explore", d: "Demo counties, masked lead preview, lessons, and county playbooks unlock right away." },
+                { n: "3", t: "Upgrade when ready", d: "Move to Starter/Pro to unlock full leads, conversions, outreach, and agreements." },
+              ].map((s) => (
+                <div key={s.n} className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 text-primary font-display flex items-center justify-center shrink-0">{s.n}</div>
+                  <div>
+                    <div className="font-medium text-foreground">{s.t}</div>
+                    <p className="text-muted-foreground mt-0.5">{s.d}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </section>
+
+        {/* Honest comparison */}
+        <section className="px-5 lg:px-10 pb-12">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="font-display text-2xl text-foreground text-center mb-2">How we fit the landscape</h2>
+            <p className="text-sm text-muted-foreground text-center mb-6 max-w-2xl mx-auto">
+              A factual look at where we sit. Official state unclaimed-property searches are always free — we add the workflow, education, and operations layer on top.
+            </p>
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-muted/60">
+                    <th className="text-left p-3 font-medium text-foreground">Capability</th>
+                    <th className="text-center p-3 font-medium text-primary">OneClickSurplusFunds</th>
+                    <th className="text-center p-3 font-medium text-muted-foreground">Typical alternatives</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARE.map((row, i) => (
+                    <tr key={i} className={i % 2 ? "bg-muted/20" : ""}>
+                      <td className="p-3 text-foreground/90 border-t border-border">{row[0]}</td>
+                      <td className="p-3 text-center font-medium text-foreground border-t border-border">{row[1]}</td>
+                      <td className="p-3 text-center text-muted-foreground border-t border-border">{row[2]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted-foreground mt-3 flex items-center justify-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" /> Comparison is general and for context only. Verify any third-party pricing directly with that provider.
+            </p>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="px-5 lg:px-10 pb-14">
+          <PricingFAQ />
+        </section>
+
+        {/* CTA */}
+        <section className="px-5 lg:px-10 pb-16">
+          <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
+            <h2 className="font-display text-2xl text-foreground mb-2">Not sure where to start?</h2>
+            <p className="text-muted-foreground mb-6">Begin free and explore the lessons — upgrade once you're ready to work real cases.</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link to="/signup"><Button size="lg">Start Free <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
+              <Link to="/contact"><Button size="lg" variant="outline">Book a demo</Button></Link>
+            </div>
+          </Card>
+        </section>
+      </main>
+      <AppFooter />
     </div>
   );
 }

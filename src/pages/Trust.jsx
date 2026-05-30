@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import PublicNav from '@/components/public/PublicNav';
+import AppFooter from '@/components/layout/AppFooter';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -11,11 +13,16 @@ import {
   XCircle,
   ExternalLink,
   Mail,
+  Database,
+  Users,
+  Lock,
 } from 'lucide-react';
 
 export default function Trust() {
   return (
-    <div className="max-w-4xl mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
+    <div className="min-h-screen bg-background flex flex-col">
+      <PublicNav />
+      <div className="flex-1 max-w-4xl w-full mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
       <div className="text-[11px] tracking-[0.24em] uppercase text-accent-foreground/80 mb-3">
         Trust & Compliance
       </div>
@@ -28,8 +35,92 @@ export default function Trust() {
         the right side of the line.
       </p>
 
-      {/* Anti-scam section */}
+      {/* Data sources & official vs private */}
       <Card className="p-6 mt-10">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
+          <Database className="w-3.5 h-3.5 text-accent" /> Data sources
+        </div>
+        <h2 className="font-display text-2xl mt-2">Where our information comes from</h2>
+        <p className="text-sm text-foreground/85 mt-2 leading-relaxed">
+          The platform organizes information drawn from public records — county surplus / overage lists,
+          treasurer and clerk offices, and statutory rules — together with any leads you import yourself.
+          We help you structure, prioritize, and act on that information. We do not guarantee completeness
+          or accuracy of any public record, and listings change frequently.
+        </p>
+        <div className="grid sm:grid-cols-2 gap-3 mt-5">
+          <div className="rounded-md border border-border bg-muted/30 p-4">
+            <div className="text-sm font-medium text-foreground">Official free searches</div>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+              State treasury and MissingMoney/NAUPA unclaimed-property searches are <strong>free</strong> and
+              run by governments. Anyone — including claimants — can use them directly at no cost.
+            </p>
+          </div>
+          <div className="rounded-md border border-primary/30 bg-primary/5 p-4">
+            <div className="text-sm font-medium text-foreground">Private workflow software (us)</div>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+              We're a paid research, workflow, and operations layer on top of public records — not a
+              government site and not a replacement for official sources.
+            </p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
+          <strong className="text-foreground/80">Always verify:</strong> confirm current county and state
+          rules, fee caps, deadlines, required forms, and filing offices with official sources before acting
+          on any claim. Requirements vary by jurisdiction and change over time.
+        </p>
+      </Card>
+
+      {/* Documents, security & recordkeeping */}
+      <Card className="p-6 mt-6">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
+          <Lock className="w-3.5 h-3.5 text-accent" /> Documents, privacy & recordkeeping
+        </div>
+        <h2 className="font-display text-2xl mt-2">How your work is stored and tracked</h2>
+        <ul className="mt-3 space-y-2 text-sm text-foreground/85">
+          {[
+            'Your claims, leads, documents, and outreach are scoped to your account.',
+            'Agreements and outreach are timestamped and logged on each claim\'s activity timeline.',
+            'Uploaded files are stored securely and linked to the relevant claim record.',
+            'You control your data — export or remove records as you manage your pipeline.',
+          ].map((line) => (
+            <li key={line} className="flex gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      {/* Who this is for */}
+      <Card className="p-6 mt-6">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
+          <Users className="w-3.5 h-3.5 text-accent" /> Fit
+        </div>
+        <h2 className="font-display text-2xl mt-2">Who this is for — and who it isn't</h2>
+        <div className="grid sm:grid-cols-2 gap-3 mt-5">
+          <div className="rounded-md border border-accent/40 bg-accent/5 p-4">
+            <div className="text-sm font-medium text-foreground">Built for</div>
+            <ul className="text-sm mt-2 space-y-1.5 text-foreground/80 list-disc pl-5">
+              <li>Solo surplus-funds / overage operators</li>
+              <li>Recovery professionals and claim processors</li>
+              <li>Small agencies and teams</li>
+              <li>Motivated DIY users learning the process</li>
+            </ul>
+          </div>
+          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4">
+            <div className="text-sm font-medium text-foreground">Not the right fit if</div>
+            <ul className="text-sm mt-2 space-y-1.5 text-foreground/80 list-disc pl-5">
+              <li>You want a government site or free official search only</li>
+              <li>You expect guaranteed earnings or "get rich" outcomes</li>
+              <li>You need legal representation or formal legal advice</li>
+              <li>You won't verify county/state rules before filing</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+
+      {/* Anti-scam section */}
+      <Card className="p-6 mt-6">
         <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
           <AlertTriangle className="w-3.5 h-3.5 text-accent" /> Anti-scam stance
         </div>
@@ -75,7 +166,7 @@ export default function Trust() {
         </div>
         <h2 className="font-display text-2xl mt-2">We are not a law firm.</h2>
         <p className="text-sm text-foreground/85 mt-2 leading-relaxed">
-          OneClickIT SurplusFunds is an <strong>education and operations platform</strong>. We are not
+          OneClickSurplusFunds is an <strong>education and operations platform</strong>. We are not
           attorneys, we do not represent you, and nothing in this app — including playbooks, lessons,
           checklists, generated agreements, or AI responses — is legal advice. State laws governing
           surplus-funds recovery vary significantly, and individual claims often involve title,
@@ -155,6 +246,8 @@ export default function Trust() {
           </div>
         </div>
       </Card>
+      </div>
+      <AppFooter />
     </div>
   );
 }

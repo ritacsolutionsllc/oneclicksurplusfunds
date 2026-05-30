@@ -7,18 +7,19 @@ export default function AppFooter() {
     <footer className="border-t border-border bg-card/40 mt-12">
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
         <div className="col-span-2 md:col-span-1">
-          <div className="font-display text-xl text-foreground">SurplusFunds</div>
-          <div className="text-xs text-muted-foreground mt-1 max-w-xs">A complete recovery operating system for surplus-funds operators — leads, claimants, documents, and payouts in one workflow.</div>
+          <div className="font-display text-xl text-foreground">OneClickSurplusFunds</div>
+          <div className="text-xs text-muted-foreground mt-1 max-w-xs">The operating system for surplus funds recovery — find leads, work claims, contact owners, generate agreements, and track recoveries in one place.</div>
         </div>
         <FooterCol title="Product" links={[
+          { to: '/how-it-works', label: 'How it works' },
           { to: '/learn', label: 'Learn' },
-          { to: '/upgrade', label: 'Plans' },
-          { to: '/contact', label: 'Book a demo' },
+          { to: '/playbooks', label: 'County playbooks' },
+          { to: '/pricing', label: 'Pricing' },
         ]} />
         <FooterCol title="Company" links={[
           { to: '/about', label: 'About' },
           { to: '/trust', label: 'Trust & Compliance' },
-          { to: '/contact', label: 'Contact' },
+          { to: '/contact', label: 'Contact / Demo' },
         ]} />
         <FooterCol title="Get started" links={[
           { to: '/signup', label: 'Create account' },
@@ -27,8 +28,8 @@ export default function AppFooter() {
       </div>
       <div className="border-t border-border">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex items-center justify-between gap-4 flex-wrap text-xs text-muted-foreground">
-          <div>© {year} SurplusFunds · Not legal advice.</div>
-          <div>Education-first platform for surplus-funds operators.</div>
+          <div>© {year} OneClickSurplusFunds · Not legal advice or a government website.</div>
+          <div>A private research &amp; workflow platform. Official state searches are free.</div>
         </div>
       </div>
     </footer>

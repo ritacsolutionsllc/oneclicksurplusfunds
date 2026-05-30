@@ -22,7 +22,7 @@ export default function MobileHeader({ mobileOpen, setMobileOpen }) {
             <ChevronLeft className="w-5 h-5" />
           </button>
         ) : null}
-        <Link to="/" className="font-display text-lg truncate">SurplusFunds</Link>
+        <Link to="/dashboard" className="font-display text-lg truncate">OneClickSurplusFunds</Link>
       </div>
       <div className="flex items-center gap-1">
         <AuthMenu compact />

@@ -48,6 +48,7 @@ import ProTipDetail from '@/pages/ProTipDetail';
 import About from '@/pages/About';
 import Contact from '@/pages/Contact';
 import Trust from '@/pages/Trust';
+import HowItWorks from '@/pages/HowItWorks';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
     <Routes>
       {/* ── PUBLIC ROUTES (no auth required) ── */}
       <Route path="/" element={<Landing />} />
+      <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/states" element={<StateDirectory />} />
       <Route path="/about" element={<About />} />

@@ -4,10 +4,10 @@ import { LayoutDashboard, GraduationCap, Search, Briefcase } from 'lucide-react'
 import { cn } from '@/lib/utils';
 
 const TABS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/learn', label: 'Learn', icon: GraduationCap },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/leads', label: 'Leads', icon: Search },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
+  { to: '/learn', label: 'Learn', icon: GraduationCap },
 ];
 
 export default function BottomNav() {

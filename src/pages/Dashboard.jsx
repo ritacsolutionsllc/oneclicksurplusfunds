@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency } from '@/lib/plan';
+import { isPro, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
 import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -16,6 +16,7 @@ import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
 import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
+import FirstRunGuide from '@/components/dashboard/FirstRunGuide';
 import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
@@ -68,6 +69,9 @@ export default function Dashboard() {
 
   const activeClaims = claims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
   const paidClaims = claims.filter((c) => c.status === 'paid');
+  const claimLimit = maxActiveClaims(user?.plan);
+  const planLabel = PLAN_LABELS[user?.plan] || 'Free';
+  const isNewUser = claims.length === 0;
   const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.paid_amount || 0), 0);
   const totalPipeline = activeClaims.reduce((sum, c) => sum + (c.amount || 0), 0);
 
@@ -86,20 +90,24 @@ export default function Dashboard() {
     <PullToRefresh onRefresh={handleRefresh}>
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Surplus funds recovery platform"
-        title="Find, track, and recover surplus-funds cases faster."
-        description="Manage counties, leads, claimants, documents, reminders, OSINT research, and recovery workflows in one system built for surplus-funds operators."
+        eyebrow="Command center"
+        title={`Welcome back${user?.full_name ? `, ${user.full_name.split(' ')[0]}` : ''}.`}
+        description="Your active cases, blockers, and next actions — all in one place."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/upgrade">
-              <Button>
-                Start trial
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
-            <Link to="/contact">
-              <Button variant="outline">Book demo</Button>
-            </Link>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-card text-sm">
+              <span className={`text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full font-semibold ${userIsPro ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}`}>
+                {planLabel}
+              </span>
+              <span className="text-muted-foreground">
+                {activeClaims.length} / {claimLimit >= 1000 ? '∞' : claimLimit} active claims
+              </span>
+            </div>
+            {!userIsPro && (
+              <Link to="/upgrade">
+                <Button size="sm">Upgrade <ArrowRight className="w-4 h-4" /></Button>
+              </Link>
+            )}
           </div>
         }
       />

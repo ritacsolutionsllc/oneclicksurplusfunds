@@ -15,29 +15,29 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useEffect, useCallback } from 'react';
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/search', label: 'Unclaimed Search', icon: SearchCheck },
-  { to: '/states', label: 'State Directory', icon: Library },
-  { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/playbooks', label: 'Playbooks', icon: Map },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/leads', label: 'Lead Finder', icon: Search },
   { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
-  { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/workspace', label: 'Workspace', icon: Briefcase },
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
-  { to: '/learn/certification', label: 'Certification', icon: Award },
-  { to: '/help', label: 'Help & Templates', icon: HelpCircle },
+  { to: '/learn', label: 'Learn', icon: GraduationCap },
+  { to: '/playbooks', label: 'Playbooks', icon: Map },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/search', label: 'Unclaimed Search', icon: SearchCheck },
+  { to: '/states', label: 'State Directory', icon: Library },
+  { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint },
   { to: '/osint', label: 'OSINT Lab', icon: Microscope },
-  { to: '/workspace', label: 'Workspace', icon: Briefcase },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/research', label: 'Research Lab', icon: Microscope },
   { to: '/templates', label: 'Templates', icon: FileText, proOnly: true },
   { to: '/library', label: 'Document Library', icon: Library },
+  { to: '/help', label: 'Help & Templates', icon: HelpCircle },
+  { to: '/learn/certification', label: 'Certification', icon: Award },
   { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
 ];
 
-const PRIMARY_TABS = ['/', '/learn', '/leads', '/workspace'];
+const PRIMARY_TABS = ['/dashboard', '/learn', '/leads', '/workspace'];
 
 export default function AppLayout() {
   const location = useLocation();
@@ -123,12 +123,14 @@ export default function AppLayout() {
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col fixed inset-y-0 left-0 border-r border-sidebar-border">
         <div className="px-6 py-7 border-b border-sidebar-border">
-          <Link to="/" className="block">
-            <div className="text-[11px] tracking-[0.22em] text-sidebar-foreground/60 uppercase">OneClickIT</div>
-            <div className="font-display text-2xl text-sidebar-foreground mt-1 leading-tight">
-              SurplusFunds
+          <Link to="/dashboard" className="block">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-display text-lg shadow-sm shrink-0">O</div>
+              <div className="leading-tight">
+                <div className="font-display text-xl text-sidebar-foreground">OneClickSurplusFunds</div>
+                <div className="text-[10px] tracking-[0.18em] text-sidebar-foreground/60 uppercase">Surplus recovery OS</div>
+              </div>
             </div>
-            <div className="text-xs text-sidebar-foreground/60 mt-0.5 italic">Training & Deal Platform</div>
           </Link>
         </div>
         <div className="flex-1 px-3 py-5 overflow-y-auto">
