@@ -116,8 +116,8 @@ export default function Dashboard() {
         {/* Announcement banner */}
         <AnnouncementBanner />
 
-        <ReferralDashboardCard />
-        <SuggestionRewardsCard />
+        {/* First-run guidance for brand-new accounts */}
+        {isNewUser && <FirstRunGuide />}
 
         {/* Primary stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -240,6 +240,12 @@ export default function Dashboard() {
             </Card>
           </div>
         )}
+
+        {/* Referral & suggestion rewards — secondary, kept below operational content */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <ReferralDashboardCard />
+          <SuggestionRewardsCard />
+        </div>
 
         {!userIsPro && <UpgradeCTA />}
       </div>
