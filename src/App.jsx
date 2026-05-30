@@ -8,6 +8,10 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { ThemeProvider } from 'next-themes';
 import AppLayout from '@/components/layout/AppLayout';
+import AuthGuard from '@/components/AuthGuard';
+import PlanGate from '@/components/PlanGate';
+
+// Pages
 import Landing from '@/pages/Landing';
 import Dashboard from '@/pages/Dashboard';
 import Learn from '@/pages/Learn';
@@ -41,13 +45,12 @@ import Templates from '@/pages/Templates';
 import Library from '@/pages/Library';
 import ProTips from '@/pages/ProTips';
 import ProTipDetail from '@/pages/ProTipDetail';
-import Sign from '@/pages/Sign';
 import About from '@/pages/About';
 import Contact from '@/pages/Contact';
 import Trust from '@/pages/Trust';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -68,63 +71,74 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      <Route path="/sign/:token" element={<Sign />} />
-      {user ? (
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Dashboard />} />
-        <Route path="/signup" element={<Upgrade />} />
-        <Route path="/pricing" element={<Pricing />} />
-        <Route path="/learn" element={<Learn />} />
-        <Route path="/learn/:slug" element={<LessonDetail />} />
-        <Route path="/playbooks" element={<Playbooks />} />
-        <Route path="/playbooks/:slug" element={<PlaybookDetail />} />
-        <Route path="/leads" element={<LeadFinder />} />
-        <Route path="/search" element={<Search />} />
-        <Route path="/search/results" element={<SearchResults />} />
-        <Route path="/states" element={<StateDirectory />} />
-        <Route path="/help" element={<HelpTemplates />} />
-        <Route path="/osint" element={<OsintLab />} />
-        <Route path="/research" element={<ResearchLab />} />
-        <Route path="/enrichment" element={<Enrichment />} />
-        <Route path="/enrichment/queue" element={<EnrichmentQueue />} />
-        <Route path="/enrichment/history" element={<EnrichmentHistory />} />
-        <Route path="/enrichment/:id" element={<EnrichmentDetail />} />
-        <Route path="/workspace" element={<Workspace />} />
-        <Route path="/workspace/:id" element={<ClaimDetail />} />
-        <Route path="/reports" element={<Reports />} />
-        <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/marketplace" element={<Marketplace />} />
-        <Route path="/leads/this-week" element={<FreshLeads />} />
-        <Route path="/learn/certification" element={<Certification />} />
-        <Route path="/outreach" element={<Outreach />} />
-        <Route path="/upgrade" element={<Upgrade />} />
-        <Route path="/pro" element={<ProHub />} />
-        <Route path="/templates" element={<Templates />} />
-        <Route path="/library" element={<Library />} />
-        <Route path="/pro/tips" element={<ProTips />} />
-        <Route path="/pro/tips/:slug" element={<ProTipDetail />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/trust" element={<Trust />} />
-          <Route path="/admin" element={<Admin />} />
-        </Route>
-      ) : (
-        <>
-          <Route path="/" element={<Landing />} />
-          <Route path="/signup" element={<Upgrade />} />
-          <Route path="/upgrade" element={<Upgrade />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/trust" element={<Trust />} />
-          <Route path="/learn" element={<Learn />} />
-          <Route path="/learn/:slug" element={<LessonDetail />} />
-        </>
-      )}
+      {/* ── PUBLIC ROUTES (no auth required) ── */}
+      <Route path="/" element={<Landing />} />
+      <Route path="/pricing" element={<Pricing />} />
+      <Route path="/states" element={<StateDirectory />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/trust" element={<Trust />} />
+      <Route path="/signup" element={<Upgrade />} />
+      <Route path="/upgrade" element={<Upgrade />} />
+
+      {/* ── PROTECTED ROUTES (require auth, wrapped in AppLayout) ── */}
+      <Route element={<AppLayout />}>
+        {/* Dashboard */}
+        <Route path="/dashboard" element={<AuthGuard><Dashboard /></AuthGuard>} />
+
+        {/* Leads & Search */}
+        <Route path="/leads" element={<AuthGuard><LeadFinder /></AuthGuard>} />
+        <Route path="/leads/this-week" element={<AuthGuard><FreshLeads /></AuthGuard>} />
+        <Route path="/search" element={<AuthGuard><Search /></AuthGuard>} />
+        <Route path="/search/results" element={<AuthGuard><SearchResults /></AuthGuard>} />
+
+        {/* Workspace / Claims */}
+        <Route path="/workspace" element={<AuthGuard><Workspace /></AuthGuard>} />
+        <Route path="/workspace/:id" element={<AuthGuard><ClaimDetail /></AuthGuard>} />
+
+        {/* Reports, Calendar, Help */}
+        <Route path="/reports" element={<AuthGuard><Reports /></AuthGuard>} />
+        <Route path="/calendar" element={<AuthGuard><CalendarPage /></AuthGuard>} />
+        <Route path="/help" element={<AuthGuard><HelpTemplates /></AuthGuard>} />
+        <Route path="/outreach" element={<AuthGuard><Outreach /></AuthGuard>} />
+        <Route path="/templates" element={<AuthGuard><Templates /></AuthGuard>} />
+        <Route path="/library" element={<AuthGuard><Library /></AuthGuard>} />
+
+        {/* Learn (Pro+) */}
+        <Route path="/learn" element={<AuthGuard><PlanGate requiredTier="pro" feature="Learn"><Learn /></PlanGate></AuthGuard>} />
+        <Route path="/learn/:slug" element={<AuthGuard><PlanGate requiredTier="pro" feature="Learn"><LessonDetail /></PlanGate></AuthGuard>} />
+        <Route path="/learn/certification" element={<AuthGuard><PlanGate requiredTier="pro" feature="Certification"><Certification /></PlanGate></AuthGuard>} />
+
+        {/* Playbooks (Pro+) */}
+        <Route path="/playbooks" element={<AuthGuard><PlanGate requiredTier="pro" feature="Playbooks"><Playbooks /></PlanGate></AuthGuard>} />
+        <Route path="/playbooks/:slug" element={<AuthGuard><PlanGate requiredTier="pro" feature="Playbooks"><PlaybookDetail /></PlanGate></AuthGuard>} />
+
+        {/* OSINT & Research (Pro+) */}
+        <Route path="/osint" element={<AuthGuard><PlanGate requiredTier="pro" feature="OSINT Lab"><OsintLab /></PlanGate></AuthGuard>} />
+        <Route path="/research" element={<AuthGuard><PlanGate requiredTier="pro" feature="Research Lab"><ResearchLab /></PlanGate></AuthGuard>} />
+
+        {/* Enrichment (Pro+) */}
+        <Route path="/enrichment" element={<AuthGuard><PlanGate requiredTier="pro" feature="Lead Enrichment"><Enrichment /></PlanGate></AuthGuard>} />
+        <Route path="/enrichment/queue" element={<AuthGuard><PlanGate requiredTier="pro" feature="Enrichment Queue"><EnrichmentQueue /></PlanGate></AuthGuard>} />
+        <Route path="/enrichment/history" element={<AuthGuard><PlanGate requiredTier="pro" feature="Enrichment History"><EnrichmentHistory /></PlanGate></AuthGuard>} />
+        <Route path="/enrichment/:id" element={<AuthGuard><PlanGate requiredTier="pro" feature="Enrichment Detail"><EnrichmentDetail /></PlanGate></AuthGuard>} />
+
+        {/* Pro Hub (Pro+) */}
+        <Route path="/pro" element={<AuthGuard><PlanGate requiredTier="pro" feature="Pro Hub"><ProHub /></PlanGate></AuthGuard>} />
+        <Route path="/pro/tips" element={<AuthGuard><PlanGate requiredTier="pro" feature="Pro Tips"><ProTips /></PlanGate></AuthGuard>} />
+        <Route path="/pro/tips/:slug" element={<AuthGuard><PlanGate requiredTier="pro" feature="Pro Tips"><ProTipDetail /></PlanGate></AuthGuard>} />
+
+        {/* Marketplace (Pro+) */}
+        <Route path="/marketplace" element={<AuthGuard><PlanGate requiredTier="pro" feature="Partner Marketplace"><Marketplace /></PlanGate></AuthGuard>} />
+
+        {/* Admin (admin role only) */}
+        <Route path="/admin" element={<AuthGuard adminOnly={true}><Admin /></AuthGuard>} />
+      </Route>
+
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
 };
-
 
 function App() {
   return (
