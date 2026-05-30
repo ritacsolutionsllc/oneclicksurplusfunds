@@ -34,7 +34,6 @@ const PRO_FEATURES = [
 ];
 
 const BILLING_OPTIONS = [
-  { key: 'weekly', label: 'Weekly' },
   { key: 'monthly', label: 'Monthly' },
   { key: 'annual', label: 'Annual', badge: 'SAVE 20%' },
 ];
@@ -53,7 +52,7 @@ export default function Upgrade() {
   }, [searchParams]);
 
   const starterKey = `starter_${billing}`;
-  const proKey = billing === 'weekly' ? null : `pro_${billing}`;
+  const proKey = `pro_${billing}`;
 
   const startCheckout = async (planKey) => {
     if (window.self !== window.top) {
