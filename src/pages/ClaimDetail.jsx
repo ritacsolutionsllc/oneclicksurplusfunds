@@ -29,6 +29,7 @@ import ClaimTasksPanel from '@/components/claim/ClaimTasksPanel';
 import ClaimStageChecklist from '@/components/claim/ClaimStageChecklist';
 import ClaimDocumentsPanel from '@/components/claim/ClaimDocumentsPanel';
 import ClaimKeyFacts from '@/components/claim/ClaimKeyFacts';
+import ClaimCountyPlaybook from '@/components/claim/ClaimCountyPlaybook';
 import { logActivity } from '@/lib/activityLogger';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 
@@ -162,6 +163,7 @@ export default function ClaimDetail() {
         </TabsList>
 
         <TabsContent value="research" className="mt-6 space-y-6">
+          <ClaimCountyPlaybook claim={claim} />
           <ClaimStageChecklist claim={claim} />
           <ClaimTasksPanel claim={claim} />
           <ClaimOsintLookup claim={claim} userIsPro={userIsPro} />

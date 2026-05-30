@@ -39,8 +39,8 @@ export default function Playbooks() {
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="County Playbooks"
-        title="Every county, fully decoded."
-        description="Rules, deadlines, official lists, and step-by-step checklists for the counties that matter."
+        title="County Playbooks"
+        description="Operational guides for working surplus funds by jurisdiction. Know the rules, deadlines, and pitfalls before you start."
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">

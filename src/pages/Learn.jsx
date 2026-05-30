@@ -38,8 +38,8 @@ export default function Learn() {
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="Curriculum"
-        title="The surplus funds school."
-        description="Six tracks. Bite-sized lessons. Each one paired with a tool inside the platform so you can practice as you learn."
+        title="Learn Surplus Funds. Then Go Work It."
+        description="Lessons connect directly to your claim workflow. Start a lesson, then open the related tool — training that turns into action, not just knowledge."
       />
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10 space-y-12">
