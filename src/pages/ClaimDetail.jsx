@@ -28,6 +28,7 @@ import ClaimNextActionPanel from '@/components/claim/ClaimNextActionPanel';
 import ClaimTasksPanel from '@/components/claim/ClaimTasksPanel';
 import ClaimStageChecklist from '@/components/claim/ClaimStageChecklist';
 import ClaimDocumentsPanel from '@/components/claim/ClaimDocumentsPanel';
+import ClaimKeyFacts from '@/components/claim/ClaimKeyFacts';
 import { logActivity } from '@/lib/activityLogger';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 
@@ -138,6 +139,8 @@ export default function ClaimDetail() {
           </div>
         </div>
       </div>
+
+      <ClaimKeyFacts claim={claim} />
 
       <div className="mt-8">
         <ClaimNextActionPanel claim={claim} />
