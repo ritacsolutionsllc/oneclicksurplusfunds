@@ -19,15 +19,20 @@ export default function HomeHero() {
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.04] text-foreground mb-5">
-            The operating system for{' '}
-            <span className="text-primary">surplus funds recovery.</span>
+            Recover Surplus Funds{' '}
+            <span className="text-primary">10x Faster.</span>
           </h1>
 
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-            Find excess-proceeds leads, research claimants, work each case through a guided
-            workspace, send outreach, generate agreements, and track every recovery — with
-            county playbooks teaching you the process as you go.
+          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-4 leading-relaxed">
+            We track every county, so you don't have to. Find excess-proceeds leads, research
+            claimants, work each case through a guided workspace, send outreach, generate
+            agreements, and track every recovery — with county playbooks teaching you as you go.
           </p>
+
+          <div className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 mb-7 px-3 py-1.5 rounded-full bg-card border border-border">
+            <span className="w-1.5 h-1.5 rounded-full bg-success" />
+            Covers 50 states · 2,000+ counties
+          </div>
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-7">
             <Link to="/signup">

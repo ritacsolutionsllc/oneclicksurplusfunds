@@ -1,6 +1,7 @@
 import React from 'react';
 import AppFooter from '@/components/layout/AppFooter';
 import PublicNav from '@/components/public/PublicNav';
+import HomeNoticeBar from '@/components/landing/HomeNoticeBar';
 import HomeHero from '@/components/landing/HomeHero';
 import HomeTrustStrip from '@/components/landing/HomeTrustStrip';
 import HomeWhyDifferent from '@/components/landing/HomeWhyDifferent';
@@ -15,6 +16,7 @@ import HomeFinalCTA from '@/components/landing/HomeFinalCTA';
 export default function Landing() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <HomeNoticeBar />
       <PublicNav />
       <main className="flex-1">
         <HomeHero />
