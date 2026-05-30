@@ -22,6 +22,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Download, Lock, Search, Upload, Sparkles } from 'lucide-react';
 import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
+import LeadSignalBadges from '@/components/leads/LeadSignalBadges';
+import LeadNextStep from '@/components/leads/LeadNextStep';
 import CsvImportDialog from '@/components/leads/CsvImportDialog';
 import ConvertLeadDialog from '@/components/leads/ConvertLeadDialog';
 import PullToRefresh from '@/components/common/PullToRefresh';
@@ -229,6 +231,15 @@ export default function LeadFinder() {
           )}
         </Card>
 
+        {/* Quick filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[10px] tracking-widest uppercase text-muted-foreground mr-1">Quick filters</span>
+          <Chip active={status === 'new'} onClick={() => { setStatus(status === 'new' ? 'all' : 'new'); setPage(0); }}>New leads</Chip>
+          <Chip active={minAmount === '25000'} onClick={() => { setMinAmount(minAmount === '25000' ? '' : '25000'); setPage(0); }}>High value ($25k+)</Chip>
+          <Chip active={status === 'in_research'} onClick={() => { setStatus(status === 'in_research' ? 'all' : 'in_research'); setPage(0); }}>In research</Chip>
+          <Chip active={status === 'contacted'} onClick={() => { setStatus(status === 'contacted' ? 'all' : 'contacted'); setPage(0); }}>Contacted</Chip>
+        </div>
+
         {/* Results */}
         <Card className="overflow-hidden">
           <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-muted/30">
@@ -242,10 +253,10 @@ export default function LeadFinder() {
               <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
                 <tr>
                   <th className="text-left px-5 py-3 font-medium">County</th>
-                  <th className="text-left px-5 py-3 font-medium">Difficulty</th>
+                  <th className="text-left px-5 py-3 font-medium">Signals</th>
                   <th className="text-left px-5 py-3 font-medium">Owner</th>
                   <th className="text-right px-5 py-3 font-medium">Amount</th>
-                  <th className="text-left px-5 py-3 font-medium">Sale date</th>
+                  <th className="text-left px-5 py-3 font-medium">Next step</th>
                   <th className="text-left px-5 py-3 font-medium">Status</th>
                   <th className="text-right px-5 py-3 font-medium">Score</th>
                   <th className="text-right px-5 py-3 font-medium">Action</th>
@@ -258,16 +269,17 @@ export default function LeadFinder() {
                     <tr key={l.id} className="hover:bg-muted/30 transition-colors">
                       <td className="px-5 py-3">
                         <div className="font-medium">{c?.name || '—'}</div>
-                        <div className="text-xs text-muted-foreground">{c?.state}</div>
+                        <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          {c?.state}
+                          {c && <DifficultyBadge county={c} />}
+                        </div>
                       </td>
-                      <td className="px-5 py-3">{c ? <DifficultyBadge county={c} /> : '—'}</td>
+                      <td className="px-5 py-3"><LeadSignalBadges lead={l} county={c} /></td>
                       <td className="px-5 py-3">{userIsPro ? (l.owner_name || '—') : maskOwnerName(l.owner_name)}</td>
                       <td className="px-5 py-3 text-right font-medium">
                         {userIsPro ? formatCurrency(l.surplus_amount) : maskAmountAsRange(l.surplus_amount)}
                       </td>
-                      <td className="px-5 py-3 text-muted-foreground">
-                        {l.sale_date ? format(new Date(l.sale_date), 'MMM d, yyyy') : '—'}
-                      </td>
+                      <td className="px-5 py-3"><LeadNextStep lead={l} county={c} masked={!userIsPro} /></td>
                       <td className="px-5 py-3">
                         <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                           {l.status || 'new'}
@@ -300,7 +312,16 @@ export default function LeadFinder() {
                   );
                 })}
                 {!isLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={8} className="px-5 py-12 text-center text-muted-foreground italic">No leads match your filters.</td></tr>
+                  <tr><td colSpan={8} className="px-5 py-14 text-center">
+                    <Search className="w-8 h-8 mx-auto text-muted-foreground/40 mb-3" />
+                    <div className="font-medium text-foreground">No leads match your filters</div>
+                    <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
+                      Try widening your state or amount filters, or reset to see the full feed.
+                    </p>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setPage(0); }}>
+                      Reset filters
+                    </Button>
+                  </td></tr>
                 )}
               </tbody>
             </table>
@@ -328,6 +349,21 @@ export default function LeadFinder() {
       />
     </div>
     </PullToRefresh>
+  );
+}
+
+function Chip({ active, onClick, children }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+        active
+          ? 'bg-primary text-primary-foreground border-primary'
+          : 'bg-card text-foreground/70 border-border hover:bg-muted'
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
