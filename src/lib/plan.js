@@ -2,7 +2,8 @@
 export const PLAN_FREE = 'free';
 export const STARTER_PLANS = ['starter_weekly', 'starter_monthly', 'starter_annual'];
 export const PRO_PLANS = ['pro_monthly', 'pro_annual'];
-export const PAID_PLANS = [...STARTER_PLANS, ...PRO_PLANS];
+export const AGENCY_PLANS = ['agency_monthly', 'agency_annual'];
+export const PAID_PLANS = [...STARTER_PLANS, ...PRO_PLANS, ...AGENCY_PLANS];
 export const ACTIVE_CLAIM_STATUSES = ['open', 'in_progress', 'submitted'];
 
 export const PLAN_LABELS = {
@@ -12,6 +13,8 @@ export const PLAN_LABELS = {
   starter_annual: 'Starter · Annual',
   pro_monthly: 'Pro · Monthly',
   pro_annual: 'Pro · Annual',
+  agency_monthly: 'Agency · Monthly',
+  agency_annual: 'Agency · Annual',
 };
 
 // Stripe price IDs (live mode — SettlementClaim product)
@@ -31,24 +34,29 @@ export function isPro(plan) {
   return plan.startsWith('pro_');
 }
 
+export function isAgency(plan) {
+  if (!plan) return false;
+  return plan.startsWith('agency_');
+}
+
 export function isPaid(plan) {
-  return isStarter(plan) || isPro(plan);
+  return isStarter(plan) || isPro(plan) || isAgency(plan);
 }
 
 export function maxActiveClaims(plan) {
-  if (isPro(plan)) return 1000;
+  if (isAgency(plan) || isPro(plan)) return 1000;
   if (isStarter(plan)) return 5;
   return 2;
 }
 
 export function maxAlerts(plan) {
-  if (isPro(plan)) return 50;
+  if (isAgency(plan) || isPro(plan)) return 50;
   if (isStarter(plan)) return 10;
   return 1;
 }
 
 export function maxVisibleLeads(plan) {
-  if (isPro(plan)) return 5000;
+  if (isAgency(plan) || isPro(plan)) return 5000;
   if (isStarter(plan)) return 1000;
   return 25;
 }
@@ -64,7 +72,7 @@ export function canAccessCounty(plan, countySlug) {
 // Schooling/lessons are Pro-only. Starter has no schooling access.
 export function canViewLesson(plan, requiredPlan) {
   if (requiredPlan === 'free') return true;
-  return isPro(plan);
+  return isPro(plan) || isAgency(plan);
 }
 
 // Mask owner names for free users (e.g., "John Smith" -> "J••• S•••")

@@ -1,10 +1,18 @@
 import { useAuth } from "@/lib/AuthContext";
-import { isPro } from "@/lib/plan";
+import { isStarter, isPro, isAgency } from "@/lib/plan";
 
 const TIER_ORDER = ["free", "starter", "pro", "agency"];
 
+// Normalizes a raw plan key like "pro_monthly" / "agency_annual" to a base tier.
+function baseTier(plan) {
+  if (isAgency(plan)) return "agency";
+  if (isPro(plan)) return "pro";
+  if (isStarter(plan)) return "starter";
+  return "free";
+}
+
 function meetsRequirement(userPlan, requiredTier) {
-  const userLevel = TIER_ORDER.indexOf((userPlan || "free").toLowerCase());
+  const userLevel = TIER_ORDER.indexOf(baseTier(userPlan));
   const requiredLevel = TIER_ORDER.indexOf(requiredTier.toLowerCase());
   return userLevel >= requiredLevel;
 }
