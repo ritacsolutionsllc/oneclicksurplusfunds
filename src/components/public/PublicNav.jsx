@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
-import { Menu, X } from 'lucide-react';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { Menu, X, LayoutDashboard, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -16,6 +17,8 @@ const LINKS = [
 
 export default function PublicNav() {
   const [open, setOpen] = useState(false);
+  const { data: user } = useCurrentUser();
+  const isAuthed = !!user;
 
   return (
     <header className="border-b border-border sticky top-0 z-40 bg-background/90 backdrop-blur-md">
@@ -43,12 +46,22 @@ export default function PublicNav() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
-            Log in
-          </Button>
-          <Link to="/signup">
-            <Button size="sm">Start Free</Button>
-          </Link>
+          {isAuthed ? (
+            <Link to="/dashboard">
+              <Button size="sm">
+                <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
+                Log in
+              </Button>
+              <Link to="/signup">
+                <Button size="sm">Start Free</Button>
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -73,12 +86,22 @@ export default function PublicNav() {
             </Link>
           ))}
           <div className="flex gap-2 pt-2">
-            <Button variant="outline" size="sm" className="flex-1" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
-              Log in
-            </Button>
-            <Link to="/signup" className="flex-1" onClick={() => setOpen(false)}>
-              <Button size="sm" className="w-full">Start Free</Button>
-            </Link>
+            {isAuthed ? (
+              <Link to="/dashboard" className="flex-1" onClick={() => setOpen(false)}>
+                <Button size="sm" className="w-full">
+                  <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Button variant="outline" size="sm" className="flex-1" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
+                  Log in
+                </Button>
+                <Link to="/signup" className="flex-1" onClick={() => setOpen(false)}>
+                  <Button size="sm" className="w-full">Start Free</Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

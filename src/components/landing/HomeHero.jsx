@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, PlayCircle, Search, Briefcase, GraduationCap, TrendingUp, CheckCircle2 } from 'lucide-react';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { ArrowRight, PlayCircle, Search, Briefcase, GraduationCap, TrendingUp, CheckCircle2, LayoutDashboard } from 'lucide-react';
 
 export default function HomeHero() {
+  const { data: user } = useCurrentUser();
+  const isAuthed = !!user;
   return (
     <section className="relative overflow-hidden px-5 lg:px-10 pt-16 lg:pt-24 pb-12 lg:pb-20">
       <div className="absolute inset-0 bg-hero-gradient" />
@@ -35,11 +38,19 @@ export default function HomeHero() {
           </div>
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-7">
-            <Link to="/signup">
-              <Button size="lg" className="h-12 px-6 text-base shadow-sm">
-                Start Free <ArrowRight className="w-5 h-5 ml-2" />
-              </Button>
-            </Link>
+            {isAuthed ? (
+              <Link to="/dashboard">
+                <Button size="lg" className="h-12 px-6 text-base shadow-sm">
+                  <LayoutDashboard className="w-5 h-5 mr-2" /> Go to Dashboard
+                </Button>
+              </Link>
+            ) : (
+              <Link to="/signup">
+                <Button size="lg" className="h-12 px-6 text-base shadow-sm">
+                  Start Free <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+              </Link>
+            )}
             <Link to="/how-it-works">
               <Button size="lg" variant="outline" className="h-12 px-6 text-base">
                 <PlayCircle className="w-5 h-5 mr-2" /> See how it works
