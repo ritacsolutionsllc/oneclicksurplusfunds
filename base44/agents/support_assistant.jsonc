@@ -4,7 +4,8 @@
   "tool_configs": [],
   "selected_skill_names": [
     "surplusfunds-brand-voice",
-    "surplusfunds-plan-recommender"
+    "surplusfunds-plan-recommender",
+    "surplusfunds-claim-workflow-guide"
   ],
   "selected_workspace_skill_ids": [],
   "model": "automatic",
