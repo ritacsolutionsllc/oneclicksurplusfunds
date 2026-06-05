@@ -1,0 +1,74 @@
+{
+  "name": "SystemSetting",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Unique setting key, e.g. 'min_surplus_alert_amount'"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "system_parameter",
+        "alert_threshold",
+        "integration"
+      ],
+      "default": "system_parameter",
+      "description": "Which admin panel this setting belongs to"
+    },
+    "label": {
+      "type": "string",
+      "description": "Human-readable label shown in the admin UI"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Help text describing what this setting controls"
+    },
+    "value_type": {
+      "type": "string",
+      "enum": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "default": "string"
+    },
+    "value": {
+      "type": "string",
+      "description": "Stored value as a string; cast based on value_type"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "For integrations: whether the integration is active"
+    }
+  },
+  "required": [
+    "key",
+    "category",
+    "label"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
