@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { GraduationCap, Map, Search, Briefcase, ArrowRight, Activity, TrendingUp, DollarSign, Layers, Sparkles } from 'lucide-react';
 import OpsMetricsRow from '@/components/dashboard/OpsMetricsRow';
 import PipelineBreakdown from '@/components/dashboard/PipelineBreakdown';
+import FeeIncomeSummary from '@/components/dashboard/FeeIncomeSummary';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
@@ -154,6 +155,9 @@ export default function Dashboard() {
 
         {/* Operations metrics */}
         <OpsMetricsRow metrics={opsMetrics} />
+
+        {/* Potential fee income from active agreements, by claim status */}
+        {claims.length > 0 && <FeeIncomeSummary claims={claims} agreements={agreements} />}
 
         {/* Conversion funnel — this week */}
         <ConversionMetrics claims={claims} />

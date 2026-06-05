@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Search, Star, Lock, ChevronRight } from 'lucide-react';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import { getDifficultyKey } from '@/lib/countyDifficulty';
+import CountySurplusChart from '@/components/playbooks/CountySurplusChart';
 
 export default function Playbooks() {
   const { data: user } = useCurrentUser();
@@ -44,6 +45,8 @@ export default function Playbooks() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
+        {!isLoading && <CountySurplusChart counties={counties} />}
+
         <div className="flex flex-wrap items-center gap-3 max-w-xl">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
