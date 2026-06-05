@@ -8,7 +8,8 @@
     "surplusfunds-claim-workflow-guide",
     "surplusfunds-county-playbook-router",
     "surplusfunds-osint-coach",
-    "surplusfunds-templates-and-ai-agent"
+    "surplusfunds-templates-and-ai-agent",
+    "surplusfunds-escalation-guardrails"
   ],
   "selected_workspace_skill_ids": [],
   "model": "automatic",
