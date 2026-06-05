@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { STATE_SITES, MISSING_MONEY_URL } from '@/lib/stateUnclaimedSites';
+import StateDirectoryCTA from '@/components/states/StateDirectoryCTA';
 
 export default function StateDirectory() {
   const [q, setQ] = useState('');
@@ -26,6 +27,8 @@ export default function StateDirectory() {
       />
 
       <div className="max-w-5xl mx-auto px-6 lg:px-10 py-10 space-y-6">
+        <StateDirectoryCTA />
+
         <Card className="p-4 flex items-start gap-3 bg-info-soft border-info-soft">
           <div className="flex-1">
             <div className="font-medium">Multi-state search</div>
