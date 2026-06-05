@@ -30,7 +30,26 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState('status');
+  const VALID_VIEWS = ['status', 'kanban', 'list'];
+  const [view, setViewState] = useState(() => {
+    const v = searchParams.get('view');
+    return VALID_VIEWS.includes(v) ? v : 'status';
+  });
+
+  // Keep the view in sync with the URL so links like "?view=list" work.
+  useEffect(() => {
+    const v = searchParams.get('view');
+    if (VALID_VIEWS.includes(v) && v !== view) setViewState(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const setView = (v) => {
+    setViewState(v);
+    const next = new URLSearchParams(searchParams);
+    if (v === 'status') next.delete('view');
+    else next.set('view', v);
+    setSearchParams(next, { replace: true });
+  };
   const [inboxView, setInboxView] = useState('all_active');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [wizardPrefill, setWizardPrefill] = useState(null);

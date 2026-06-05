@@ -81,7 +81,7 @@ export default function WorkspaceSummary({ claims }) {
           <h2 className="font-display text-2xl">Workspace summary</h2>
           <p className="text-sm text-muted-foreground mt-1">Active claims, upcoming tasks, and status totals at a glance.</p>
         </div>
-        <Link to="/workspace?view=all_active" className="text-sm text-primary hover:underline">
+        <Link to="/workspace?view=list" className="text-sm text-primary hover:underline">
           View all claims
         </Link>
       </div>
