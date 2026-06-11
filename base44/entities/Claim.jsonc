@@ -168,6 +168,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.user_id": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -180,6 +183,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.user_id": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -190,6 +196,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_id": "{{user.email}}"
         },
         {
           "user_condition": {
