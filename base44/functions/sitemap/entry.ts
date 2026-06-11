@@ -6,14 +6,13 @@ const SITE_URL = 'https://oneclicksurplusfunds.com';
 
 const PUBLIC_PATHS = [
   '/',
-  '/search',
-  '/search/results',
+  '/how-it-works',
+  '/pricing',
   '/states',
-  '/help',
   '/about',
   '/contact',
   '/trust',
-  '/upgrade',
+  '/signup',
 ];
 
 Deno.serve(async (_req) => {
@@ -21,8 +20,8 @@ Deno.serve(async (_req) => {
     const today = new Date().toISOString().split('T')[0];
 
     const urls = PUBLIC_PATHS.map((path) => {
-      const priority = path === '/' ? '1.0' : path === '/search' ? '0.9' : '0.7';
-      const changefreq = path === '/search/results' ? 'daily' : 'weekly';
+      const priority = path === '/' ? '1.0' : (path === '/pricing' || path === '/states') ? '0.9' : '0.7';
+      const changefreq = 'weekly';
       return `  <url>
     <loc>${SITE_URL}${path}</loc>
     <lastmod>${today}</lastmod>

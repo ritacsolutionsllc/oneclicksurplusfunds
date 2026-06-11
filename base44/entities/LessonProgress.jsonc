@@ -28,6 +28,11 @@
     "source": {
       "type": "string",
       "description": "Where the user opened the lesson from (e.g. 'learn', 'claim:xyz', 'osint', 'playbook:slug')."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional short note about this progress record, up to 1000 chars"
     }
   },
   "required": [

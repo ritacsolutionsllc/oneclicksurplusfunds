@@ -26,6 +26,11 @@
     "last_used_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional short note describing this referral code, up to 1000 chars"
     }
   },
   "required": [

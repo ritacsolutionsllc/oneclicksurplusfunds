@@ -57,6 +57,7 @@ import About from '@/pages/About';
 import Contact from '@/pages/Contact';
 import Trust from '@/pages/Trust';
 import HowItWorks from '@/pages/HowItWorks';
+import Sign from '@/pages/Sign';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -80,6 +81,8 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       <Route path="/trust" element={<Trust />} />
       <Route path="/signup" element={<Upgrade />} />
+      {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
+      <Route path="/sign/:token" element={<Sign />} />
 
       {/* ── AUTH ROUTES ── */}
       <Route path="/login" element={<Login />} />

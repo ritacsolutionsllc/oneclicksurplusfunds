@@ -38,6 +38,11 @@
     "manual_access_until": {
       "type": "string",
       "format": "date-time"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional short note describing this subscription, up to 1000 chars"
     }
   },
   "required": [

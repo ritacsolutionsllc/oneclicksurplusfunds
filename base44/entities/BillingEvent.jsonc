@@ -37,6 +37,11 @@
     "error": {
       "type": "string",
       "maxLength": 2000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional short note describing this billing event, up to 1000 chars"
     }
   },
   "required": [
