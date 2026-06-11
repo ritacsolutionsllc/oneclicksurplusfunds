@@ -26,6 +26,10 @@ import LeadSignalBadges from '@/components/leads/LeadSignalBadges';
 import LeadNextStep from '@/components/leads/LeadNextStep';
 import CsvImportDialog from '@/components/leads/CsvImportDialog';
 import ConvertLeadDialog from '@/components/leads/ConvertLeadDialog';
+import BulkActionBar from '@/components/leads/BulkActionBar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import MobileSelect from '@/components/common/MobileSelect';
 import { useQueryClient } from '@tanstack/react-query';
@@ -45,6 +49,7 @@ export default function LeadFinder() {
   const [minAmount, setMinAmount] = useState('');
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(0);
+  const [selectedIds, setSelectedIds] = useState(new Set());
 
   const { data: counties = [] } = useQuery({
     queryKey: ['counties'],
@@ -106,6 +111,40 @@ export default function LeadFinder() {
     a.href = url; a.download = `surplus-leads-${Date.now()}.csv`;
     a.click(); URL.revokeObjectURL(url);
   };
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const allOnPageSelected = pageRows.length > 0 && pageRows.every((l) => selectedIds.has(l.id));
+  const toggleSelectPage = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) pageRows.forEach((l) => next.delete(l.id));
+      else pageRows.forEach((l) => next.add(l.id));
+      return next;
+    });
+  };
+
+  const bulkStatusMutation = useMutation({
+    mutationFn: async (newStatus) => {
+      const ids = Array.from(selectedIds);
+      for (const id of ids) {
+        await base44.entities.SurplusLead.update(id, { status: newStatus });
+      }
+      return ids.length;
+    },
+    onSuccess: (n, newStatus) => {
+      toast.success(`Updated ${n} lead${n === 1 ? '' : 's'} to "${newStatus.replace('_', ' ')}"`);
+      setSelectedIds(new Set());
+      queryClient.invalidateQueries({ queryKey: ['surplus_leads'] });
+    },
+    onError: () => toast.error('Could not update some leads. Please try again.'),
+  });
 
   const handleRefresh = async () => {
     await Promise.all([
@@ -252,6 +291,11 @@ export default function LeadFinder() {
             <table className="w-full text-sm min-w-[720px]">
               <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
                 <tr>
+                  {userIsPro && (
+                    <th className="px-4 py-3 w-10">
+                      <Checkbox checked={allOnPageSelected} onCheckedChange={toggleSelectPage} aria-label="Select all on page" />
+                    </th>
+                  )}
                   <th className="text-left px-5 py-3 font-medium">County</th>
                   <th className="text-left px-5 py-3 font-medium">Signals</th>
                   <th className="text-left px-5 py-3 font-medium">Owner</th>
@@ -266,7 +310,12 @@ export default function LeadFinder() {
                 {pageRows.map((l) => {
                   const c = countyBySlug[l.county_slug];
                   return (
-                    <tr key={l.id} className="hover:bg-muted/30 transition-colors">
+                    <tr key={l.id} className={`transition-colors ${selectedIds.has(l.id) ? 'bg-primary/5' : 'hover:bg-muted/30'}`}>
+                      {userIsPro && (
+                        <td className="px-4 py-3">
+                          <Checkbox checked={selectedIds.has(l.id)} onCheckedChange={() => toggleSelect(l.id)} aria-label="Select lead" />
+                        </td>
+                      )}
                       <td className="px-5 py-3">
                         <div className="font-medium">{c?.name || '—'}</div>
                         <div className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -312,7 +361,7 @@ export default function LeadFinder() {
                   );
                 })}
                 {!isLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={8} className="px-5 py-14 text-center">
+                  <tr><td colSpan={userIsPro ? 9 : 8} className="px-5 py-14 text-center">
                     <Search className="w-8 h-8 mx-auto text-muted-foreground/40 mb-3" />
                     <div className="font-medium text-foreground">No leads match your filters</div>
                     <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
@@ -339,6 +388,13 @@ export default function LeadFinder() {
 
         {!userIsPro && <UpgradeCTA title="See every lead, unmasked" description="Real owner names, exact amounts, all counties, advanced filters, and CSV export." />}
       </div>
+
+      <BulkActionBar
+        count={selectedIds.size}
+        onClear={() => setSelectedIds(new Set())}
+        onUpdateStatus={(s) => bulkStatusMutation.mutate(s)}
+        isPending={bulkStatusMutation.isPending}
+      />
 
       <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} counties={counties} />
       <ConvertLeadDialog

@@ -1,0 +1,75 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+// Triggered by the "Claim Stage Change Alert" automation whenever a claim's
+// claim_stage changes. Emails the claim owner so stakeholders stay informed
+// without manual notifications.
+
+const STAGE_LABEL = {
+  intake: 'Intake',
+  researching: 'Researching',
+  outreach: 'Outreach',
+  packet_prep: 'Packet prep',
+  submitted: 'Submitted',
+  awaiting_response: 'Awaiting response',
+  approved: 'Approved',
+  paid: 'Paid',
+  closed_lost: 'Closed (lost)',
+};
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const payload = await req.json();
+
+    const { event, payload_too_large } = payload;
+    let { data, old_data } = payload;
+
+    if (payload_too_large && event?.entity_id) {
+      data = await base44.asServiceRole.entities.Claim.get(event.entity_id);
+      old_data = null;
+    }
+    if (!data) return Response.json({ skipped: 'no claim data' });
+
+    const newStage = data.claim_stage;
+    const oldStage = old_data?.claim_stage;
+    if (!newStage || newStage === oldStage) {
+      return Response.json({ skipped: 'stage unchanged' });
+    }
+
+    // Resolve the claim owner's email: prefer the user_id field (stores email),
+    // otherwise look up the creating user.
+    let recipient = data.user_id && data.user_id.includes('@') ? data.user_id : null;
+    if (!recipient && data.created_by_id) {
+      const users = await base44.asServiceRole.entities.User.filter({ id: data.created_by_id });
+      recipient = users[0]?.email || null;
+    }
+    if (!recipient) return Response.json({ skipped: 'no recipient email found' });
+
+    const oldLabel = oldStage ? (STAGE_LABEL[oldStage] || oldStage) : 'previous stage';
+    const newLabel = STAGE_LABEL[newStage] || newStage;
+    const claimName = `${data.owner_name || 'Unknown claimant'} — ${[data.county_name, data.state].filter(Boolean).join(', ')}`;
+    const amount = data.amount ? `$${Number(data.amount).toLocaleString()}` : 'N/A';
+
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: recipient,
+      from_name: 'OneClickSurplusFunds',
+      subject: `Claim update: ${data.owner_name || 'Claim'} moved to ${newLabel}`,
+      body:
+`Your claim just moved to a new stage.
+
+Claim: ${claimName}
+Surplus amount: ${amount}
+Stage: ${oldLabel} → ${newLabel}
+${data.next_action ? `Next action: ${data.next_action}\n` : ''}${data.deadline_date ? `Deadline: ${data.deadline_date}\n` : ''}
+View the claim in your workspace for full details.
+
+— OneClickSurplusFunds`,
+    });
+
+    console.log(`Stage alert sent to ${recipient} for claim ${event?.entity_id}: ${oldStage} → ${newStage}`);
+    return Response.json({ sent: true, to: recipient, from: oldStage, to_stage: newStage });
+  } catch (error) {
+    console.error('sendStageChangeAlert error:', error.message);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
