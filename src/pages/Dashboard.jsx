@@ -25,6 +25,8 @@ import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims'
 import LeadsMap from '@/components/dashboard/LeadsMap';
 import CountyHeatMap from '@/components/dashboard/CountyHeatMap';
 import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
+import ClaimsStageKanban from '@/components/dashboard/ClaimsStageKanban';
+import ThirtyDayMetrics from '@/components/dashboard/ThirtyDayMetrics';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import ReferralDashboardCard from '@/components/referrals/ReferralDashboardCard';
 import SuggestionRewardsCard from '@/components/referrals/SuggestionRewardsCard';
@@ -152,6 +154,20 @@ export default function Dashboard() {
             sub="lifetime"
           />
         </div>
+
+        {/* 30-day business performance */}
+        {claims.length > 0 && <ThirtyDayMetrics claims={claims} />}
+
+        {/* Drag-and-drop claims pipeline */}
+        {claims.length > 0 && (
+          <div>
+            <div className="flex items-end justify-between mb-5">
+              <h2 className="font-display text-2xl">Claims pipeline</h2>
+              <span className="text-sm text-muted-foreground">Drag cards to update stage</span>
+            </div>
+            <ClaimsStageKanban claims={claims.filter((c) => (c.claim_stage || c.status) !== 'closed_lost' && c.status !== 'closed' && c.status !== 'rejected')} />
+          </div>
+        )}
 
         {/* Operations metrics */}
         <OpsMetricsRow metrics={opsMetrics} />

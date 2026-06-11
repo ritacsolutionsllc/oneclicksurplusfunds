@@ -32,6 +32,7 @@ import ClaimDocumentsPanel from '@/components/claim/ClaimDocumentsPanel';
 import ClaimKeyFacts from '@/components/claim/ClaimKeyFacts';
 import ClaimCountyPlaybook from '@/components/claim/ClaimCountyPlaybook';
 import { logActivity } from '@/lib/activityLogger';
+import TemplatePicker from '@/components/outreach/TemplatePicker';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 
 export default function ClaimDetail() {
@@ -191,7 +192,7 @@ export default function ClaimDetail() {
 
         <TabsContent value="contact" className="mt-6 space-y-6">
           <ClaimInternalNotes claim={claim} />
-          <ContactSection claimId={id} logs={contactLogs} />
+          <ContactSection claimId={id} claim={claim} logs={contactLogs} />
         </TabsContent>
 
         <TabsContent value="documents" className="mt-6 space-y-6">
@@ -247,7 +248,7 @@ function Field({ label, value, type = 'text', onSave }) {
   );
 }
 
-function ContactSection({ claimId, logs }) {
+function ContactSection({ claimId, claim, logs }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ channel: 'phone', direction: 'outbound', status: 'attempted', notes: '', duration: '' });
 
@@ -311,7 +312,13 @@ function ContactSection({ claimId, logs }) {
           </div>
         </div>
         <div className="mt-3">
-          <Label>Notes</Label>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <Label>Notes</Label>
+            <TemplatePicker
+              claim={claim}
+              onApply={(text) => setForm((f) => ({ ...f, channel: 'email', notes: text }))}
+            />
+          </div>
           <Textarea className="mt-1.5" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Conversation summary, next steps…" />
         </div>
         <div className="mt-3 flex items-end gap-3">

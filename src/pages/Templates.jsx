@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TEMPLATE_CATEGORIES, TEMPLATES, templatesByCategory } from '@/lib/templatesCatalog';
 import { Search, FileText, AlertTriangle, Sparkles, Lock } from 'lucide-react';
+import MyTemplatesLibrary from '@/components/outreach/MyTemplatesLibrary';
 import { cn } from '@/lib/utils';
 
 export default function Templates() {
@@ -40,6 +41,9 @@ export default function Templates() {
       />
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-10 space-y-8">
+        {/* Personal outreach template library */}
+        <MyTemplatesLibrary />
+
         {/* Free user banner */}
         {!userIsPro && (
           <Card className="p-5 border-accent/40 bg-gradient-to-br from-accent/10 to-background flex items-start gap-4 flex-wrap">
