@@ -84,6 +84,54 @@ const PLANS = [
   },
 ];
 
+const LIFETIME_PLANS = [
+  {
+    name: "Lifetime PRO",
+    price: "$149",
+    originalPrice: "$300",
+    sub: "one-time payment · no subscriptions",
+    planKey: "lifetime_pro",
+    best: "Ideal for solo surplus-funds investors and small teams getting started.",
+    features: [
+      "Full surplus funds CRM: track every case from lead → documents → filed → paid",
+      "Drag-and-drop claim pipeline stages",
+      "Centralized contact and case history: calls, texts, emails, notes, and tasks",
+      "Smart follow-up tools: templates and reminders",
+      "Document hub: keep agreements, IDs, proofs, and court filings organized",
+      "Unlimited active claims",
+      "AI lead scoring & OSINT lab",
+      "Skip tracing tools",
+      "Outreach playbooks & logging",
+      "Deal share pipeline",
+      "Pro Hub & priority support",
+    ],
+    highlight: true,
+    cta: "Claim Lifetime PRO",
+  },
+  {
+    name: "Lifetime Agency",
+    price: "$249",
+    originalPrice: "$500",
+    sub: "one-time payment · no per-seat subscriptions",
+    planKey: "lifetime_agency",
+    best: "Built for agencies and teams running high‑volume surplus funds operations.",
+    features: [
+      "Everything in Lifetime PRO",
+      "Multi-user access for entire team",
+      "Team workspace & roles: assign cases, manage permissions",
+      "Client portal: status updates, document upload, communication history",
+      "Reporting & insights: track response rates, recovery pipeline, team performance",
+      "Agency-ready branding: your firm front and center in client communications",
+      "Up to 5 team seats",
+      "Bulk enrichment queue",
+      "White-label claimant portal",
+      "Custom reporting",
+      "Dedicated support",
+    ],
+    cta: "Claim Lifetime Agency",
+  },
+];
+
 const COMPARE = [
   ["Official free state search", "Use any time", "Free elsewhere"],
   ["County workflow & claim tracking", "Included", "Not offered"],
@@ -95,6 +143,7 @@ const COMPARE = [
 export default function Pricing() {
   const [billing, setBilling] = useState("monthly");
   const [loading, setLoading] = useState(null);
+  const [showLifetime, setShowLifetime] = useState(false);
 
   async function handleUpgrade(planKey) {
     if (!planKey) return;
@@ -134,15 +183,29 @@ export default function Pricing() {
           <div className="absolute inset-0 bg-hero-gradient" />
           <div className="relative max-w-3xl mx-auto text-center">
             <div className="text-[11px] tracking-[0.22em] uppercase text-primary mb-3">Pricing</div>
-            <h1 className="font-display text-4xl lg:text-5xl text-foreground leading-tight mb-4">
-              Priced for the work you actually do.
-            </h1>
-            <p className="text-lg text-muted-foreground leading-relaxed mb-7">
-              Built to give recovery professionals more workflow depth at an accessible price.
-              Start free, learn the process, and upgrade as your case volume grows.
-            </p>
+            {showLifetime ? (
+              <>
+                <h1 className="font-display text-4xl lg:text-5xl text-foreground leading-tight mb-4">
+                  Choose Your Lifetime Plan
+                </h1>
+                <p className="text-lg text-muted-foreground leading-relaxed mb-7">
+                  Select the plan that fits your surplus funds operation today and scale without ever worrying about monthly software bills again.
+                </p>
+                <p className="text-accent font-semibold mb-6">Launch pricing valid until July 4 only</p>
+              </>
+            ) : (
+              <>
+                <h1 className="font-display text-4xl lg:text-5xl text-foreground leading-tight mb-4">
+                  Priced for the work you actually do.
+                </h1>
+                <p className="text-lg text-muted-foreground leading-relaxed mb-7">
+                  Built to give recovery professionals more workflow depth at an accessible price.
+                  Start free, learn the process, and upgrade as your case volume grows.
+                </p>
+              </>
+            )}
             <div className="inline-flex items-center gap-1 bg-muted rounded-full p-1">
-              {["monthly", "annual"].map((b) => (
+              {!showLifetime && ["monthly", "annual"].map((b) => (
                 <button
                   key={b}
                   onClick={() => setBilling(b)}
@@ -158,9 +221,70 @@ export default function Pricing() {
           </div>
         </section>
 
+        {/* Lifetime vs Subscription toggle */}
+        {!showLifetime && (
+          <section className="px-5 lg:px-10 pb-6 text-center">
+            <button
+              onClick={() => setShowLifetime(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/15 border border-accent/30 hover:bg-accent/25 transition text-sm font-medium text-accent"
+            >
+              ✨ Limited time: See Lifetime Plans (July 4 only)
+            </button>
+          </section>
+        )}
+
         {/* Plans */}
         <section className="px-5 lg:px-10 pb-12">
-          <div className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="max-w-7xl mx-auto">
+            {showLifetime ? (
+              <div className="grid sm:grid-cols-2 gap-5">
+                {LIFETIME_PLANS.map((plan) => (
+                  <Card
+                    key={plan.name}
+                    className={`p-6 flex flex-col relative ${plan.highlight ? "border-primary/50 ring-1 ring-primary/20" : ""}`}
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="font-display text-xl text-foreground">{plan.name}</div>
+                      <div className="text-xs text-muted-foreground line-through">{plan.originalPrice}</div>
+                    </div>
+                    <div className="flex items-end gap-1 mb-1">
+                      <span className="text-4xl font-display text-foreground">{plan.price}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground mb-4">{plan.sub}</div>
+
+                    {/* Pro member refund note */}
+                    {plan.name === "Lifetime PRO" && (
+                      <div className="mb-4 p-3 bg-primary/8 border border-primary/20 rounded text-xs text-foreground/90">
+                        Already a PRO member? Upgrade for $149 and get your PRO membership amount refunded. Limited time only.
+                      </div>
+                    )}
+
+                    <div className="mt-2 mb-4 text-sm">
+                      <span className="text-[10px] tracking-widest uppercase text-muted-foreground">Ideal for</span>
+                      <p className="text-foreground/90 mt-0.5">{plan.best}</p>
+                    </div>
+
+                    <ul className="space-y-2 flex-1 mb-5">
+                      {plan.features.map((f) => (
+                        <li key={f} className="flex gap-2 items-start text-sm text-foreground/90">
+                          <Check className="w-4 h-4 text-success mt-0.5 shrink-0" /> <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Button
+                      onClick={() => handleUpgrade(plan.planKey)}
+                      disabled={loading === plan.planKey}
+                      variant={plan.highlight ? "default" : "outline"}
+                      className="w-full"
+                    >
+                      {loading === plan.planKey ? "Loading…" : plan.cta}
+                    </Button>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {PLANS.map((plan) => {
               const price = plan.price[billing];
               const planKey = plan.planKey?.[billing] ?? null;
@@ -212,8 +336,22 @@ export default function Pricing() {
                 </Card>
               );
             })}
+              </div>
+            )}
           </div>
         </section>
+
+        {/* Back to subscription toggle */}
+        {showLifetime && (
+          <section className="px-5 lg:px-10 pb-6 text-center">
+            <button
+              onClick={() => setShowLifetime(false)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted border border-border hover:bg-muted/80 transition text-sm font-medium text-muted-foreground"
+            >
+              ← Back to monthly/annual plans
+            </button>
+          </section>
+        )}
 
         {/* What happens after signup */}
         <section className="px-5 lg:px-10 pb-12">
@@ -275,16 +413,42 @@ export default function Pricing() {
           <PricingFAQ />
         </section>
 
+        {/* Scarcity block for lifetime plans */}
+        {showLifetime && (
+          <section className="px-5 lg:px-10 pb-12">
+            <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-accent/8 to-primary/8 border-accent/20">
+              <h2 className="font-display text-2xl text-foreground mb-4">One-Time Fee. Lifetime Access. Launch Pricing Until July 4 Only.</h2>
+              <p className="text-foreground/80 mb-4 leading-relaxed">
+                This launch special is designed to reward early adopters: pay once, use One Click Surplus Funds for life – no contracts, no per‑user upsells, no surprise add‑ons.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                As other surplus‑funds platforms charge ongoing monthly fees for separate CRMs, dialers, SMS, e‑signature tools, and lead systems, you get an integrated stack at a one‑time launch price.
+              </p>
+            </Card>
+          </section>
+        )}
+
         {/* CTA */}
         <section className="px-5 lg:px-10 pb-16">
-          <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
-            <h2 className="font-display text-2xl text-foreground mb-2">Not sure where to start?</h2>
-            <p className="text-muted-foreground mb-6">Begin free and explore the lessons — upgrade once you're ready to work real cases.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/signup"><Button size="lg">Start Free <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
-              <Link to="/contact"><Button size="lg" variant="outline">Book a demo</Button></Link>
-            </div>
-          </Card>
+          {!showLifetime ? (
+            <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
+              <h2 className="font-display text-2xl text-foreground mb-2">Not sure where to start?</h2>
+              <p className="text-muted-foreground mb-6">Begin free and explore the lessons — upgrade once you're ready to work real cases.</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link to="/signup"><Button size="lg">Start Free <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
+                <Link to="/contact"><Button size="lg" variant="outline">Book a demo</Button></Link>
+              </div>
+            </Card>
+          ) : (
+            <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-accent/8 to-primary/8 border-accent/20">
+              <h2 className="font-display text-2xl text-foreground mb-4">Ready to go all-in?</h2>
+              <p className="text-muted-foreground mb-6">Lock in your lifetime plan now. After July 4, pricing returns to normal – no exceptions.</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button size="lg">Claim Your Plan Now</Button>
+                <Link to="/contact"><Button size="lg" variant="outline">Questions? Let's talk</Button></Link>
+              </div>
+            </Card>
+          )}
         </section>
       </main>
       <AppFooter />

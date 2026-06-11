@@ -12,6 +12,7 @@ import HomeWorkspaceShowcase from '@/components/landing/HomeWorkspaceShowcase';
 import HomePricingTeaser from '@/components/landing/HomePricingTeaser';
 import LandingFAQ from '@/components/landing/LandingFAQ';
 import HomeFinalCTA from '@/components/landing/HomeFinalCTA';
+import LaunchSpecialBanner from '@/components/landing/LaunchSpecialBanner';
 
 export default function Landing() {
   return (
@@ -19,6 +20,7 @@ export default function Landing() {
       <HomeNoticeBar />
       <PublicNav />
       <main className="flex-1">
+        <LaunchSpecialBanner />
         <HomeHero />
         <HomeTrustStrip />
         <HomeWhyDifferent />
