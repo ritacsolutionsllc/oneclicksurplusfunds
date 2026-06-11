@@ -7,6 +7,9 @@ const PRICE_TO_PLAN = {
   'price_1Tcjv3GjV1Qo4p4LJPH9Zydf': 'starter_annual',
   'price_1Tcjv3GjV1Qo4p4LWHmc6FdI': 'pro_monthly',
   'price_1Tcjv3GjV1Qo4p4LQqQ8i6Cg': 'pro_annual',
+  // Lifetime launch specials — one-time payments
+  'price_1ThF5oGjV1Qo4p4LTSgY7bU4': 'lifetime_pro',
+  'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
 };
 
 Deno.serve(async (req) => {
@@ -26,12 +29,15 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Invalid price_id' }, { status: 400 });
     }
 
+    const plan = PRICE_TO_PLAN[price_id];
+    const isLifetime = plan.startsWith('lifetime_');
+
     const checkoutEmail = authUser?.email || String(user_email || '').trim().toLowerCase();
-    if (!checkoutEmail) {
+    // Lifetime checkouts can run unauthenticated — Stripe collects the email at checkout.
+    if (!checkoutEmail && !isLifetime) {
       return Response.json({ error: 'Email is required to start checkout.' }, { status: 400 });
     }
 
-    const plan = PRICE_TO_PLAN[price_id];
     const isProPlan = plan.startsWith('pro_');
     // No trials — payment required immediately.
     const trialDays = 0;
@@ -63,34 +69,32 @@ Deno.serve(async (req) => {
       }
     }
 
+    const metadata = {
+      base44_app_id: Deno.env.get('BASE44_APP_ID'),
+      user_email: checkoutEmail || '',
+      plan,
+      referral_code: normalizedReferralCode || '',
+      referral_id: referralId || '',
+      referral_discount_applied: couponId ? 'true' : 'false',
+      referral_coupon_id: couponId || ''
+    };
+
     const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
+      mode: isLifetime ? 'payment' : 'subscription',
       line_items: [{ price: price_id, quantity: 1 }],
-      customer_email: checkoutEmail,
+      ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
       success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
       cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
       ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
-      metadata: {
-        base44_app_id: Deno.env.get('BASE44_APP_ID'),
-        user_email: checkoutEmail,
-        plan,
-        referral_code: normalizedReferralCode || '',
-        referral_id: referralId || '',
-        referral_discount_applied: couponId ? 'true' : 'false',
-        referral_coupon_id: couponId || ''
-      },
-      subscription_data: {
-        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
-        metadata: {
-          base44_app_id: Deno.env.get('BASE44_APP_ID'),
-          user_email: checkoutEmail,
-          plan,
-          referral_code: normalizedReferralCode || '',
-          referral_id: referralId || '',
-          referral_discount_applied: couponId ? 'true' : 'false',
-          referral_coupon_id: couponId || ''
-        },
-      },
+      metadata,
+      ...(isLifetime
+        ? { payment_intent_data: { metadata } }
+        : {
+            subscription_data: {
+              ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
+              metadata,
+            },
+          }),
     });
 
     return Response.json({ url: session.url, referral_discount_applied: !!couponId });

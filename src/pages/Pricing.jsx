@@ -6,8 +6,15 @@ import { Check, ArrowRight, ShieldCheck } from "lucide-react";
 import PublicNav from "@/components/public/PublicNav";
 import AppFooter from "@/components/layout/AppFooter";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
+import { base44 } from "@/api/base44Client";
 
 const CHECKOUT_URL = "https://superagent-b2d614b7.base44.app/functions/createStripeCheckout";
+
+// One-time lifetime launch prices (Stripe)
+const LIFETIME_PRICE_IDS = {
+  lifetime_pro: "price_1ThF5oGjV1Qo4p4LTSgY7bU4",
+  lifetime_agency: "price_1ThF5oGjV1Qo4p4L0N1CrZKI",
+};
 
 const PLANS = [
   {
@@ -145,6 +152,27 @@ export default function Pricing() {
   const [loading, setLoading] = useState(null);
   const [showLifetime, setShowLifetime] = useState(false);
 
+  async function handleLifetimeCheckout(planKey) {
+    if (window.self !== window.top) {
+      alert("Checkout works only from the published app. Please open this site in a new tab.");
+      return;
+    }
+    setLoading(planKey);
+    try {
+      const response = await base44.functions.invoke("createCheckoutSession", {
+        price_id: LIFETIME_PRICE_IDS[planKey],
+        success_url: window.location.origin + "/?checkout=success",
+        cancel_url: window.location.href,
+      });
+      if (response.data?.url) window.location.href = response.data.url;
+      else alert("Could not start checkout. Please try again.");
+    } catch {
+      alert("Error starting checkout. Please try again.");
+    } finally {
+      setLoading(null);
+    }
+  }
+
   async function handleUpgrade(planKey) {
     if (!planKey) return;
     if (window.self !== window.top) {
@@ -273,7 +301,7 @@ export default function Pricing() {
                     </ul>
 
                     <Button
-                      onClick={() => handleUpgrade(plan.planKey)}
+                      onClick={() => handleLifetimeCheckout(plan.planKey)}
                       disabled={loading === plan.planKey}
                       variant={plan.highlight ? "default" : "outline"}
                       className="w-full"
