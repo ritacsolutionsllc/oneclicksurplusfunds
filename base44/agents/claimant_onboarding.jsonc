@@ -29,5 +29,15 @@
       ]
     }
   ],
+  "selected_skill_names": [
+    "surplusfunds-brand-voice"
+  ],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "instructions": null
+  },
   "name": "claimant_onboarding"
 }
