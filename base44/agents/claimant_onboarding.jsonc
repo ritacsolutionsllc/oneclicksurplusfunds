@@ -33,7 +33,8 @@
     "surplusfunds-brand-voice",
     "surplusfunds-claim-workflow-guide",
     "surplusfunds-county-playbook-router",
-    "surplusfunds-templates-and-ai-agent"
+    "surplusfunds-templates-and-ai-agent",
+    "surplusfunds-plan-recommender"
   ],
   "selected_workspace_skill_ids": [],
   "model": "automatic",
