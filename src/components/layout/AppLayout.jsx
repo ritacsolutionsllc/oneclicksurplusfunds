@@ -11,6 +11,7 @@ import FeedbackButton from '@/components/feedback/FeedbackButton';
 import SupportChatWidget from '@/components/support/SupportChatWidget';
 import BottomNav from '@/components/layout/BottomNav';
 import MobileHeader from '@/components/layout/MobileHeader';
+import ThemeToggle from '@/components/layout/ThemeToggle';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useEffect, useCallback } from 'react';
 
@@ -188,6 +189,7 @@ export default function AppLayout() {
 
       {/* Desktop top bar */}
       <header className="hidden lg:flex fixed top-0 right-0 left-64 z-30 h-14 items-center justify-end gap-3 px-6 bg-background/80 backdrop-blur border-b border-border">
+        <ThemeToggle />
         <AuthMenu />
       </header>
 

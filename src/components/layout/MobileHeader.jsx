@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Menu, X } from 'lucide-react';
 import AuthMenu from '@/components/layout/AuthMenu';
+import ThemeToggle from '@/components/layout/ThemeToggle';
 
 // Child routes that should show a back button
 const CHILD_PREFIXES = ['/learn/', '/playbooks/', '/workspace/', '/pro/tips/'];
@@ -25,6 +26,7 @@ export default function MobileHeader({ mobileOpen, setMobileOpen }) {
         <Link to="/dashboard" className="font-display text-lg truncate">OneClickSurplusFunds</Link>
       </div>
       <div className="flex items-center gap-1">
+        <ThemeToggle />
         <AuthMenu compact />
         <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2 rounded-md hover:bg-sidebar-accent/60">
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
