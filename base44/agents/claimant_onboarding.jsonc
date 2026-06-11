@@ -6,19 +6,22 @@
       "entity_name": "Claimant",
       "allowed_operations": [
         "read",
-        "update"
+        "update",
+        "create"
       ]
     },
     {
       "entity_name": "Claim",
       "allowed_operations": [
-        "read"
+        "read",
+        "create"
       ]
     },
     {
       "entity_name": "Agreement",
       "allowed_operations": [
-        "read"
+        "read",
+        "create"
       ]
     },
     {
@@ -35,14 +38,21 @@
     "surplusfunds-county-playbook-router",
     "surplusfunds-templates-and-ai-agent",
     "surplusfunds-plan-recommender",
-    "surplusfunds-osint-coach"
+    "surplusfunds-osint-coach",
+    "surplusfunds-escalation-guardrails"
   ],
   "selected_workspace_skill_ids": [],
   "model": "automatic",
   "memory_config": {
     "enabled": true,
     "scope": "both",
+    "include_other_conversation_context": false,
     "instructions": null
   },
+  "context_files": [],
+  "app_user_connector_configs": [],
+  "whatsapp_greeting": "",
+  "telegram_greeting": "",
+  "line_greeting": "",
   "name": "claimant_onboarding"
 }
