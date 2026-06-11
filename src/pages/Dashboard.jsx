@@ -27,6 +27,7 @@ import CountyHeatMap from '@/components/dashboard/CountyHeatMap';
 import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
 import ClaimsStageKanban from '@/components/dashboard/ClaimsStageKanban';
 import ThirtyDayMetrics from '@/components/dashboard/ThirtyDayMetrics';
+import CountySurplusSummary from '@/components/dashboard/CountySurplusSummary';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import ReferralDashboardCard from '@/components/referrals/ReferralDashboardCard';
 import SuggestionRewardsCard from '@/components/referrals/SuggestionRewardsCard';
@@ -154,6 +155,9 @@ export default function Dashboard() {
             sub="lifetime"
           />
         </div>
+
+        {/* Total surplus grouped by county — prioritize research regions */}
+        {claims.length > 0 && <CountySurplusSummary claims={claims} />}
 
         {/* 30-day business performance */}
         {claims.length > 0 && <ThirtyDayMetrics claims={claims} />}
