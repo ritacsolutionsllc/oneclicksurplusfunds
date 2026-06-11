@@ -6,22 +6,19 @@
       "entity_name": "Claimant",
       "allowed_operations": [
         "read",
-        "update",
-        "create"
+        "update"
       ]
     },
     {
       "entity_name": "Claim",
       "allowed_operations": [
-        "read",
-        "create"
+        "read"
       ]
     },
     {
       "entity_name": "Agreement",
       "allowed_operations": [
-        "read",
-        "create"
+        "read"
       ]
     },
     {
@@ -46,13 +43,7 @@
   "memory_config": {
     "enabled": true,
     "scope": "both",
-    "include_other_conversation_context": false,
     "instructions": null
   },
-  "context_files": [],
-  "app_user_connector_configs": [],
-  "whatsapp_greeting": "",
-  "telegram_greeting": "",
-  "line_greeting": "",
   "name": "claimant_onboarding"
 }
