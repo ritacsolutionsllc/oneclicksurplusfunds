@@ -1,8 +1,8 @@
 // Centralized plan gating logic
 export const PLAN_FREE = 'free';
 export const STARTER_PLANS = ['starter_weekly', 'starter_monthly', 'starter_annual'];
-export const PRO_PLANS = ['pro_monthly', 'pro_annual'];
-export const AGENCY_PLANS = ['agency_monthly', 'agency_annual'];
+export const PRO_PLANS = ['pro_monthly', 'pro_annual', 'lifetime_pro'];
+export const AGENCY_PLANS = ['agency_monthly', 'agency_annual', 'lifetime_agency'];
 export const PAID_PLANS = [...STARTER_PLANS, ...PRO_PLANS, ...AGENCY_PLANS];
 export const ACTIVE_CLAIM_STATUSES = ['open', 'in_progress', 'submitted'];
 
@@ -15,6 +15,8 @@ export const PLAN_LABELS = {
   pro_annual: 'Pro · Annual',
   agency_monthly: 'Agency · Monthly',
   agency_annual: 'Agency · Annual',
+  lifetime_pro: 'Pro · Lifetime',
+  lifetime_agency: 'Agency · Lifetime',
 };
 
 // Stripe price IDs (live mode — SettlementClaim product)
@@ -31,12 +33,12 @@ export function isStarter(plan) {
 
 export function isPro(plan) {
   if (!plan) return false;
-  return plan.startsWith('pro_');
+  return plan.startsWith('pro_') || plan === 'lifetime_pro';
 }
 
 export function isAgency(plan) {
   if (!plan) return false;
-  return plan.startsWith('agency_');
+  return plan.startsWith('agency_') || plan === 'lifetime_agency';
 }
 
 export function isPaid(plan) {

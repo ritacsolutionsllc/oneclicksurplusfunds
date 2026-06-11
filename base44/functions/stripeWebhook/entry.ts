@@ -94,14 +94,30 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object;
-        const email = session.customer_email || session.metadata?.user_email;
+        const email = session.customer_email || session.metadata?.user_email || session.customer_details?.email;
         const plan = session.metadata?.plan;
-        await updateUserPlan(base44, email, {
+        const isLifetime = !!plan && plan.startsWith('lifetime_');
+        const updated = await updateUserPlan(base44, email, {
           plan,
           stripe_customer_id: session.customer,
-          stripe_subscription_id: session.subscription,
-          stripe_subscription_status: 'checkout_completed'
+          stripe_subscription_id: session.subscription || '',
+          stripe_subscription_status: isLifetime ? 'lifetime' : 'checkout_completed'
         });
+        if (isLifetime) {
+          if (!updated) console.error(`Lifetime purchase (${plan}) — no user found for ${email}; needs manual fulfillment.`);
+          // Record the lifetime purchase so it shows in billing
+          const existing = await base44.asServiceRole.entities.Subscription.filter({ stripe_subscription_id: `lifetime_${session.id}` });
+          if (existing.length === 0) {
+            await base44.asServiceRole.entities.Subscription.create({
+              user_email: email || '',
+              stripe_customer_id: typeof session.customer === 'string' ? session.customer : session.customer?.id,
+              stripe_subscription_id: `lifetime_${session.id}`,
+              plan_name: plan,
+              status: 'lifetime',
+              description: 'One-time lifetime purchase via Stripe checkout'
+            });
+          }
+        }
         await markReferralDiscount(base44, session.metadata, session.customer, session.subscription);
         break;
       }
