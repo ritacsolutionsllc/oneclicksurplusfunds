@@ -82,9 +82,68 @@
   ],
   "rls": {
     "create": {
-      "created_by_id": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
-    "read": {},
+    "read": {
+      "$or": [
+        {
+          "data.county_slug": {
+            "$in": [
+              "inyo-ca",
+              "alpine-ca",
+              "loving-tx"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "starter_monthly"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "starter_annual"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "pro_monthly"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "pro_annual"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "agency_monthly"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "agency_annual"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "lifetime_pro"
+          }
+        },
+        {
+          "user_condition": {
+            "plan": "lifetime_agency"
+          }
+        }
+      ]
+    },
     "update": {
       "$or": [
         {

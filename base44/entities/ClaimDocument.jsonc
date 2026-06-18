@@ -79,7 +79,18 @@
   ],
   "rls": {
     "create": {
-      "created_by_id": "{{user.id}}"
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        }
+      ]
     },
     "read": {
       "$or": [
