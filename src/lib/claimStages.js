@@ -12,8 +12,9 @@ export const CLAIM_STAGES = [
     short: 'Researching',
     description: 'Verifying property, owner, and county rules',
     tone: 'info',
-    // Maps drag-drop target back to a Claim.status
     targetStatus: 'open',
+    // New-pipeline stages that map to this Kanban column
+    mappedStages: ['new_intake', 'claimant_qualified', 'county_selected', 'requirements_generated'],
   },
   {
     id: 'outreach',
@@ -22,6 +23,7 @@ export const CLAIM_STAGES = [
     description: 'Reaching out to the claimant',
     tone: 'new',
     targetStatus: 'in_progress',
+    mappedStages: ['docs_in_progress', 'docs_ready', 'sent_for_signature'],
   },
   {
     id: 'agreement',
@@ -30,6 +32,7 @@ export const CLAIM_STAGES = [
     description: 'Fee agreement sent or signed',
     tone: 'teal',
     targetStatus: 'in_progress',
+    mappedStages: ['packet_generated', 'ready_to_submit'],
   },
   {
     id: 'filed',
@@ -38,6 +41,7 @@ export const CLAIM_STAGES = [
     description: 'Claim packet submitted to county',
     tone: 'warning',
     targetStatus: 'submitted',
+    mappedStages: ['submitted_to_county', 'county_review', 'county_info_requested'],
   },
   {
     id: 'awaiting',
@@ -46,6 +50,7 @@ export const CLAIM_STAGES = [
     description: 'Submitted and waiting on disbursement',
     tone: 'warning',
     targetStatus: 'submitted',
+    mappedStages: ['approved', 'payment_pending'],
   },
   {
     id: 'recovered',
@@ -54,6 +59,7 @@ export const CLAIM_STAGES = [
     description: 'Funds disbursed — claim closed',
     tone: 'success',
     targetStatus: 'paid',
+    mappedStages: ['paid', 'closed', 'expired', 'denied'],
   },
 ];
 
@@ -65,8 +71,16 @@ export const STAGE_TONES = {
   success:  { bar: 'bg-gradient-to-r from-[hsl(var(--status-success))] to-[hsl(var(--status-teal))]',pill: 'text-success bg-success-soft',                       dot: 'bg-[hsl(var(--status-success))]',  border: 'border-success-soft' },
 };
 
-// Given a claim and its agreements, decide which stage bucket it belongs in.
+// Given a claim and its agreements, decide which Kanban stage bucket it belongs in.
 export function getClaimStageId(claim, agreements = []) {
+  // Use new claim_stage if set, map to Kanban column via mappedStages
+  if (claim.claim_stage && claim.claim_stage !== 'new_intake') {
+    for (const s of CLAIM_STAGES) {
+      if (s.mappedStages?.includes(claim.claim_stage)) return s.id;
+    }
+  }
+
+  // Fallback: derive from legacy status + agreements
   const claimAgreements = agreements.filter((a) => a.claim_id === claim.id);
   const hasAgreement = claimAgreements.length > 0;
   const hasSentOrSigned = claimAgreements.some((a) => ['sent', 'signed'].includes(a.status));

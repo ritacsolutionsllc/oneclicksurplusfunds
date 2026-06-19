@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';
@@ -36,6 +36,12 @@ import ClaimCountyPlaybook from '@/components/claim/ClaimCountyPlaybook';
 import { logActivity } from '@/lib/activityLogger';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
+import ClaimStickyHeader from '@/components/crm/ClaimStickyHeader';
+import ClaimantPanel from '@/components/crm/ClaimantPanel';
+import SubmissionPanel from '@/components/crm/SubmissionPanel';
+import DeficiencyPanel from '@/components/crm/DeficiencyPanel';
+import ClaimOutcomePanel from '@/components/crm/ClaimOutcomePanel';
+import ClaimSubmissionDetails from '@/components/crm/ClaimSubmissionDetails';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -147,7 +153,11 @@ export default function ClaimDetail() {
 
       <ClaimKeyFacts claim={claim} />
 
-      <div className="mt-8">
+      <div className="mt-4">
+        <ClaimStickyHeader claim={claim} />
+      </div>
+
+      <div className="mt-6">
         <ClaimNextActionPanel claim={claim} />
       </div>
 
@@ -157,11 +167,14 @@ export default function ClaimDetail() {
       </div>
 
       <Tabs defaultValue="research" className="mt-8">
-        <TabsList className="grid grid-cols-4 lg:grid-cols-7 w-full max-w-5xl h-auto">
+        <TabsList className="flex flex-wrap w-full max-w-5xl h-auto gap-0.5">
           <TabsTrigger value="research"><Search className="w-3.5 h-3.5 mr-1.5" /> Research</TabsTrigger>
+          <TabsTrigger value="claimant"><Users className="w-3.5 h-3.5 mr-1.5" /> Claimant</TabsTrigger>
           <TabsTrigger value="contact"><Phone className="w-3.5 h-3.5 mr-1.5" /> Contact</TabsTrigger>
           <TabsTrigger value="documents"><FileText className="w-3.5 h-3.5 mr-1.5" /> Documents</TabsTrigger>
           <TabsTrigger value="submission"><Send className="w-3.5 h-3.5 mr-1.5" /> Submission</TabsTrigger>
+          <TabsTrigger value="deficiency"><AlertTriangle className="w-3.5 h-3.5 mr-1.5" /> Deficiencies</TabsTrigger>
+          <TabsTrigger value="outcome"><DollarSign className="w-3.5 h-3.5 mr-1.5" /> Outcome</TabsTrigger>
           <TabsTrigger value="history"><HistoryIcon className="w-3.5 h-3.5 mr-1.5" /> History</TabsTrigger>
           <TabsTrigger value="timeline"><ActivityIcon className="w-3.5 h-3.5 mr-1.5" /> Timeline</TabsTrigger>
           <TabsTrigger value="help"><GraduationCap className="w-3.5 h-3.5 mr-1.5" /> Help</TabsTrigger>
@@ -218,17 +231,21 @@ export default function ClaimDetail() {
           <ClaimLearnHelp claim={claim} />
         </TabsContent>
 
+        <TabsContent value="claimant" className="mt-6">
+          <ClaimantPanel claim={claim} />
+        </TabsContent>
+
         <TabsContent value="submission" className="mt-6 space-y-6">
-          <Card className="p-6 space-y-4">
-            <h3 className="font-display text-xl">Submission details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Filed date" type="date" value={claim.filed_date} onSave={(v) => updateMutation.mutate({ filed_date: v })} />
-              <Field label="Deadline" type="date" value={claim.deadline_date} onSave={(v) => updateMutation.mutate({ deadline_date: v })} />
-              <Field label="Court case #" value={claim.court_case_num} onSave={(v) => updateMutation.mutate({ court_case_num: v })} />
-              <Field label="Paid date" type="date" value={claim.paid_date} onSave={(v) => updateMutation.mutate({ paid_date: v })} />
-              <Field label="Paid amount" type="number" value={claim.paid_amount} onSave={(v) => updateMutation.mutate({ paid_amount: v ? parseFloat(v) : null })} />
-            </div>
-          </Card>
+          <ClaimSubmissionDetails claim={claim} />
+          <SubmissionPanel claim={claim} />
+        </TabsContent>
+
+        <TabsContent value="deficiency" className="mt-6">
+          <DeficiencyPanel claim={claim} />
+        </TabsContent>
+
+        <TabsContent value="outcome" className="mt-6">
+          <ClaimOutcomePanel claim={claim} />
         </TabsContent>
       </Tabs>
     </div>
