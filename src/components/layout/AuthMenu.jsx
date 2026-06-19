@@ -5,12 +5,16 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sparkles, LogOut, User as UserIcon, CreditCard, LogIn, Trash2 } from 'lucide-react';
+import { Sparkles, LogOut, User as UserIcon, CreditCard, LogIn, Trash2, Star } from 'lucide-react';
 import DeleteAccountDialog from '@/components/account/DeleteAccountDialog';
+import { useCertification } from '@/hooks/useCertification';
 
 export default function AuthMenu({ compact = false }) {
   const { data: user, isLoading } = useCurrentUser();
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const userIsPro = isPro(user?.plan);
+  const isCertified = useCertification(user);
+  const initial = (user?.full_name || user?.email || '?')[0].toUpperCase();
 
   if (isLoading) {
     return <div className="h-9 w-24 rounded-md bg-muted animate-pulse" />;
@@ -45,9 +49,6 @@ export default function AuthMenu({ compact = false }) {
     );
   }
 
-  const userIsPro = isPro(user.plan);
-  const initial = (user.full_name || user.email || '?')[0].toUpperCase();
-
   return (
     <div className="flex items-center gap-2">
       {!userIsPro && (
@@ -60,22 +61,45 @@ export default function AuthMenu({ compact = false }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-muted transition-colors">
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-display text-sm">
-              {initial}
+            <div className="relative w-8 h-8 shrink-0">
+              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-display text-sm">
+                {initial}
+              </div>
+              {isCertified && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center shadow-sm" title="Certified Surplus Funds Recovery Agent">
+                  <Star className="w-2.5 h-2.5 text-white fill-white" />
+                </span>
+              )}
             </div>
             <div className="hidden md:flex flex-col items-start leading-tight">
-              <span className="text-xs font-medium max-w-[120px] truncate">{user.full_name || user.email}</span>
-              <span className={`text-[9px] tracking-widest uppercase ${userIsPro ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                {PLAN_LABELS[user.plan] || 'Free'}
+              <span className="text-xs font-medium max-w-[120px] truncate flex items-center gap-1">
+                {user.full_name || user.email}
               </span>
+              {isCertified ? (
+                <span className="text-[9px] tracking-wide text-amber-500 font-semibold">
+                  ⭐ Certified Agent
+                </span>
+              ) : (
+                <span className={`text-[9px] tracking-widest uppercase ${userIsPro ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                  {PLAN_LABELS[user.plan] || 'Free'}
+                </span>
+              )}
             </div>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel>
             <div className="font-normal">
-              <div className="text-sm font-medium truncate">{user.full_name || 'Member'}</div>
+              <div className="text-sm font-medium truncate flex items-center gap-1.5">
+                {isCertified && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />}
+                {user.full_name || 'Member'}
+              </div>
               <div className="text-xs text-muted-foreground truncate">{user.email}</div>
+              {isCertified && (
+                <div className="mt-1 text-[10px] font-semibold text-amber-500">
+                  Certified Surplus Funds Recovery Agent
+                </div>
+              )}
               <div className="mt-1.5">
                 <span className={`text-[10px] tracking-widest uppercase px-1.5 py-0.5 rounded-full ${userIsPro ? 'bg-accent/30 text-accent-foreground' : 'bg-muted text-muted-foreground'}`}>
                   {PLAN_LABELS[user.plan] || 'Free'} plan

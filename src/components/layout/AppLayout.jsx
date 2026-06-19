@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useCertification } from '@/hooks/useCertification';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -57,6 +58,7 @@ export default function AppLayout() {
   const userIsPro = isPro(user?.plan);
   const userIsAgency = isAgency(user?.plan);
   const isAdmin = user?.role === 'admin';
+  const isCertified = useCertification(user);
 
   // Preserve scroll positions for primary bottom-nav tabs
   const scrollPositions = useRef({});
@@ -179,12 +181,23 @@ export default function AppLayout() {
           {user ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-sidebar-primary/20 flex items-center justify-center font-display text-sidebar-primary">
-                  {(user.full_name || user.email || '?')[0].toUpperCase()}
+                <div className="relative w-9 h-9 shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-sidebar-primary/20 flex items-center justify-center font-display text-sidebar-primary">
+                    {(user.full_name || user.email || '?')[0].toUpperCase()}
+                  </div>
+                  {isCertified && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center shadow-sm" title="Certified Surplus Funds Recovery Agent">
+                      <Star className="w-2.5 h-2.5 text-white fill-white" />
+                    </span>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium truncate">{user.full_name || 'Member'}</div>
-                  <div className="text-xs text-sidebar-foreground/60 truncate">{user.email}</div>
+                  {isCertified ? (
+                    <div className="text-[9px] text-amber-400 font-semibold truncate">⭐ Certified Recovery Agent</div>
+                  ) : (
+                    <div className="text-xs text-sidebar-foreground/60 truncate">{user.email}</div>
+                  )}
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
