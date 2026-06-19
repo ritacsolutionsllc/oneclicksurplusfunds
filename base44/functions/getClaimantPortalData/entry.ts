@@ -55,8 +55,24 @@ Deno.serve(async (req) => {
       }
     }
 
-    console.log(`getClaimantPortalData: served claim ${claim.id} via portal token`);
-    return Response.json({ claim: safeClaim, claimant: safeClaimant });
+    // Load generated documents pending signature (source=generated, status=draft or sent, has generated_content)
+    let safeDocs = [];
+    try {
+      const allDocs = await base44.asServiceRole.entities.ClaimDocument.filter({ claim_id: claim.id });
+      safeDocs = allDocs
+        .filter(d => d.source === 'generated' && d.generated_content && d.status !== 'signed' && d.status !== 'archived')
+        .map(d => ({
+          id: d.id,
+          name: d.name,
+          doc_type: d.doc_type,
+          status: d.status,
+          generated_content: d.generated_content,
+          created_date: d.created_date,
+        }));
+    } catch (_) { /* non-fatal */ }
+
+    console.log(`getClaimantPortalData: served claim ${claim.id} via portal token, ${safeDocs.length} signable docs`);
+    return Response.json({ claim: safeClaim, claimant: safeClaimant, docs: safeDocs });
 
   } catch (error) {
     console.error('getClaimantPortalData error:', error);

@@ -25,6 +25,7 @@ import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import LeadsMap from '@/components/dashboard/LeadsMap';
 import CountyHeatMap from '@/components/dashboard/CountyHeatMap';
+import CountyDifficultyMap from '@/components/dashboard/CountyDifficultyMap';
 import RecommendedNextCard from '@/components/dashboard/RecommendedNextCard';
 import ClaimsStageKanban from '@/components/dashboard/ClaimsStageKanban';
 import ThirtyDayMetrics from '@/components/dashboard/ThirtyDayMetrics';
@@ -194,6 +195,17 @@ export default function Dashboard() {
 
         {/* Top counties by surplus value */}
         <CountyHeatMap claims={claims} leads={surplusLeads} />
+
+        {/* County difficulty map widget */}
+        <div>
+          <div className="flex items-end justify-between mb-5">
+            <div>
+              <h2 className="font-display text-2xl">County difficulty breakdown</h2>
+              <p className="text-sm text-muted-foreground mt-1">Which counties are easiest to file in — and which to approach carefully.</p>
+            </div>
+          </div>
+          <CountyDifficultyMap />
+        </div>
 
         {/* Pipeline + Live activity feed */}
         {claims.length > 0 && (

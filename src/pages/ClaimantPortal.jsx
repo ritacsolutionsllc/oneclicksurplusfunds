@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { CheckCircle2, Clock, FileText, AlertCircle, ChevronRight, MapPin, DollarSign, Calendar, Shield } from 'lucide-react';
+import { CheckCircle2, Clock, FileText, AlertCircle, ChevronRight, MapPin, DollarSign, Calendar, Shield, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { CLAIM_STAGES } from '@/lib/claimStages';
+import PortalEsign from '@/components/portal/PortalEsign';
 
 // Stage info for claimant-friendly display
 const PORTAL_STAGES = {
@@ -79,8 +80,10 @@ export default function ClaimantPortal() {
   const token = searchParams.get('token');
   const [claim, setClaimData] = useState(null);
   const [claimant, setClaimant] = useState(null);
+  const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [signedDocIds, setSignedDocIds] = useState(new Set());
 
   useEffect(() => {
     if (!token) { setError('Invalid link. Please use the link provided by your case manager.'); setLoading(false); return; }
@@ -90,6 +93,7 @@ export default function ClaimantPortal() {
         if (res?.data?.error) { setError(res.data.error); return; }
         setClaimData(res?.data?.claim || null);
         setClaimant(res?.data?.claimant || null);
+        setDocs(res?.data?.docs || []);
       } catch (e) {
         setError('Could not load your claim information. Please try again or contact your case manager.');
       } finally {
@@ -187,6 +191,41 @@ export default function ClaimantPortal() {
               ))}
             </ul>
           </Card>
+        )}
+
+        {/* Documents pending signature */}
+        {docs.filter(d => d.generated_content && d.status !== 'signed').length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <PenLine className="w-5 h-5 text-primary" />
+              <h2 className="font-display text-xl">Documents Awaiting Your Signature</h2>
+            </div>
+            {docs.filter(d => d.generated_content && d.status !== 'signed').map(doc => (
+              <div key={doc.id} className="mb-6 space-y-4">
+                {/* Inline document preview */}
+                <Card className="p-5">
+                  <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">{doc.name || doc.doc_type}</div>
+                  <div
+                    className="prose prose-sm max-w-none p-4 bg-white text-black rounded border border-border text-sm leading-relaxed font-serif max-h-96 overflow-y-auto"
+                    dangerouslySetInnerHTML={{ __html: doc.generated_content }}
+                  />
+                </Card>
+                {!signedDocIds.has(doc.id) ? (
+                  <PortalEsign
+                    doc={doc}
+                    claimantName={claimant?.full_name || claim.owner_name}
+                    token={token}
+                    onSigned={() => setSignedDocIds(prev => new Set([...prev, doc.id]))}
+                  />
+                ) : (
+                  <Card className="p-4 flex items-center gap-3 border-success-soft bg-success-soft/20">
+                    <CheckCircle2 className="w-5 h-5 text-success" />
+                    <span className="text-sm font-medium">Signed successfully — thank you!</span>
+                  </Card>
+                )}
+              </div>
+            ))}
+          </div>
         )}
 
         {/* What we are doing */}

@@ -60,9 +60,9 @@ export default function HomeWhyDifferent() {
               All-in-one
             </div>
             <div className="font-display text-lg text-foreground">OneClickSurplusFunds</div>
-            <p className="text-sm text-muted-foreground mt-1 mb-4 leading-relaxed">Discovery → workflow → recovery, plus the training to run it.</p>
+            <p className="text-sm text-muted-foreground mt-1 mb-4 leading-relaxed">Discovery → pipeline → e-signature → disbursement. Every step automated, every county covered.</p>
             <ul className="space-y-2">
-              {['Lead discovery', 'Claim workspace', 'Outreach & logging', 'Agreements & docs', 'Learn + playbooks', 'Reporting & ROI'].map((h) => (
+              {['Lead discovery', 'Claim workspace', 'Outreach & logging', 'E-signature flow', 'Claimant portal', 'County difficulty map', 'Document generator', 'Automated alerts', 'AI enrichment', 'Learn + playbooks', 'Reporting & ROI'].map((h) => (
                 <li key={h} className="flex items-center gap-2 text-sm text-foreground">
                   <Check className="w-4 h-4 text-primary shrink-0" /> {h}
                 </li>

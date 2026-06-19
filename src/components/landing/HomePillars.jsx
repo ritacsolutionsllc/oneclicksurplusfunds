@@ -3,12 +3,12 @@ import { Card } from '@/components/ui/card';
 import { Search, Fingerprint, Briefcase, Send, FileSignature, Map } from 'lucide-react';
 
 const PILLARS = [
-  { icon: Search, tone: 'info', title: 'Find opportunities', text: 'Browse and import surplus / overage leads, organized by county and value.' },
-  { icon: Fingerprint, tone: 'new', title: 'Qualify & research', text: 'Skip-trace and OSINT tools to verify owners, heirs, and contact paths.' },
-  { icon: Briefcase, tone: 'warning', title: 'Work the claim', text: 'A guided workspace with stages, tasks, deadlines, and next actions.' },
-  { icon: Send, tone: 'teal', title: 'Contact claimants', text: 'Draft, send, and log outreach with stage-aware templates and history.' },
-  { icon: FileSignature, tone: 'success', title: 'Generate & sign', text: 'Create fee agreements and assignments, then capture e-signatures.' },
-  { icon: Map, tone: 'critical', title: 'Learn the county', text: 'Playbooks with rules, deadlines, and packet requirements per county.' },
+  { icon: Search, tone: 'info', title: 'Find opportunities', text: 'Monitor 2,000+ county surplus lists automatically. Filter by state, value, and filing difficulty.' },
+  { icon: Fingerprint, tone: 'new', title: 'Qualify & research', text: 'OSINT tools, skip-tracing, and AI enrichment to verify owners, heirs, and contact paths.' },
+  { icon: Briefcase, tone: 'warning', title: 'Work the claim', text: '18-stage guided pipeline with drag-and-drop Kanban, deadline alerts, and auto-task generation.' },
+  { icon: Send, tone: 'teal', title: 'Contact claimants', text: 'Stage-aware outreach templates, contact history, automated follow-up reminders, and claimant messaging.' },
+  { icon: FileSignature, tone: 'success', title: 'Generate & e-sign', text: 'Auto-fill county-specific documents and capture legally binding e-signatures directly on the claimant portal.' },
+  { icon: Map, tone: 'critical', title: 'Learn the county', text: 'Playbooks with rules, deadlines, packet requirements, difficulty ratings, and pro tips — per county.' },
 ];
 
 const toneMap = {
