@@ -15,10 +15,14 @@ import {
   MapPin, Info, Send, FlaskConical, CalendarClock, XCircle
 } from 'lucide-react';
 import {
-  resolveCountyRules, computeChecklist, computeRedFlags, SEED_RULES
+  resolveCountyRules, computeChecklist, computeRedFlags, SEED_RULES, DEFAULT_RULES
 } from '@/lib/packetRulesEngine';
+import {
+  resolveTemplate, getGenerationCapability, SEED_TEMPLATES
+} from '@/lib/pdfTemplateEngine';
 import PacketOutput from '@/components/packet/PacketOutput';
 import PacketQAPanel from '@/components/packet/PacketQAPanel';
+import CountyTemplateCard from '@/components/packet/CountyTemplateCard';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -103,15 +107,33 @@ export default function PacketGenerator() {
     return computeRedFlags(rules, form.claimant_role, form);
   }, [rules, form]);
 
-  // Admin: save JSON back to county record
+  // Resolve template from county record (falls back to seed)
+  const { template } = useMemo(() => {
+    if (!selectedCounty) return { template: null };
+    const result = resolveTemplate(selectedCounty);
+    if (result.template) return { template: result.template };
+    if (SEED_TEMPLATES[selectedCounty.slug]) return { template: SEED_TEMPLATES[selectedCounty.slug] };
+    return { template: null };
+  }, [selectedCounty]);
+
+  // Generation capability driven by template + rules
+  const capability = useMemo(() => getGenerationCapability(template, rules), [template, rules]);
+
+  // Admin: save rules JSON back to county record
   const saveJsonMutation = useMutation({
     mutationFn: async (jsonText) => {
       const parsed = JSON.parse(jsonText);
       await base44.entities.County.update(selectedCounty.id, { packet_rules_json: parsed });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['counties']);
+    onSuccess: () => queryClient.invalidateQueries(['counties']),
+  });
+
+  // Admin: save template JSON back to county record
+  const saveTemplateMutation = useMutation({
+    mutationFn: async (templateDraft) => {
+      await base44.entities.County.update(selectedCounty.id, { pdf_template_json: templateDraft });
     },
+    onSuccess: () => queryClient.invalidateQueries(['counties']),
   });
 
   const handleReset = () => { setStep(0); setForm(EMPTY_FORM); };
@@ -377,6 +399,8 @@ export default function PacketGenerator() {
             redFlags={redFlags}
             userIsPro={userIsPro}
             onStartOver={handleReset}
+            template={template}
+            capability={capability}
           />
         )}
 
@@ -391,12 +415,40 @@ export default function PacketGenerator() {
         {/* Request unsupported county */}
         <RequestCountyForm user={user} />
 
+        {/* Admin: county template cards (when no county selected yet) */}
+        {isAdmin && showQA && !selectedCounty && availableCounties.length > 0 && (
+          <div className="space-y-4">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">County Template Status</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {availableCounties.slice(0, 8).map(c => {
+                const { rules: cRules } = resolveCountyRules(c) || {};
+                const { template: cTemplate } = resolveTemplate(c) || {};
+                const seedTemplate = SEED_TEMPLATES[c.slug];
+                const effectiveTemplate = cTemplate || seedTemplate;
+                const cap = getGenerationCapability(effectiveTemplate, cRules || (SEED_RULES[c.slug]));
+                return (
+                  <CountyTemplateCard
+                    key={c.id}
+                    county={c}
+                    template={effectiveTemplate}
+                    capability={cap}
+                    rules={cRules || SEED_RULES[c.slug]}
+                    onOpenMapper={() => { set('state', c.state); set('county_slug', c.slug); }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Admin QA panel */}
         {isAdmin && showQA && selectedCounty && (
           <PacketQAPanel
             county={selectedCounty}
             rules={rules}
-            onSaveJson={(json) => saveJsonMutation.mutateAsync(json)}
+            template={template}
+            onSaveRulesJson={(json) => saveJsonMutation.mutateAsync(json)}
+            onSaveTemplate={(tpl) => saveTemplateMutation.mutateAsync(tpl)}
           />
         )}
       </div>
