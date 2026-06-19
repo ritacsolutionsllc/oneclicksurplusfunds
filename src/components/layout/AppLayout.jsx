@@ -33,7 +33,7 @@ const NAV = [
   // --- Knowledgebase section ---
   { section: 'Knowledgebase' },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/playbooks', label: 'Playbooks', icon: Map },
+  { to: '/playbooks', label: 'County Playbook Guides', icon: Map },
   { to: '/learn/certification', label: 'Certification', icon: Award },
   { to: '/library', label: 'Document Library', icon: Library },
   { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },

@@ -8,18 +8,38 @@ import PageHeader from '@/components/common/PageHeader';
 import ProBadge from '@/components/common/ProBadge';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Star, Lock, ChevronRight } from 'lucide-react';
+import { Search, Star, Lock, ChevronRight, HelpCircle, Send } from 'lucide-react';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import { getDifficultyKey } from '@/lib/countyDifficulty';
 import CountySurplusChart from '@/components/playbooks/CountySurplusChart';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/use-toast';
+
+const HELP_TOPICS = [
+  'Help with finding a county playbook',
+  'Help with filing a claim',
+  'Help with deadlines & timelines',
+  'Help with document requirements',
+  'Help with OSINT / skip tracing',
+  'Help with outreach to claimants',
+  'Help with my subscription or billing',
+  'Help with the Deal Marketplace',
+  'Help with team / agency features',
+  'Something else',
+];
 
 export default function Playbooks() {
   const { data: user } = useCurrentUser();
   const userIsPro = isPro(user?.plan);
   const [q, setQ] = useState('');
   const [difficulty, setDifficulty] = useState('all');
+  const [helpTopic, setHelpTopic] = useState('');
+  const [helpMessage, setHelpMessage] = useState('');
+  const [helpSending, setHelpSending] = useState(false);
+  const { toast } = useToast();
 
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties'],
@@ -36,11 +56,30 @@ export default function Playbooks() {
     return true;
   });
 
+  const handleHelpSubmit = async (e) => {
+    e.preventDefault();
+    if (!helpTopic || !helpMessage.trim()) return;
+    setHelpSending(true);
+    try {
+      await base44.integrations.Core.SendEmail({
+        to: 'support@oneclickit.ai',
+        subject: `[Playbooks Help] ${helpTopic}`,
+        body: `Topic: ${helpTopic}\n\nFrom: ${user?.email || 'Unknown'}\n\nMessage:\n${helpMessage}`,
+      });
+      toast({ title: 'Message sent!', description: 'We\'ll get back to you shortly.' });
+      setHelpTopic('');
+      setHelpMessage('');
+    } catch {
+      toast({ title: 'Error', description: 'Could not send your message. Please try again.', variant: 'destructive' });
+    }
+    setHelpSending(false);
+  };
+
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="County Playbooks"
-        title="County Playbooks"
+        eyebrow="County Playbook Guides"
+        title="County Playbook Guides"
         description="Operational guides for working surplus funds by jurisdiction. Know the rules, deadlines, and pitfalls before you start."
       />
 
@@ -123,6 +162,47 @@ export default function Playbooks() {
         )}
 
         {!userIsPro && <UpgradeCTA title="Unlock all 50+ counties" description="Rules text, official list URLs, county-specific checklists, fee caps, and filing offices." />}
+
+        {/* Help Section */}
+        <Card className="border-border">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <HelpCircle className="w-5 h-5 text-primary" />
+              Need Help?
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">Have a question about county playbooks or the platform? Send us a message and we'll get back to you.</p>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleHelpSubmit} className="space-y-4 max-w-xl">
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">What do you need help with?</label>
+                <Select value={helpTopic} onValueChange={setHelpTopic}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a topic…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HELP_TOPICS.map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Describe your question or issue</label>
+                <Textarea
+                  placeholder="Tell us more…"
+                  value={helpMessage}
+                  onChange={(e) => setHelpMessage(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <Button type="submit" disabled={!helpTopic || !helpMessage.trim() || helpSending}>
+                <Send className="w-4 h-4 mr-2" />
+                {helpSending ? 'Sending…' : 'Send Message'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
