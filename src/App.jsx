@@ -61,6 +61,7 @@ import Sign from '@/pages/Sign';
 import PacketGenerator from '@/pages/PacketGenerator';
 import Crm from '@/pages/Crm';
 import Communications from '@/pages/Communications';
+import SubmissionOps from '@/pages/SubmissionOps';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -135,6 +136,8 @@ const AuthenticatedApp = () => {
           <Route path="/crm" element={<PlanGate requiredTier="pro" feature="Claims CRM"><Crm /></PlanGate>} />
           {/* Communications Center (Pro+) */}
           <Route path="/communications" element={<PlanGate requiredTier="pro" feature="Communications Center"><Communications /></PlanGate>} />
+          {/* Submission Ops (Pro+) */}
+          <Route path="/submission-ops" element={<PlanGate requiredTier="pro" feature="Submission Ops"><SubmissionOps /></PlanGate>} />
 
           {/* Playbooks (Starter+) */}
           <Route path="/playbooks" element={<PlanGate requiredTier="starter" feature="Playbooks"><Playbooks /></PlanGate>} />

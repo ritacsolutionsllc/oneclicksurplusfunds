@@ -50,6 +50,7 @@ import ClaimEscalationPanel from '@/components/comms/ClaimEscalationPanel';
 import ClaimAuditTrail from '@/components/comms/ClaimAuditTrail';
 import ClaimHealthStrip from '@/components/comms/ClaimHealthStrip';
 import ClaimantPreferenceCard from '@/components/comms/ClaimantPreferenceCard';
+import SubmissionPacketPanel from '@/components/submission/SubmissionPacketPanel';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -248,6 +249,7 @@ export default function ClaimDetail() {
         <TabsContent value="submission" className="mt-6 space-y-6">
           <ClaimSubmissionDetails claim={claim} />
           <SubmissionPanel claim={claim} />
+          <SubmissionPacketPanel claim={claim} />
         </TabsContent>
 
         <TabsContent value="deficiency" className="mt-6">

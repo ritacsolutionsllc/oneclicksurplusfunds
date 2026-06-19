@@ -1,0 +1,135 @@
+{
+  "name": "MailingEvent",
+  "type": "object",
+  "properties": {
+    "submission_packet_id": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "prepared",
+        "mailed",
+        "acceptance_scan",
+        "in_transit",
+        "out_for_delivery",
+        "delivery_attempted",
+        "delivered",
+        "returned_to_sender",
+        "lost",
+        "exception",
+        "receipt_requested",
+        "receipt_received",
+        "county_ack",
+        "resubmission_triggered",
+        "note"
+      ],
+      "default": "note"
+    },
+    "event_status": {
+      "type": "string",
+      "enum": [
+        "not_sent",
+        "prepared",
+        "mailed",
+        "accepted_by_carrier",
+        "in_transit",
+        "out_for_delivery",
+        "delivered",
+        "delivery_attempted",
+        "returned_to_sender",
+        "lost",
+        "exception",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "event_datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "usps_api",
+        "webhook",
+        "email_parse",
+        "county",
+        "auto"
+      ],
+      "default": "manual"
+    },
+    "raw_tracking_text": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "normalized_summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "exception_flag": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "submission_packet_id",
+    "event_type"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

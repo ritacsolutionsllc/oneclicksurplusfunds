@@ -1,0 +1,112 @@
+{
+  "name": "MailingProof",
+  "type": "object",
+  "properties": {
+    "submission_packet_id": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "proof_type": {
+      "type": "string",
+      "enum": [
+        "usps_acceptance_receipt",
+        "ps_3800_certified_mail",
+        "ps_3811_return_receipt",
+        "electronic_return_receipt",
+        "proof_of_delivery",
+        "mailing_label",
+        "tracking_screenshot",
+        "county_delivery_email",
+        "signed_green_card",
+        "returned_envelope",
+        "other"
+      ],
+      "default": "usps_acceptance_receipt"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_type": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "uploaded_by": {
+      "type": "string"
+    },
+    "verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification_note": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "submission_packet_id",
+    "proof_type"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

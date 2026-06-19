@@ -1,0 +1,240 @@
+{
+  "name": "SubmissionPacket",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "claimant_id": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "packet_name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "packet_version": {
+      "type": "string"
+    },
+    "submission_method": {
+      "type": "string",
+      "enum": [
+        "mail",
+        "certified_mail",
+        "certified_mail_return_receipt",
+        "priority_mail",
+        "overnight",
+        "email",
+        "portal",
+        "in_person",
+        "attorney_filed",
+        "court_filed",
+        "other"
+      ],
+      "default": "certified_mail"
+    },
+    "package_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready_to_send",
+        "sent",
+        "delivered",
+        "acknowledged",
+        "followup_needed",
+        "resubmission_needed",
+        "completed",
+        "failed"
+      ],
+      "default": "draft"
+    },
+    "delivery_status": {
+      "type": "string",
+      "enum": [
+        "not_sent",
+        "prepared",
+        "mailed",
+        "accepted_by_carrier",
+        "in_transit",
+        "out_for_delivery",
+        "delivered",
+        "delivery_attempted",
+        "returned_to_sender",
+        "lost",
+        "exception",
+        "unknown"
+      ],
+      "default": "not_sent"
+    },
+    "receipt_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "proof_of_mailing_saved",
+        "return_receipt_requested",
+        "return_receipt_received",
+        "electronic_receipt_received",
+        "missing_receipt",
+        "disputed"
+      ],
+      "default": "none"
+    },
+    "acknowledgment_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "pending",
+        "county_confirmed_received",
+        "county_reviewing",
+        "county_requested_resubmission",
+        "county_rejected_delivery",
+        "county_unresponsive"
+      ],
+      "default": "none"
+    },
+    "tracking_number": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "carrier_name": {
+      "type": "string"
+    },
+    "return_receipt_requested": {
+      "type": "boolean",
+      "default": false
+    },
+    "return_receipt_type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "physical_green_card",
+        "electronic",
+        "unknown"
+      ],
+      "default": "none"
+    },
+    "sent_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "accepted_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "delivered_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "acknowledgment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "expected_delivery_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "expected_ack_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "sent_by_user": {
+      "type": "string"
+    },
+    "destination_name": {
+      "type": "string"
+    },
+    "destination_department": {
+      "type": "string"
+    },
+    "destination_address": {
+      "type": "string"
+    },
+    "included_documents_json": {
+      "type": "string",
+      "description": "JSON array of document names included in packet"
+    },
+    "source_generated_packet": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_resubmission": {
+      "type": "boolean",
+      "default": false
+    },
+    "original_packet_id": {
+      "type": "string",
+      "description": "FK to original SubmissionPacket if this is a resubmission"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "claim_id",
+    "packet_name"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
