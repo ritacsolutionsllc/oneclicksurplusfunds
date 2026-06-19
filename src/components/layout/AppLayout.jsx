@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
@@ -32,6 +32,7 @@ const NAV = [
   { to: '/pro', label: 'Pro Info Hub', icon: Crown, proOnly: true },
   { to: '/packet-generator', label: 'County Packet Generator', icon: FileText, proOnly: true },
   { to: '/crm', label: 'Claims CRM', icon: Users, proOnly: true },
+  { to: '/communications', label: 'Communications', icon: MessageSquare, proOnly: true },
   // --- Knowledgebase section ---
   { section: 'Knowledgebase' },
   { to: '/learn', label: 'Learn', icon: GraduationCap },

@@ -1,0 +1,139 @@
+{
+  "name": "CommTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 150
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "welcome_intake",
+        "document_request",
+        "missing_docs_reminder",
+        "packet_ready",
+        "signature_needed",
+        "packet_submitted",
+        "county_followup_update",
+        "deficiency_notice",
+        "additional_docs_needed",
+        "approval_update",
+        "payment_pending",
+        "payment_received",
+        "stale_claim_reminder",
+        "no_response_followup",
+        "escalation_notice",
+        "county_submission_cover",
+        "county_deficiency_response",
+        "county_status_request",
+        "county_payment_followup",
+        "internal_ops_note"
+      ],
+      "default": "document_request"
+    },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "claimant",
+        "county",
+        "internal"
+      ],
+      "default": "claimant"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms",
+        "internal_note",
+        "mail"
+      ],
+      "default": "email"
+    },
+    "subject": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "body": {
+      "type": "string"
+    },
+    "requires_human_review": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "is_shared": {
+      "type": "boolean",
+      "default": false,
+      "description": "Admin-shared template visible to all users"
+    },
+    "merge_fields_used": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of merge field keys used in this template"
+    },
+    "use_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "name",
+    "body",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.is_shared": true
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

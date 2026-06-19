@@ -60,6 +60,7 @@ import HowItWorks from '@/pages/HowItWorks';
 import Sign from '@/pages/Sign';
 import PacketGenerator from '@/pages/PacketGenerator';
 import Crm from '@/pages/Crm';
+import Communications from '@/pages/Communications';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -132,6 +133,8 @@ const AuthenticatedApp = () => {
 
           {/* Claims CRM (Pro+) */}
           <Route path="/crm" element={<PlanGate requiredTier="pro" feature="Claims CRM"><Crm /></PlanGate>} />
+          {/* Communications Center (Pro+) */}
+          <Route path="/communications" element={<PlanGate requiredTier="pro" feature="Communications Center"><Communications /></PlanGate>} />
 
           {/* Playbooks (Starter+) */}
           <Route path="/playbooks" element={<PlanGate requiredTier="starter" feature="Playbooks"><Playbooks /></PlanGate>} />

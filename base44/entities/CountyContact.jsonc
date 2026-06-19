@@ -1,0 +1,140 @@
+{
+  "name": "CountyContact",
+  "type": "object",
+  "properties": {
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "department_name": {
+      "type": "string"
+    },
+    "contact_name": {
+      "type": "string"
+    },
+    "contact_role": {
+      "type": "string",
+      "enum": [
+        "tax_collector",
+        "treasurer",
+        "clerk_of_court",
+        "legal_section",
+        "tax_deed_department",
+        "excess_proceeds_desk",
+        "public_administrator",
+        "probate_contact",
+        "general_support",
+        "records_office",
+        "other"
+      ],
+      "default": "general_support"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "extension": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "mailing_address": {
+      "type": "string"
+    },
+    "preferred_contact": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "email",
+        "mail",
+        "portal"
+      ],
+      "default": "phone"
+    },
+    "office_hours": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "source_note": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "quality_flag": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "unverified",
+        "bounced",
+        "invalid",
+        "outdated"
+      ],
+      "default": "unverified"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "county_slug",
+    "county_name"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.is_active": true
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

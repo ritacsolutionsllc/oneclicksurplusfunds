@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';
@@ -42,6 +42,11 @@ import SubmissionPanel from '@/components/crm/SubmissionPanel';
 import DeficiencyPanel from '@/components/crm/DeficiencyPanel';
 import ClaimOutcomePanel from '@/components/crm/ClaimOutcomePanel';
 import ClaimSubmissionDetails from '@/components/crm/ClaimSubmissionDetails';
+import ClaimMessagesPanel from '@/components/comms/ClaimMessagesPanel';
+import ClaimRemindersPanel from '@/components/comms/ClaimRemindersPanel';
+import CountyCorrespondencePanel from '@/components/comms/CountyCorrespondencePanel';
+import ClaimPaymentPanel from '@/components/comms/ClaimPaymentPanel';
+import ClaimEscalationPanel from '@/components/comms/ClaimEscalationPanel';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -175,6 +180,7 @@ export default function ClaimDetail() {
           <TabsTrigger value="submission"><Send className="w-3.5 h-3.5 mr-1.5" /> Submission</TabsTrigger>
           <TabsTrigger value="deficiency"><AlertTriangle className="w-3.5 h-3.5 mr-1.5" /> Deficiencies</TabsTrigger>
           <TabsTrigger value="outcome"><DollarSign className="w-3.5 h-3.5 mr-1.5" /> Outcome</TabsTrigger>
+          <TabsTrigger value="comms"><MessageSquare className="w-3.5 h-3.5 mr-1.5" /> Comms</TabsTrigger>
           <TabsTrigger value="history"><HistoryIcon className="w-3.5 h-3.5 mr-1.5" /> History</TabsTrigger>
           <TabsTrigger value="timeline"><ActivityIcon className="w-3.5 h-3.5 mr-1.5" /> Timeline</TabsTrigger>
           <TabsTrigger value="help"><GraduationCap className="w-3.5 h-3.5 mr-1.5" /> Help</TabsTrigger>
@@ -246,6 +252,14 @@ export default function ClaimDetail() {
 
         <TabsContent value="outcome" className="mt-6">
           <ClaimOutcomePanel claim={claim} />
+        </TabsContent>
+
+        <TabsContent value="comms" className="mt-6 space-y-5">
+          <ClaimMessagesPanel claim={claim} />
+          <ClaimRemindersPanel claim={claim} />
+          <CountyCorrespondencePanel claim={claim} />
+          <ClaimPaymentPanel claim={claim} />
+          <ClaimEscalationPanel claim={claim} />
         </TabsContent>
       </Tabs>
     </div>
