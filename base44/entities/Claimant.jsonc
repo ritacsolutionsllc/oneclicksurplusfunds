@@ -5,8 +5,47 @@
     "lead_id": {
       "type": "string"
     },
+    "claim_id": {
+      "type": "string",
+      "description": "Primary linked claim"
+    },
     "full_name": {
       "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "last_name": {
+      "type": "string"
+    },
+    "entity_name": {
+      "type": "string",
+      "description": "Business or trust name if applicable"
+    },
+    "claimant_type": {
+      "type": "string",
+      "enum": [
+        "individual",
+        "estate",
+        "trust",
+        "business",
+        "heir_group"
+      ],
+      "default": "individual"
+    },
+    "claimant_role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "heir",
+        "estate_representative",
+        "trust_representative",
+        "lienholder",
+        "assignee",
+        "attorney_in_fact",
+        "business_entity"
+      ],
+      "default": "owner"
     },
     "phone": {
       "type": "string"
@@ -17,7 +56,17 @@
     "email": {
       "type": "string"
     },
-    "address": {
+    "preferred_contact": {
+      "type": "string",
+      "enum": [
+        "phone",
+        "email",
+        "sms",
+        "mail"
+      ],
+      "default": "phone"
+    },
+    "mailing_address": {
       "type": "string"
     },
     "city": {
@@ -29,9 +78,38 @@
     "zip": {
       "type": "string"
     },
-    "relationship": {
+    "deceased_owner_name": {
       "type": "string",
-      "description": "owner, heir, lienholder, attorney, etc."
+      "description": "Name of the deceased property owner if heir or estate rep"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "unresponsive",
+        "signed",
+        "declined",
+        "do_not_contact",
+        "closed"
+      ],
+      "default": "active"
+    },
+    "lead_source": {
+      "type": "string",
+      "description": "How this claimant was found, e.g. skip trace, referral, portal"
+    },
+    "assigned_to": {
+      "type": "string",
+      "description": "Email of assigned staff user"
+    },
+    "internal_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
     },
     "skip_trace_source": {
       "type": "string"
@@ -44,8 +122,9 @@
       "type": "boolean",
       "default": false
     },
-    "notes": {
-      "type": "string"
+    "duplicate_of": {
+      "type": "string",
+      "description": "ID of primary claimant record if this is a duplicate"
     }
   },
   "required": [
@@ -120,13 +199,6 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.lead_id": {
-            "$in": [
-              "{{user.surplusleads.id}}"
-            ]
-          }
         },
         {
           "data.claim_id": {
