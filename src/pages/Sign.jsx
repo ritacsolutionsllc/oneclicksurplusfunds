@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Upload, FileText, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/plan';
 import SignaturePad from '@/components/sign/SignaturePad';
@@ -81,15 +81,20 @@ export default function Sign() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 bg-background">
-        <Card className="p-10 text-center max-w-lg animate-fade-in">
-          <CheckCircle2 className="w-12 h-12 mx-auto text-green-600" />
-          <h1 className="font-display text-3xl mt-4">Signed</h1>
-          <p className="text-muted-foreground mt-3">
-            Your signature has been recorded{agreement?.signed_at ? ` on ${new Date(agreement.signed_at).toLocaleString()}` : ''}.
-            We'll follow up by phone or email with next steps.
-          </p>
-        </Card>
+      <div className="min-h-screen bg-background py-10 px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
+          <Card className="p-10 text-center">
+            <CheckCircle2 className="w-12 h-12 mx-auto text-green-600" />
+            <h1 className="font-display text-3xl mt-4">Signed</h1>
+            <p className="text-muted-foreground mt-3">
+              Your signature has been recorded{agreement?.signed_at ? ` on ${new Date(agreement.signed_at).toLocaleString()}` : ''}.
+              We'll follow up by phone or email with next steps.
+            </p>
+          </Card>
+
+          {/* Document upload section */}
+          <ClaimantDocUpload claimId={claim?.id} agreementId={agreement?.id} />
+        </div>
       </div>
     );
   }
@@ -175,5 +180,117 @@ function Row({ label, value }) {
       <dt className="text-muted-foreground text-xs uppercase tracking-wider">{label}</dt>
       <dd className="font-medium">{value || '—'}</dd>
     </div>
+  );
+}
+
+// ── Document upload widget shown to claimant after signing ────────────────────
+
+const CLAIMANT_DOC_TYPES = [
+  { value: 'id_proof', label: 'Government-issued photo ID' },
+  { value: 'claim_form', label: 'Signed claim form' },
+  { value: 'deed', label: 'Deed / title document' },
+  { value: 'heirship', label: 'Death certificate / probate doc' },
+  { value: 'poa', label: 'Power of attorney' },
+  { value: 'other', label: 'Other supporting document' },
+];
+
+function ClaimantDocUpload({ claimId, agreementId }) {
+  const [uploads, setUploads] = useState([]); // [{name, kind, status, file_url}]
+  const [uploading, setUploading] = useState(false);
+  const [selectedKind, setSelectedKind] = useState('id_proof');
+
+  if (!claimId) return null;
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      // Create a ClaimDocument record tied to this claim
+      await base44.entities.ClaimDocument.create({
+        claim_id: claimId,
+        name: file.name,
+        kind: selectedKind,
+        status: 'ready',
+        required: true,
+        source: 'claimant_upload',
+        file_url,
+        notes: `Uploaded by claimant via sign link${agreementId ? ` (agreement ${agreementId})` : ''}`,
+      });
+      setUploads((prev) => [...prev, { name: file.name, kind: selectedKind, file_url }]);
+      toast.success(`${file.name} uploaded successfully.`);
+      // Reset file input
+      e.target.value = '';
+    } catch {
+      toast.error('Upload failed — please try again or contact your representative.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Card className="p-6 space-y-5">
+      <div>
+        <h2 className="font-display text-xl flex items-center gap-2">
+          <FileText className="w-5 h-5 text-primary" />
+          Attach your documents
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Please upload your required documents below so your representative can prepare the filing packet.
+          Common requirements include a photo ID and any ownership or heirship documents.
+        </p>
+      </div>
+
+      {/* Document type selector */}
+      <div>
+        <label className="text-[10px] tracking-widest uppercase text-muted-foreground block mb-2">Document type</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {CLAIMANT_DOC_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => setSelectedKind(t.value)}
+              className={`text-left text-sm px-3 py-2.5 rounded-md border transition-colors ${
+                selectedKind === t.value
+                  ? 'border-primary bg-primary/5 text-primary font-medium'
+                  : 'border-border hover:border-primary/40'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Upload trigger */}
+      <label className={`flex items-center justify-center gap-3 rounded-lg border-2 border-dashed border-border p-6 cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+        {uploading ? (
+          <><Loader2 className="w-5 h-5 animate-spin text-primary" /><span className="text-sm text-muted-foreground">Uploading…</span></>
+        ) : (
+          <><Upload className="w-5 h-5 text-muted-foreground" /><span className="text-sm text-muted-foreground">Click to upload a file <span className="text-foreground font-medium">(PDF, JPG, PNG)</span></span></>
+        )}
+        <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={handleFile} disabled={uploading} />
+      </label>
+
+      {/* Uploaded files list */}
+      {uploads.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-[10px] tracking-widest uppercase text-muted-foreground">Uploaded ({uploads.length})</div>
+          {uploads.map((u, i) => (
+            <div key={i} className="flex items-center gap-2 text-sm bg-success-soft rounded-md px-3 py-2">
+              <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
+              <span className="flex-1 truncate font-medium">{u.name}</span>
+              <span className="text-xs text-muted-foreground">{CLAIMANT_DOC_TYPES.find(t => t.value === u.kind)?.label || u.kind}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+        <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+        Your files are securely stored and only accessible to your representative. They will not be shared with third parties.
+      </p>
+    </Card>
   );
 }

@@ -13,6 +13,7 @@ import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
+import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ProBadge from '@/components/common/ProBadge';
@@ -29,6 +30,7 @@ import ClaimNextActionPanel from '@/components/claim/ClaimNextActionPanel';
 import ClaimTasksPanel from '@/components/claim/ClaimTasksPanel';
 import ClaimStageChecklist from '@/components/claim/ClaimStageChecklist';
 import ClaimDocumentsPanel from '@/components/claim/ClaimDocumentsPanel';
+import ClaimDocStatusTracker from '@/components/claim/ClaimDocStatusTracker';
 import ClaimKeyFacts from '@/components/claim/ClaimKeyFacts';
 import ClaimCountyPlaybook from '@/components/claim/ClaimCountyPlaybook';
 import { logActivity } from '@/lib/activityLogger';
@@ -196,6 +198,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="documents" className="mt-6 space-y-6">
+          <ClaimDocStatusTracker claim={claim} />
           <ClaimDocumentsPanel claim={claim} />
           <ProfitCalculator surplusAmount={claim.amount} />
           <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
@@ -211,6 +214,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="help" className="mt-6 space-y-6">
+          <CountyRulesAdvisorChat claim={claim} />
           <ClaimLearnHelp claim={claim} />
         </TabsContent>
 
