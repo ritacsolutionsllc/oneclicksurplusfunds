@@ -44,12 +44,19 @@ export default function LeadFinder() {
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
   const [convertLead, setConvertLead] = useState(null);
-  const [state, setState] = useState('all');
-  const [countySlug, setCountySlug] = useState('all');
-  const [minAmount, setMinAmount] = useState('');
-  const [status, setStatus] = useState('all');
-  const [difficulty, setDifficulty] = useState('all');
+  const [state, setState] = useState(() => localStorage.getItem('lf_state') || 'all');
+  const [countySlug, setCountySlug] = useState(() => localStorage.getItem('lf_county') || 'all');
+  const [minAmount, setMinAmount] = useState(() => localStorage.getItem('lf_amount') || '');
+  const [status, setStatus] = useState(() => localStorage.getItem('lf_status') || 'all');
+  const [difficulty, setDifficulty] = useState(() => localStorage.getItem('lf_difficulty') || 'all');
   const [page, setPage] = useState(0);
+
+  // Persist filters to localStorage whenever they change
+  React.useEffect(() => { localStorage.setItem('lf_state', state); }, [state]);
+  React.useEffect(() => { localStorage.setItem('lf_county', countySlug); }, [countySlug]);
+  React.useEffect(() => { localStorage.setItem('lf_amount', minAmount); }, [minAmount]);
+  React.useEffect(() => { localStorage.setItem('lf_status', status); }, [status]);
+  React.useEffect(() => { localStorage.setItem('lf_difficulty', difficulty); }, [difficulty]);
   const [selectedIds, setSelectedIds] = useState(new Set());
 
   const { data: counties = [] } = useQuery({
@@ -280,7 +287,10 @@ export default function LeadFinder() {
               />
             </FilterField>
             <FilterField label=" ">
-              <Button variant="outline" className="w-full" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setDifficulty('all'); setPage(0); }}>
+              <Button variant="outline" className="w-full" onClick={() => {
+                setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setDifficulty('all'); setPage(0);
+                ['lf_state','lf_county','lf_amount','lf_status','lf_difficulty'].forEach(k => localStorage.removeItem(k));
+              }}>
                 <Search className="w-4 h-4 mr-1.5" /> Reset
               </Button>
             </FilterField>
