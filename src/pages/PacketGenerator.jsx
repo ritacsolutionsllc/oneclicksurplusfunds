@@ -55,6 +55,8 @@ export default function PacketGenerator() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(EMPTY_FORM);
   const [showQA, setShowQA] = useState(false);
+  // Stable session ID per wizard run — groups docs uploaded together
+  const [sessionId] = useState(() => `pg-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
 
@@ -401,6 +403,8 @@ export default function PacketGenerator() {
             onStartOver={handleReset}
             template={template}
             capability={capability}
+            sessionId={sessionId}
+            isAdmin={isAdmin}
           />
         )}
 

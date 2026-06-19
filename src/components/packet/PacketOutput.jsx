@@ -6,10 +6,11 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle2, AlertTriangle, Clock, MapPin, Gavel, ExternalLink,
   Shield, HelpCircle, CalendarClock, Download, Copy, FileText, Info,
-  Package, Printer, Phone
+  Package, Printer, Phone, Upload
 } from 'lucide-react';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import PacketCoverSheet from '@/components/packet/PacketCoverSheet';
+import DocumentReadinessPanel from '@/components/packet/DocumentReadinessPanel';
 import { CAPABILITY_LABELS } from '@/lib/pdfTemplateEngine';
 
 const ROLE_LABELS = {
@@ -37,7 +38,7 @@ const PACKET_STATUS_CONFIG = {
   generation_failed: { label: 'Generation failed', color: 'critical' },
 };
 
-export default function PacketOutput({ rules, county, role, checklist, redFlags, userIsPro, onStartOver, template, capability }) {
+export default function PacketOutput({ rules, county, role, checklist, redFlags, userIsPro, onStartOver, template, capability, sessionId, isAdmin }) {
   const [copied, setCopied] = useState(false);
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [activeTab, setActiveTab] = useState('packet');
@@ -90,6 +91,7 @@ export default function PacketOutput({ rules, county, role, checklist, redFlags,
 
   const TABS = [
     { key: 'packet', label: 'Packet' },
+    { key: 'documents', label: 'Documents' },
     { key: 'cover', label: 'Cover Sheet' },
     { key: 'instructions', label: 'Filing Instructions' },
   ];
@@ -347,6 +349,17 @@ export default function PacketOutput({ rules, county, role, checklist, redFlags,
             </span>
           </div>
         </div>
+      )}
+
+      {/* ── TAB: Documents ── */}
+      {activeTab === 'documents' && (
+        <DocumentReadinessPanel
+          county={county}
+          checklist={checklist}
+          claimantRole={role}
+          sessionId={sessionId}
+          userIsAdmin={isAdmin}
+        />
       )}
 
       {/* ── TAB: Cover Sheet ── */}

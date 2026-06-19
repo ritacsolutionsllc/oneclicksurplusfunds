@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Map, Microscope, FileText, Sparkles, Users, Video, Briefcase, GraduationCap, ArrowRight } from 'lucide-react';
+import { Map, Microscope, FileText, Sparkles, Users, Video, Briefcase, GraduationCap, ArrowRight, Zap } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
@@ -12,6 +12,22 @@ import SuggestionBox from '@/components/pro/SuggestionBox';
 import { Card } from '@/components/ui/card';
 
 const BENEFITS = [
+  {
+    icon: Map,
+    title: 'County Packet Generator',
+    description: 'Auto-generate county-specific checklists, filing instructions, and document readiness reports for CA and FL counties.',
+    to: '/packet-generator',
+    cta: 'Open Packet Generator',
+    badge: 'New',
+  },
+  {
+    icon: Briefcase,
+    title: 'Document Upload + OCR',
+    description: 'Upload supporting documents, run AI extraction, and get instant verification status against county requirements.',
+    to: '/packet-generator',
+    cta: 'Upload Documents',
+    badge: 'New',
+  },
   {
     icon: Map,
     title: 'Advanced County Playbooks',
@@ -35,8 +51,8 @@ const BENEFITS = [
   },
   {
     icon: Briefcase,
-    title: 'Claim Packet Builder',
-    description: 'Auto-generated tasks, fee agreements, and signed packets — all in the Workspace.',
+    title: 'Claim Workspace',
+    description: 'Track every claim through your pipeline with Kanban, deadlines, auto-tasks, and fee agreement signing.',
     to: '/workspace',
     cta: 'Open Workspace',
   },
@@ -117,6 +133,34 @@ export default function ProHub() {
             </Link>
           </section>
         )}
+
+        {/* What's new */}
+        <section>
+          <div className="mb-5 flex items-end justify-between gap-3 flex-wrap">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.22em] uppercase text-success mb-1">
+                <Zap className="w-3 h-3" /> Just shipped
+              </div>
+              <h2 className="font-display text-2xl leading-tight">Document Intake System</h2>
+              <p className="text-muted-foreground text-sm mt-1">Upload county documents, run AI-powered OCR extraction, and verify document readiness before packet generation.</p>
+            </div>
+            <Link to="/packet-generator" className="text-sm text-primary flex items-center gap-1 whitespace-nowrap">
+              Try it now <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { title: 'Upload & Classify', desc: 'PDF, JPG, PNG, TIFF — drag-and-drop with auto document type detection.' },
+              { title: 'AI OCR Extraction', desc: 'Extract names, parcel numbers, dates, notary indicators, and lien amounts from uploaded files.' },
+              { title: 'Readiness Verification', desc: 'Auto-match uploads against county requirements. See exactly what\'s missing before submitting.' },
+            ].map(item => (
+              <div key={item.title} className="rounded-lg border border-success-soft bg-success-soft/40 p-4">
+                <div className="text-sm font-semibold text-foreground mb-1">{item.title}</div>
+                <div className="text-xs text-muted-foreground">{item.desc}</div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Benefits grid */}
         <section>

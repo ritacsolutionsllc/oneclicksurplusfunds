@@ -11,7 +11,9 @@ export default function ProBenefitCard({ icon: Icon, title, description, to, cta
           <Icon className="w-5 h-5 text-accent-foreground" />
         </div>
         {badge && (
-          <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+          <span className={`text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full font-semibold ${
+            badge === 'New' ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground'
+          }`}>
             {badge}
           </span>
         )}
