@@ -100,6 +100,10 @@
     "note": {
       "type": "string",
       "maxLength": 2000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
     }
   },
   "required": [

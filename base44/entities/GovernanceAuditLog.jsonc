@@ -69,6 +69,10 @@
     "meta_json": {
       "type": "string",
       "description": "Additional context as JSON"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
     }
   },
   "required": [

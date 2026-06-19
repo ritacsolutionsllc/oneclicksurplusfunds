@@ -59,6 +59,10 @@
       "type": "string",
       "maxLength": 1000
     },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
     "related_message_id": {
       "type": "string"
     },

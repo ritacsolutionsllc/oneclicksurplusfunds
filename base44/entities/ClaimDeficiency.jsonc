@@ -63,6 +63,10 @@
         "escalated"
       ],
       "default": "open"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
     }
   },
   "required": [
