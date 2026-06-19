@@ -12,6 +12,7 @@ import DifficultyBadge from '@/components/common/DifficultyBadge';
 import { getDifficulty } from '@/lib/countyDifficulty';
 import { addDays, format as fmtDate } from 'date-fns';
 import RelatedLessonsCard from '@/components/learn/RelatedLessonsCard';
+import CountyClaimForms from '@/components/playbooks/CountyClaimForms';
 import { useLessonProgressMap } from '@/hooks/useLessonProgress';
 import { TOOL_TO_LESSON_SLUGS } from '@/lib/learnPlaybookLinks';
 
@@ -191,6 +192,8 @@ export default function PlaybookDetail() {
               <Card className="p-6 border-accent/30 bg-accent/5 text-foreground/90 italic">{county.pro_tip}</Card>
             </section>
           )}
+
+          <CountyClaimForms county={county} />
 
           {county.notes && (
             <section>

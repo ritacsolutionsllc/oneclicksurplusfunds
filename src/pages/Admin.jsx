@@ -13,6 +13,7 @@ import FeedbackInbox from '@/components/admin/FeedbackInbox';
 import RewardsAdminPanel from '@/components/admin/RewardsAdminPanel';
 import SettingsPanel from '@/components/admin/SettingsPanel';
 import IntegrationsPanel from '@/components/admin/IntegrationsPanel';
+import CountyFormsEditor from '@/components/admin/CountyFormsEditor';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export default function Admin() {
@@ -61,6 +62,7 @@ export default function Admin() {
             <TabsTrigger value="integrations">Integrations</TabsTrigger>
             <TabsTrigger value="rewards">Rewards</TabsTrigger>
             <TabsTrigger value="feedback">Feedback</TabsTrigger>
+            <TabsTrigger value="county-forms">County Forms</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -125,6 +127,10 @@ export default function Admin() {
 
           <TabsContent value="feedback">
             <FeedbackInbox />
+          </TabsContent>
+
+          <TabsContent value="county-forms">
+            <CountyFormsEditor />
           </TabsContent>
         </Tabs>
       </div>

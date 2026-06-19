@@ -143,6 +143,101 @@
         "type": "string"
       },
       "description": "Slugs of lessons most relevant to this county playbook."
+    },
+    "county_website": {
+      "type": "string",
+      "description": "Official county website URL"
+    },
+    "claim_form_name": {
+      "type": "string",
+      "description": "Display name of the primary claim form, e.g. 'Claim for Excess Proceeds'"
+    },
+    "claim_form_url": {
+      "type": "string",
+      "description": "Direct download/view link to the primary claim form PDF"
+    },
+    "instructions_url": {
+      "type": "string",
+      "description": "Link to county filing instructions page"
+    },
+    "deadline_rule": {
+      "type": "string",
+      "description": "Narrative deadline rule, e.g. '1 year after recordation' or 'County deadline varies'"
+    },
+    "notarization_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether notarization is required to file"
+    },
+    "supporting_docs": {
+      "type": "string",
+      "description": "Semicolon-separated list of supporting documents required (e.g. ID; proof of interest; death certificate)"
+    },
+    "has_assignment_form": {
+      "type": "boolean",
+      "default": false,
+      "description": "County provides/accepts an assignment-of-rights form"
+    },
+    "assignment_form_url": {
+      "type": "string",
+      "description": "Direct link to assignment form PDF if available"
+    },
+    "has_heir_estate_form": {
+      "type": "boolean",
+      "default": false,
+      "description": "County has a separate heir/estate affidavit form"
+    },
+    "heir_estate_form_url": {
+      "type": "string",
+      "description": "Direct link to heir/estate form PDF if available"
+    },
+    "has_lienholder_form": {
+      "type": "boolean",
+      "default": false,
+      "description": "County has a separate lienholder claim form"
+    },
+    "lienholder_form_url": {
+      "type": "string",
+      "description": "Direct link to lienholder form PDF if available"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale_excess_proceeds",
+        "tax_deed_surplus",
+        "mortgage_foreclosure_surplus",
+        "general_unclaimed",
+        "other"
+      ],
+      "description": "What type of surplus this county form covers"
+    },
+    "mailing_address": {
+      "type": "string",
+      "description": "Mailing address for submitting claims (if different from office_addr)"
+    },
+    "form_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when form links have been manually verified as live"
+    },
+    "form_last_verified_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the form links were last confirmed working"
+    },
+    "packet_status": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "missing",
+        "needs_review"
+      ],
+      "description": "Status of the county claim packet in our system"
+    },
+    "form_notes": {
+      "type": "string",
+      "description": "Special notes about this county's forms or filing process"
     }
   },
   "required": [
