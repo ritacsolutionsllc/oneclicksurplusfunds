@@ -9,7 +9,8 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText } from 'lucide-react';
+import BulkDocActions from '@/components/workspace/BulkDocActions';
 import SignaturesView from '@/components/workspace/SignaturesView';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -390,6 +391,11 @@ export default function Workspace() {
             </div>
             <SignaturesView claims={claims} />
           </section>
+        )}
+
+        {/* Bulk document management — only shown when there are claims */}
+        {!isLoading && claims.length > 0 && (
+          <BulkDocActions claims={claims} />
         )}
 
         {!userIsPro && <UpgradeCTA title="Run an unlimited pipeline" description="Pro removes the claim cap and unlocks agreements, full activity timeline, OSINT integration, and export." />}
