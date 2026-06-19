@@ -78,7 +78,7 @@ export default function Library() {
     return (
       <div className="animate-fade-in">
         <PageHeader
-          eyebrow="Document Library"
+          eyebrow="Personal Document Database"
           title="Your forms & county documents"
           description="Upload, tag, and access standard legal forms and county-specific instructions in one place."
         />
@@ -101,7 +101,7 @@ export default function Library() {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Document Library"
+        eyebrow="Personal Document Database"
         title="Your forms & county documents"
         description="Upload, tag, and access standard legal forms and county-specific instructions in one place."
         actions={
