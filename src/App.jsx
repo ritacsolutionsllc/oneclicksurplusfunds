@@ -129,9 +129,9 @@ const AuthenticatedApp = () => {
           <Route path="/playbooks" element={<PlanGate requiredTier="starter" feature="Playbooks"><Playbooks /></PlanGate>} />
           <Route path="/playbooks/:slug" element={<PlanGate requiredTier="starter" feature="Playbooks"><PlaybookDetail /></PlanGate>} />
 
-          {/* OSINT & Research (Pro+) */}
-          <Route path="/osint" element={<PlanGate requiredTier="pro" feature="OSINT Lab"><OsintLab /></PlanGate>} />
-          <Route path="/research" element={<PlanGate requiredTier="pro" feature="Research Lab"><ResearchLab /></PlanGate>} />
+          {/* OSINT / Research Lab (Pro+) — /osint redirects to /research */}
+          <Route path="/osint" element={<Navigate to="/research" replace />} />
+          <Route path="/research" element={<PlanGate requiredTier="pro" feature="OSINT Lab"><ResearchLab /></PlanGate>} />
 
           {/* Enrichment (Pro+) */}
           <Route path="/enrichment" element={<PlanGate requiredTier="pro" feature="Lead Enrichment"><Enrichment /></PlanGate>} />

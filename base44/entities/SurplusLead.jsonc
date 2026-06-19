@@ -13,14 +13,30 @@
       "type": "string",
       "description": "Denormalized for fast filtering"
     },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "description": "2-letter state code"
+    },
     "owner_name": {
       "type": "string"
     },
     "parcel_id": {
       "type": "string"
     },
+    "parcel_number": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
     "property_addr": {
       "type": "string"
+    },
+    "amount": {
+      "type": "number"
     },
     "surplus_amount": {
       "type": "number"
@@ -32,6 +48,9 @@
     "deadline_date": {
       "type": "string",
       "format": "date"
+    },
+    "source_type": {
+      "type": "string"
     },
     "surplus_type": {
       "type": "string",
@@ -70,13 +89,21 @@
     "source": {
       "type": "string"
     },
+    "is_fresh": {
+      "type": "boolean",
+      "default": false,
+      "description": "True = this week's fresh leads batch; false = moved to Lead Finder pool"
+    },
+    "added_week": {
+      "type": "integer",
+      "description": "Week number when added, for rotation tracking"
+    },
     "description": {
       "type": "string",
       "description": "One-line lead summary, up to 1000 chars"
     }
   },
   "required": [
-    "county_id",
     "owner_name",
     "surplus_amount"
   ],

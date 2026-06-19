@@ -21,14 +21,11 @@ export default function FreshLeads() {
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['fresh_leads'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 200),
+    queryFn: () => base44.entities.SurplusLead.filter({ is_fresh: true }, '-created_date', 200),
   });
 
   const fresh = useMemo(() => {
-    const cutoff = Date.now() - FRESH_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-    return leads
-      .filter((l) => new Date(l.created_date).getTime() >= cutoff)
-      .sort((a, b) => (b.surplus_amount || 0) - (a.surplus_amount || 0));
+    return [...leads].sort((a, b) => (b.surplus_amount || b.amount || 0) - (a.surplus_amount || a.amount || 0));
   }, [leads]);
 
   return (

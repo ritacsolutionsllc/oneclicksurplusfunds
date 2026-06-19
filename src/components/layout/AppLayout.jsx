@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, Microscope, Crown, FileText, Fingerprint, SearchCheck, Library, HelpCircle, BarChart3, CalendarDays, Handshake, Zap, Award, Send } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, TrendingUp, CalendarDays, Handshake, Zap, Award, Send, ChevronDown } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -15,36 +15,48 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useEffect, useCallback } from 'react';
 
+// Nav sections with optional group headers
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/leads', label: 'Lead Finder', icon: Search },
   { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
   { to: '/workspace', label: 'Workspace', icon: Briefcase },
+  { to: '/reports', label: 'Profitability & Performance', icon: TrendingUp },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  // --- Research section ---
+  { section: 'Research' },
+  { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
+  { to: '/enrichment', label: 'Enrichment', icon: Fingerprint, proOnly: true },
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
+  { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake, proOnly: true },
+  { to: '/pro', label: 'Pro Hub', icon: Crown, proOnly: true },
+  // --- Learn section ---
+  { section: 'Learn' },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/playbooks', label: 'Playbooks', icon: Map },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { to: '/search', label: 'Unclaimed Search', icon: SearchCheck },
-  { to: '/states', label: 'State Directory', icon: Library },
-  { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake },
-  { to: '/enrichment', label: 'Enrichment', icon: Fingerprint },
-  { to: '/osint', label: 'OSINT Lab', icon: Microscope },
-  { to: '/research', label: 'Research Lab', icon: Microscope },
-  { to: '/templates', label: 'Templates', icon: FileText, proOnly: true },
-  { to: '/library', label: 'Document Library', icon: Library },
-  { to: '/help', label: 'Help & Templates', icon: HelpCircle },
   { to: '/learn/certification', label: 'Certification', icon: Award },
-  { to: '/pro', label: 'Pro Members', icon: Crown, proOnly: true },
+  { to: '/library', label: 'Document Library', icon: Library },
+  { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },
+  { to: '/templates', label: 'Templates', icon: FileText },
+  // --- Agency Members Only ---
+  { section: 'Agency Members Only', agencyOnly: true },
+  { to: '/search', label: 'Unclaimed Property Search', icon: SearchCheck, agencyOnly: true },
+  // --- Unclaimed Property ---
+  { section: 'Unclaimed Property' },
+  { to: '/states', label: 'State Directory', icon: Library },
 ];
 
 const PRIMARY_TABS = ['/dashboard', '/learn', '/leads', '/workspace'];
+
+// Check if user has agency plan
+const isAgency = (plan) => ['agency', 'agency_lifetime'].includes(plan);
 
 export default function AppLayout() {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
   const userIsPro = isPro(user?.plan);
+  const userIsAgency = isAgency(user?.plan);
   const isAdmin = user?.role === 'admin';
 
   // Preserve scroll positions for primary bottom-nav tabs
@@ -75,7 +87,21 @@ export default function AppLayout() {
 
   const navLinks = (
     <nav className="space-y-1">
-      {NAV.map((item) => {
+      {NAV.map((item, idx) => {
+        // Section header
+        if (item.section) {
+          // Hide agency-only section header from non-agency users
+          if (item.agencyOnly && !userIsAgency) return null;
+          return (
+            <div key={`section-${idx}`} className="pt-4 pb-1 px-3">
+              <span className="text-[9px] tracking-[0.2em] uppercase font-semibold text-sidebar-foreground/40">
+                {item.section}
+              </span>
+            </div>
+          );
+        }
+        // Hide agency-only items from non-agency users
+        if (item.agencyOnly && !userIsAgency) return null;
         const active = location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
         const Icon = item.icon;
         return (
@@ -88,10 +114,10 @@ export default function AppLayout() {
               active
                 ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
                 : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground',
-              item.proOnly && 'border border-accent/30 bg-accent/5 hover:bg-accent/10'
+              item.proOnly && !userIsPro && 'border border-accent/30 bg-accent/5 hover:bg-accent/10'
             )}
           >
-            <Icon className={cn('w-4 h-4', item.proOnly && 'text-accent')} />
+            <Icon className={cn('w-4 h-4', item.proOnly && !userIsPro && 'text-accent')} />
             <span className="flex-1">{item.label}</span>
             {item.proOnly && !userIsPro && (
               <span className="text-[9px] tracking-widest uppercase px-1.5 py-0.5 rounded bg-accent text-accent-foreground font-semibold">
