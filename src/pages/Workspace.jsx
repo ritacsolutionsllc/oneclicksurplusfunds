@@ -413,6 +413,43 @@ export default function Workspace() {
   );
 }
 
+function ClaimStatusBadge({ claim }) {
+  // Priority: Deficiency > Pending Signature > stage-based
+  if (claim.deficiency_status && claim.deficiency_status !== 'none') {
+    return <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-critical-soft text-critical border border-critical-soft font-medium whitespace-nowrap">⚠ Deficiency</span>;
+  }
+  if (claim.claim_stage === 'sent_for_signature') {
+    return <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-warning-soft text-warning border border-warning-soft font-medium whitespace-nowrap">✍ Pending Sig.</span>;
+  }
+  const stage = claim.claim_stage || claim.status;
+  const map = {
+    new_intake:            ['bg-muted text-muted-foreground', 'New'],
+    claimant_qualified:    ['bg-new-soft text-status-new border border-new-soft', 'Qualified'],
+    county_selected:       ['bg-new-soft text-status-new border border-new-soft', 'County Set'],
+    requirements_generated:['bg-info-soft text-info border border-info-soft', 'Requirements'],
+    docs_in_progress:      ['bg-info-soft text-info border border-info-soft', 'Docs In Progress'],
+    docs_ready:            ['bg-info-soft text-info border border-info-soft', 'Docs Ready'],
+    packet_generated:      ['bg-info-soft text-info border border-info-soft', 'Packet Ready'],
+    ready_to_submit:       ['bg-warning-soft text-warning border border-warning-soft', 'Ready to Send'],
+    submitted_to_county:   ['bg-warning-soft text-warning border border-warning-soft', 'Submitted'],
+    county_review:         ['bg-warning-soft text-warning border border-warning-soft', 'Under Review'],
+    county_info_requested: ['bg-critical-soft text-critical border border-critical-soft', 'Info Requested'],
+    approved:              ['bg-success-soft text-success border border-success-soft', 'Approved'],
+    denied:                ['bg-critical-soft text-critical border border-critical-soft', 'Denied'],
+    payment_pending:       ['bg-success-soft text-success border border-success-soft', 'Pmt. Pending'],
+    paid:                  ['bg-success-soft text-success border border-success-soft', 'Paid'],
+    closed:                ['bg-muted text-muted-foreground', 'Closed'],
+    expired:               ['bg-muted text-muted-foreground', 'Expired'],
+    // legacy status fallbacks
+    open:                  ['bg-info-soft text-info border border-info-soft', 'In Progress'],
+    in_progress:           ['bg-info-soft text-info border border-info-soft', 'In Progress'],
+    submitted:             ['bg-warning-soft text-warning border border-warning-soft', 'Submitted'],
+    rejected:              ['bg-critical-soft text-critical border border-critical-soft', 'Rejected'],
+  };
+  const [cls, label] = map[stage] || ['bg-muted text-muted-foreground', stage || '—'];
+  return <span className={`text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${cls}`}>{label}</span>;
+}
+
 function ClaimsTable({ claims }) {
   return (
     <div className="overflow-x-auto">
@@ -422,24 +459,27 @@ function ClaimsTable({ claims }) {
         <div className="col-span-3">County</div>
         <div className="col-span-2 text-right">Amount</div>
         <div className="col-span-2">Deadline</div>
-        <div className="col-span-1">Status</div>
-        <div className="col-span-1 text-right"></div>
+        <div className="col-span-2">Status</div>
+        <div className="col-span-0 text-right"></div>
       </div>
       {claims.map((c) => (
         <Link key={c.id} to={`/workspace/${c.id}`} className="grid grid-cols-12 gap-4 px-5 py-4 hover:bg-muted/30 transition-colors items-center">
           <div className="col-span-12 md:col-span-3">
             <div className="font-medium">{c.owner_name || '—'}</div>
-            <div className="text-xs text-muted-foreground md:hidden">{c.county_name}, {c.state}</div>
+            <div className="text-xs text-muted-foreground md:hidden flex items-center gap-2 mt-1">
+              <span>{c.county_name}, {c.state}</span>
+              <ClaimStatusBadge claim={c} />
+            </div>
           </div>
           <div className="hidden md:block col-span-3 text-sm text-muted-foreground">{c.county_name}, {c.state}</div>
           <div className="hidden md:block col-span-2 text-right font-medium">{formatCurrency(c.amount)}</div>
           <div className="hidden md:block col-span-2 text-sm text-muted-foreground">
             {c.deadline_date ? format(new Date(c.deadline_date), 'MMM d, yyyy') : '—'}
           </div>
-          <div className="hidden md:block col-span-1">
-            <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{c.status}</span>
+          <div className="hidden md:flex col-span-2 items-center gap-2">
+            <ClaimStatusBadge claim={c} />
           </div>
-          <div className="hidden md:flex col-span-1 justify-end">
+          <div className="hidden md:flex col-span-0 justify-end">
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </div>
         </Link>
