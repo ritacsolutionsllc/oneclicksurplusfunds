@@ -4,102 +4,156 @@
   "properties": {
     "claim_id": {
       "type": "string",
-      "description": "Claim this document belongs to"
+      "description": "FK to Claim.id (optional \u2014 can be pre-claim)"
     },
-    "name": {
-      "type": "string",
-      "description": "Human-readable document name, e.g. 'Notarized claim form'"
+    "county_slug": {
+      "type": "string"
     },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "claim_form",
-        "id_proof",
-        "fee_agreement",
-        "assignment",
-        "poa",
-        "deed",
-        "heirship",
-        "tax_record",
-        "cover_letter",
-        "filing_receipt",
-        "other"
-      ],
-      "default": "other",
-      "description": "Category of document"
+    "county_name": {
+      "type": "string"
     },
-    "status": {
-      "type": "string",
-      "enum": [
-        "missing",
-        "in_progress",
-        "ready",
-        "submitted"
-      ],
-      "default": "missing",
-      "description": "Readiness status for the packet"
+    "state": {
+      "type": "string"
     },
-    "required": {
-      "type": "boolean",
-      "default": true,
-      "description": "Whether this doc is required for the packet"
+    "uploader_email": {
+      "type": "string"
     },
     "file_url": {
       "type": "string",
-      "description": "Optional uploaded file URL"
+      "description": "Uploaded file URL"
     },
-    "source": {
+    "file_name": {
+      "type": "string"
+    },
+    "file_type": {
+      "type": "string",
+      "description": "MIME type"
+    },
+    "file_size": {
+      "type": "integer"
+    },
+    "page_count": {
+      "type": "integer"
+    },
+    "document_type": {
       "type": "string",
       "enum": [
-        "county_rule",
-        "manual",
-        "template"
+        "photo_id",
+        "recorded_deed",
+        "recorded_lien",
+        "death_certificate",
+        "probate_docs",
+        "trust_docs",
+        "assignment_agreement",
+        "assignor_id",
+        "statement_of_amount_due",
+        "poa_document",
+        "corporate_authority_docs",
+        "utility_bills",
+        "repair_receipts",
+        "homestead_support",
+        "w9",
+        "claim_form_signed",
+        "notary_page",
+        "other_supporting_document"
       ],
-      "default": "manual",
-      "description": "Where this requirement came from"
+      "description": "User-confirmed document type"
     },
-    "notes": {
+    "document_type_suggested": {
       "type": "string",
-      "maxLength": 500
+      "description": "AI-suggested document type from OCR"
     },
-    "order": {
-      "type": "integer",
-      "default": 0,
-      "description": "Display order in the documents list"
+    "ocr_status": {
+      "type": "string",
+      "enum": [
+        "uploaded",
+        "queued_for_ocr",
+        "ocr_complete",
+        "needs_review",
+        "verified",
+        "rejected",
+        "unreadable",
+        "ocr_failed"
+      ],
+      "default": "uploaded"
     },
-    "description": {
+    "ocr_confidence": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "ocr_confidence_score": {
+      "type": "number",
+      "description": "0-1 numeric confidence"
+    },
+    "extracted_fields": {
+      "type": "object",
+      "description": "Structured fields extracted by OCR"
+    },
+    "extracted_text": {
+      "type": "string",
+      "description": "Raw OCR text (truncated)"
+    },
+    "ocr_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Issues flagged during OCR"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "missing",
+        "uploaded_unverified",
+        "verified",
+        "flagged",
+        "not_applicable",
+        "rejected"
+      ],
+      "default": "uploaded_unverified"
+    },
+    "reviewer_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "override_note": {
       "type": "string",
       "maxLength": 1000,
-      "description": "Short indexable summary"
+      "description": "Admin override note for packet gate bypass"
+    },
+    "claimant_role": {
+      "type": "string"
+    },
+    "packet_session_id": {
+      "type": "string",
+      "description": "Groups docs uploaded in one packet generator session"
     }
   },
   "required": [
-    "claim_id",
-    "name"
+    "file_url",
+    "file_name"
   ],
   "rls": {
     "create": {
-      "$and": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        }
-      ]
+      "created_by_id": "{{user.id}}"
     },
     "read": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -111,11 +165,7 @@
     "update": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -127,11 +177,7 @@
     "delete": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
