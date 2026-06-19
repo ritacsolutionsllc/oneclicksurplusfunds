@@ -8,9 +8,12 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   FileText, ChevronRight, ChevronLeft, CheckCircle2, AlertTriangle,
-  Clock, MapPin, User, Gavel, Download, ExternalLink, Shield, Info
+  Clock, MapPin, User, Gavel, Download, ExternalLink, Shield, Info,
+  CalendarClock, HelpCircle, Send
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -19,9 +22,11 @@ import UpgradeCTA from '@/components/common/UpgradeCTA';
 
 const COUNTY_RULES = {
   'fresno-ca': {
+    last_verified_at: '2026-06-18',
     deadline_rule: '1 year from the date of the tax sale',
     deadline_days: 365,
     notarization_required: true,
+    requires_separate_form_per_parcel: false,
     photo_id_required: true,
     filing_method: 'Mail or in-person',
     filing_office: 'Fresno County Tax Collector — Excess Proceeds',
@@ -41,17 +46,48 @@ const COUNTY_RULES = {
       'Lienholder must provide recorded lien documentation',
     ],
     role_docs: {
-      owner: ['Government-issued photo ID', 'Recorded deed showing ownership', 'Completed Excess Proceeds claim form (notarized)', 'W-9 form'],
-      heir: ['Government-issued photo ID', 'Death certificate of former owner', 'Letters Testamentary or Letters of Administration from probate court', 'Completed claim form (notarized)', 'W-9 form'],
-      assignee: ['Government-issued photo ID', 'Original notarized assignment agreement from the owner/heir', 'Assignor\'s proof of ownership or lien', 'Completed claim form (notarized)', 'W-9 form'],
-      lienholder: ['Government-issued photo ID', 'Recorded deed of trust or mortgage', 'Statement of amount due (payoff statement)', 'Completed claim form (notarized)', 'W-9 form'],
-      poa: ['Government-issued photo ID', 'Original or certified copy of Power of Attorney', 'Principal\'s proof of interest (deed or lien)', 'Completed claim form (notarized)', 'W-9 form'],
+      owner: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the county before any disbursement' },
+        { doc: 'Recorded deed showing ownership', why: 'Proves your legal interest in the property at the time of the tax sale' },
+        { doc: 'Completed Excess Proceeds claim form (notarized)', why: 'Fresno County requires notarization on the claim form — unnotarized submissions are rejected' },
+        { doc: 'W-9 form', why: 'Required for IRS reporting on any funds paid out by the county' },
+      ],
+      heir: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the county before any disbursement' },
+        { doc: 'Death certificate of former owner', why: 'Establishes that the original owner is deceased and you have standing as heir' },
+        { doc: 'Letters Testamentary or Letters of Administration from probate court', why: 'Proves you are the court-authorized representative of the estate' },
+        { doc: 'Completed claim form (notarized)', why: 'Fresno County requires notarization on the claim form — unnotarized submissions are rejected' },
+        { doc: 'W-9 form', why: 'Required for IRS reporting on any funds paid out by the county' },
+      ],
+      assignee: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the county before any disbursement' },
+        { doc: 'Original notarized assignment agreement from the owner/heir', why: 'Without a notarized assignment, the county will not recognize your right to claim on behalf of the original party' },
+        { doc: "Assignor's proof of ownership or lien", why: 'The county must verify that the assignor had a valid interest to assign' },
+        { doc: 'Completed claim form (notarized)', why: 'Fresno County requires notarization on the claim form — unnotarized submissions are rejected' },
+        { doc: 'W-9 form', why: 'Required for IRS reporting on any funds paid out by the county' },
+      ],
+      lienholder: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the county before any disbursement' },
+        { doc: 'Recorded deed of trust or mortgage', why: 'Proves your recorded interest in the property — unrecorded liens are not eligible' },
+        { doc: 'Statement of amount due (payoff statement)', why: 'County disburses only up to the outstanding lien balance — you must document the amount owed' },
+        { doc: 'Completed claim form (notarized)', why: 'Fresno County requires notarization on the claim form — unnotarized submissions are rejected' },
+        { doc: 'W-9 form', why: 'Required for IRS reporting on any funds paid out by the county' },
+      ],
+      poa: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the county before any disbursement' },
+        { doc: 'Original or certified copy of Power of Attorney', why: 'County must verify your legal authority to act on behalf of the principal' },
+        { doc: "Principal's proof of interest (deed or lien)", why: 'Proves the principal has a valid claim that you are authorized to pursue' },
+        { doc: 'Completed claim form (notarized)', why: 'Fresno County requires notarization on the claim form — unnotarized submissions are rejected' },
+        { doc: 'W-9 form', why: 'Required for IRS reporting on any funds paid out by the county' },
+      ],
     },
   },
   'kern-ca': {
+    last_verified_at: '2026-06-18',
     deadline_rule: '1 year from the date of the tax sale',
     deadline_days: 365,
     notarization_required: true,
+    requires_separate_form_per_parcel: false,
     photo_id_required: true,
     filing_method: 'Mail or in-person',
     filing_office: 'Kern County Treasurer-Tax Collector',
@@ -71,17 +107,48 @@ const COUNTY_RULES = {
       'No online filing — mail or in-person only',
     ],
     role_docs: {
-      owner: ['Government-issued photo ID', 'Recorded deed (chain of title)', 'Completed claim form (notarized)', 'W-9 form'],
-      heir: ['Government-issued photo ID', 'Death certificate', 'Probate court order or Letters Testamentary', 'Completed claim form (notarized)', 'W-9 form'],
-      assignee: ['Government-issued photo ID', 'Notarized assignment from original party of interest', 'Underlying proof of interest', 'Completed claim form (notarized)', 'W-9 form'],
-      lienholder: ['Government-issued photo ID', 'Recorded lien or deed of trust', 'Current payoff/amount-due statement', 'Completed claim form (notarized)', 'W-9 form'],
-      poa: ['Government-issued photo ID', 'Recorded or certified Power of Attorney', 'Principal\'s interest documentation', 'Completed claim form (notarized)', 'W-9 form'],
+      owner: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Recorded deed (chain of title)', why: 'Proves your ownership interest in the property at the time of sale' },
+        { doc: 'Completed claim form (notarized)', why: 'Kern County mandates notarization — unnotarized forms will be returned' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      heir: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Death certificate', why: 'Establishes that the former owner is deceased and you have standing as an heir' },
+        { doc: 'Probate court order or Letters Testamentary', why: 'Proves your authority to represent the estate — required if estate has gone through probate' },
+        { doc: 'Completed claim form (notarized)', why: 'Kern County mandates notarization — unnotarized forms will be returned' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      assignee: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Notarized assignment from original party of interest', why: 'Kern County will not recognize an assignment that is not notarized' },
+        { doc: 'Underlying proof of interest', why: 'The assignor must have had a valid claim — the county will verify this' },
+        { doc: 'Completed claim form (notarized)', why: 'Kern County mandates notarization — unnotarized forms will be returned' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      lienholder: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Recorded lien or deed of trust', why: 'Only recorded liens qualify — verify recording before filing' },
+        { doc: 'Current payoff/amount-due statement', why: 'County disburses only up to your documented lien balance' },
+        { doc: 'Completed claim form (notarized)', why: 'Kern County mandates notarization — unnotarized forms will be returned' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      poa: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Recorded or certified Power of Attorney', why: 'County must verify your legal authority to act on behalf of the principal' },
+        { doc: "Principal's interest documentation", why: 'Shows the principal has a valid underlying claim you are authorized to pursue' },
+        { doc: 'Completed claim form (notarized)', why: 'Kern County mandates notarization — unnotarized forms will be returned' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
     },
   },
   'orange-ca': {
+    last_verified_at: '2026-06-18',
     deadline_rule: '1 year from the date the tax deed is recorded',
     deadline_days: 365,
     notarization_required: true,
+    requires_separate_form_per_parcel: true,
     photo_id_required: true,
     filing_method: 'Mail or in-person',
     filing_office: 'Orange County Treasurer-Tax Collector',
@@ -101,17 +168,48 @@ const COUNTY_RULES = {
       'Contact office first to confirm current form version',
     ],
     role_docs: {
-      owner: ['Government-issued photo ID', 'Recorded deed or other title evidence', 'Orange County\'s "Excess Proceeds Claim Form for Parties of Interest" (notarized)', 'W-9 form'],
-      heir: ['Government-issued photo ID', 'Death certificate', 'Letters Testamentary or probate documentation', 'County claim form (notarized)', 'W-9 form'],
-      assignee: ['Government-issued photo ID', 'Notarized assignment agreement', 'Assignor\'s original proof of interest', 'County claim form (notarized)', 'W-9 form'],
-      lienholder: ['Government-issued photo ID', 'Recorded deed of trust or judgment lien', 'Beneficiary statement or amount-due statement', 'County claim form (notarized)', 'W-9 form'],
-      poa: ['Government-issued photo ID', 'Durable Power of Attorney (recorded or certified)', 'Principal\'s proof of interest', 'County claim form (notarized)', 'W-9 form'],
+      owner: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Recorded deed or other title evidence', why: 'Proves your legal ownership interest at the time of sale' },
+        { doc: 'Orange County\'s "Excess Proceeds Claim Form for Parties of Interest" (notarized)', why: 'Orange County does NOT accept generic forms — use only their specific form, notarized' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      heir: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Death certificate', why: 'Establishes that the former owner is deceased and you have heirship standing' },
+        { doc: 'Letters Testamentary or probate documentation', why: 'Proves court-authorized authority to represent the estate' },
+        { doc: 'County claim form (notarized)', why: 'Orange County does NOT accept generic forms — use only their specific form, notarized' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      assignee: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Notarized assignment agreement', why: 'Assignment must be notarized — county will reject unsigned or unnotarized transfers' },
+        { doc: "Assignor's original proof of interest", why: 'Proves the assignor had a valid claim that can legally be transferred' },
+        { doc: 'County claim form (notarized)', why: 'Orange County does NOT accept generic forms — use only their specific form, notarized' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      lienholder: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Recorded deed of trust or judgment lien', why: 'Only recorded liens qualify — confirm recording date precedes the tax sale' },
+        { doc: 'Beneficiary statement or amount-due statement', why: 'County disburses only up to your documented lien balance' },
+        { doc: 'County claim form (notarized)', why: 'Orange County does NOT accept generic forms — use only their specific form, notarized' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
+      poa: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required before any county disbursement' },
+        { doc: 'Durable Power of Attorney (recorded or certified)', why: 'County must verify your authority to act — a non-durable POA may be rejected' },
+        { doc: "Principal's proof of interest", why: 'Proves the principal has a valid underlying claim you are authorized to pursue' },
+        { doc: 'County claim form (notarized)', why: 'Orange County does NOT accept generic forms — use only their specific form, notarized' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds' },
+      ],
     },
   },
   'brevard-fl': {
+    last_verified_at: '2026-06-18',
     deadline_rule: '120 days from the date the tax deed is issued',
     deadline_days: 120,
     notarization_required: true,
+    requires_separate_form_per_parcel: true,
     photo_id_required: true,
     filing_method: 'In-person or mail to Clerk of Court',
     filing_office: "Brevard County Clerk of Courts",
@@ -132,11 +230,41 @@ const COUNTY_RULES = {
       'Notarization required; originals may be required in person',
     ],
     role_docs: {
-      owner: ['Government-issued photo ID', 'Evidence of ownership (recorded deed or title search)', 'Completed claim form (notarized)', 'W-9 form', 'Certificate showing homestead status (if applicable)'],
-      heir: ['Government-issued photo ID', 'Death certificate', 'Letters of Administration or court order establishing heirship', 'Completed claim form (notarized)', 'W-9 form'],
-      assignee: ['Government-issued photo ID', 'Notarized assignment of rights from former owner or heir', 'Assignor\'s proof of ownership', 'Completed claim form (notarized)', 'W-9 form'],
-      lienholder: ['Government-issued photo ID', 'Recorded mortgage, lien, or judgment', 'Amount-due statement / payoff figure', 'Completed claim form (notarized)', 'W-9 form'],
-      poa: ['Government-issued photo ID', 'Original Power of Attorney (durable, notarized)', 'Principal\'s evidence of interest', 'Completed claim form (notarized)', 'W-9 form'],
+      owner: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the Clerk of Courts before any disbursement' },
+        { doc: 'Evidence of ownership (recorded deed or title search)', why: 'Establishes your legal interest in the property at the time the tax deed was issued' },
+        { doc: 'Completed claim form (notarized)', why: 'Florida Statute §197.582 requires a notarized claim — the Clerk will reject unnotarized submissions' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds paid by the Clerk' },
+        { doc: 'Certificate showing homestead status (if applicable)', why: 'Homestead status may affect priority in competing claims — document it if applicable' },
+      ],
+      heir: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the Clerk of Courts before any disbursement' },
+        { doc: 'Death certificate', why: 'Establishes that the former owner is deceased and you have heirship standing' },
+        { doc: 'Letters of Administration or court order establishing heirship', why: 'Florida courts require formal authority to act for an estate — informal heirship claims are typically rejected' },
+        { doc: 'Completed claim form (notarized)', why: 'Florida Statute §197.582 requires a notarized claim — the Clerk will reject unnotarized submissions' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds paid by the Clerk' },
+      ],
+      assignee: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the Clerk of Courts before any disbursement' },
+        { doc: 'Notarized assignment of rights from former owner or heir', why: 'The Clerk requires a notarized assignment — verbal or unsigned transfers are not recognized' },
+        { doc: "Assignor's proof of ownership", why: 'The Clerk must verify the assignor had a valid, transferable interest' },
+        { doc: 'Completed claim form (notarized)', why: 'Florida Statute §197.582 requires a notarized claim — the Clerk will reject unnotarized submissions' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds paid by the Clerk' },
+      ],
+      lienholder: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the Clerk of Courts before any disbursement' },
+        { doc: 'Recorded mortgage, lien, or judgment', why: 'Only recorded liens qualify — the recording date must precede the tax deed issuance' },
+        { doc: 'Amount-due statement / payoff figure', why: 'Clerk disburses only up to your documented lien balance — competing claimants may challenge a higher figure' },
+        { doc: 'Completed claim form (notarized)', why: 'Florida Statute §197.582 requires a notarized claim — the Clerk will reject unnotarized submissions' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds paid by the Clerk' },
+      ],
+      poa: [
+        { doc: 'Government-issued photo ID', why: 'Identity verification required by the Clerk of Courts before any disbursement' },
+        { doc: 'Original Power of Attorney (durable, notarized)', why: 'Florida courts require a durable, notarized POA — non-durable or unnotarized POAs will be rejected' },
+        { doc: "Principal's evidence of interest", why: 'Proves the principal has a valid underlying claim you are authorized to pursue' },
+        { doc: 'Completed claim form (notarized)', why: 'Florida Statute §197.582 requires a notarized claim — the Clerk will reject unnotarized submissions' },
+        { doc: 'W-9 form', why: 'Required for IRS 1099 reporting on surplus proceeds paid by the Clerk' },
+      ],
     },
   },
 };
@@ -211,14 +339,14 @@ export default function PacketGenerator() {
     if (!selectedCountyRules || !form.claimant_role) return [];
     const base = selectedCountyRules.role_docs[form.claimant_role] || [];
     const extras = [];
-    if (form.owner_deceased === 'yes' && !base.some(d => d.includes('Death certificate'))) {
-      extras.push('Death certificate of former owner');
+    if (form.owner_deceased === 'yes' && !base.some(d => d.doc?.includes('Death certificate'))) {
+      extras.push({ doc: 'Death certificate of former owner', why: 'Owner is deceased — required to establish heirship standing' });
     }
-    if (form.has_probate === 'yes' && !base.some(d => d.includes('Letters'))) {
-      extras.push('Letters Testamentary or Letters of Administration');
+    if (form.has_probate === 'yes' && !base.some(d => d.doc?.includes('Letters'))) {
+      extras.push({ doc: 'Letters Testamentary or Letters of Administration', why: 'Probate has been opened — court authority document required' });
     }
     if (form.is_homestead === 'yes') {
-      extras.push('Documentation supporting homestead exemption claim');
+      extras.push({ doc: 'Documentation supporting homestead exemption claim', why: 'Homestead status may affect priority in competing claims' });
     }
     return [...base, ...extras];
   }, [selectedCountyRules, form]);
@@ -283,17 +411,43 @@ export default function PacketGenerator() {
             </div>
 
             {selectedCountyRules && (
-              <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
-                <div className="flex items-center gap-2 font-medium text-foreground">
-                  <MapPin className="w-4 h-4 text-primary" />
-                  {selectedCounty?.name}, {selectedCounty?.state} — County rules loaded
+              <div className="space-y-3">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-medium text-foreground">
+                    <MapPin className="w-4 h-4 text-primary" />
+                    {selectedCounty?.name}, {selectedCounty?.state} — County rules loaded
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-muted-foreground text-xs mt-2">
+                    <span><span className="text-foreground font-medium">Claim type:</span> {selectedCountyRules.claim_type.replace(/_/g, ' ')}</span>
+                    <span><span className="text-foreground font-medium">Deadline:</span> {selectedCountyRules.deadline_rule}</span>
+                    <span><span className="text-foreground font-medium">Notarization:</span> {selectedCountyRules.notarization_required ? 'Required' : 'Not required'}</span>
+                    <span><span className="text-foreground font-medium">Filing:</span> {selectedCountyRules.filing_method}</span>
+                  </div>
+                  {selectedCountyRules.last_verified_at && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border mt-2">
+                      <CalendarClock className="w-3.5 h-3.5" />
+                      Rules last verified: <span className="font-medium text-foreground">{selectedCountyRules.last_verified_at}</span>
+                      <span className="mx-1">·</span>
+                      Always confirm the current form and instructions directly with the county office before filing.
+                    </div>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-muted-foreground text-xs mt-2">
-                  <span><span className="text-foreground font-medium">Claim type:</span> {selectedCountyRules.claim_type.replace(/_/g, ' ')}</span>
-                  <span><span className="text-foreground font-medium">Deadline:</span> {selectedCountyRules.deadline_rule}</span>
-                  <span><span className="text-foreground font-medium">Notarization:</span> {selectedCountyRules.notarization_required ? 'Required' : 'Not required'}</span>
-                  <span><span className="text-foreground font-medium">Filing:</span> {selectedCountyRules.filing_method}</span>
-                </div>
+                {selectedCountyRules.notarization_required && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-warning-soft bg-warning-soft px-4 py-3">
+                    <AlertTriangle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" />
+                    <div className="text-xs text-foreground">
+                      <span className="font-semibold">Notarization required.</span> You must have your claim form notarized before submission. Contact a licensed notary before filing — the county will reject unnotarized forms without appeal.
+                    </div>
+                  </div>
+                )}
+                {selectedCountyRules.requires_separate_form_per_parcel && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-critical-soft bg-critical-soft px-4 py-3">
+                    <AlertTriangle className="w-4 h-4 text-critical flex-shrink-0 mt-0.5" />
+                    <div className="text-xs text-foreground">
+                      <span className="font-semibold">Separate form required per parcel.</span> If your claim involves more than one parcel or property, you must submit a separate, complete claim packet for each parcel. A single combined form will be rejected.
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -466,6 +620,17 @@ export default function PacketGenerator() {
               </Card>
             )}
 
+            {/* Notarization + parcel warnings on packet output too */}
+            {selectedCountyRules.requires_separate_form_per_parcel && (
+              <div className="flex items-start gap-3 rounded-lg border border-critical-soft bg-critical-soft p-4">
+                <AlertTriangle className="w-5 h-5 text-critical flex-shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <span className="font-semibold text-foreground">Separate packet required per parcel.</span>{' '}
+                  <span className="text-muted-foreground">If your claim covers more than one parcel, file a complete, separate packet for each one. Combining parcels into one submission will result in rejection.</span>
+                </div>
+              </div>
+            )}
+
             {/* Required documents checklist */}
             <Card className="p-5">
               <div className="flex items-center gap-2 font-semibold text-sm mb-4">
@@ -473,11 +638,19 @@ export default function PacketGenerator() {
                 Required Documents Checklist
                 <Badge variant="secondary" className="ml-auto text-[10px]">{requiredDocs.length} items</Badge>
               </div>
-              <div className="space-y-2.5">
-                {requiredDocs.map((doc, i) => (
+              <div className="space-y-3">
+                {requiredDocs.map((item, i) => (
                   <div key={i} className="flex items-start gap-3 text-sm">
                     <div className="w-5 h-5 rounded border-2 border-border flex-shrink-0 mt-0.5" />
-                    <span className="text-foreground">{doc}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-foreground font-medium">{item.doc}</div>
+                      {item.why && (
+                        <div className="text-xs text-muted-foreground mt-0.5 flex items-start gap-1">
+                          <HelpCircle className="w-3 h-3 flex-shrink-0 mt-0.5" />
+                          {item.why}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -573,6 +746,16 @@ export default function PacketGenerator() {
               />
             )}
 
+            {/* Last verified disclaimer */}
+            {selectedCountyRules.last_verified_at && (
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+                <CalendarClock className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted-foreground" />
+                <span>
+                  <span className="font-semibold text-foreground">Disclaimer:</span> County forms and filing instructions change over time. These rules were last verified on <span className="font-medium text-foreground">{selectedCountyRules.last_verified_at}</span>. You must confirm the current form version, mailing address, and deadline directly with the county office before submitting any claim. OneClickSurplusFunds is not responsible for rejections due to outdated form versions or changed procedures.
+                </span>
+              </div>
+            )}
+
             <div className="flex justify-start">
               <Button variant="ghost" size="sm" onClick={() => { setStep(0); setForm({ state: '', county_slug: '', claimant_role: '', ownership_recorded: '', lien_recorded: '', owner_deceased: '', has_probate: '', claim_assigned: '', is_homestead: '', has_poa: '' }); }}>
                 Start over
@@ -588,12 +771,84 @@ export default function PacketGenerator() {
             <span>County rules shown here are based on verified sources. Always confirm current form versions and deadlines directly with the county office before filing.</span>
           </div>
         )}
+
+        {/* Request unsupported county */}
+        <RequestCountyForm />
       </div>
     </div>
   );
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
+
+function RequestCountyForm() {
+  const [open, setOpen] = useState(false);
+  const [county, setCounty] = useState('');
+  const [state, setState] = useState('');
+  const [note, setNote] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!county || !state) return;
+    await base44.entities.SuggestionSubmission.create({
+      title: `County packet request: ${county}, ${state}`,
+      description: `User requested county packet support for ${county} County, ${state}.${note ? '\n\nAdditional notes: ' + note : ''}`,
+      user_email: 'anonymous',
+    }).catch(() => {});
+    setSubmitted(true);
+  };
+
+  if (submitted) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-success bg-success-soft border border-success-soft rounded-lg px-4 py-3">
+        <CheckCircle2 className="w-4 h-4" />
+        Request received — we'll prioritize {county}, {state} in the next county expansion.
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/20 p-5">
+      <button
+        className="w-full flex items-center justify-between text-sm font-medium text-left"
+        onClick={() => setOpen(o => !o)}
+      >
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <MapPin className="w-4 h-4" />
+          Don't see your county? Request it.
+        </span>
+        <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-4 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[10px] tracking-widest uppercase text-muted-foreground block mb-1">County name</label>
+              <Input placeholder="e.g. San Diego" value={county} onChange={e => setCounty(e.target.value)} className="text-sm" />
+            </div>
+            <div>
+              <label className="text-[10px] tracking-widest uppercase text-muted-foreground block mb-1">State</label>
+              <Input placeholder="e.g. CA" value={state} onChange={e => setState(e.target.value)} className="text-sm" maxLength={2} />
+            </div>
+          </div>
+          <div>
+            <label className="text-[10px] tracking-widest uppercase text-muted-foreground block mb-1">Notes (optional)</label>
+            <Textarea
+              placeholder="How many claims do you have there? Any specific requirements you already know about?"
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              className="text-sm resize-none"
+              rows={2}
+            />
+          </div>
+          <Button size="sm" onClick={handleSubmit} disabled={!county || !state}>
+            <Send className="w-3.5 h-3.5 mr-2" /> Submit Request
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function BasisQuestion({ label, value, onChange }) {
   return (
