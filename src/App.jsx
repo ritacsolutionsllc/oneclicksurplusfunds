@@ -58,6 +58,7 @@ import Contact from '@/pages/Contact';
 import Trust from '@/pages/Trust';
 import HowItWorks from '@/pages/HowItWorks';
 import Sign from '@/pages/Sign';
+import PacketGenerator from '@/pages/PacketGenerator';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -124,6 +125,9 @@ const AuthenticatedApp = () => {
           <Route path="/learn/certification" element={<PlanGate requiredTier="pro" feature="Certification"><Certification /></PlanGate>} />
           <Route path="/learn" element={<PlanGate requiredTier="starter" feature="Learn"><Learn /></PlanGate>} />
           <Route path="/learn/:slug" element={<PlanGate requiredTier="starter" feature="Learn"><LessonDetail /></PlanGate>} />
+
+          {/* Packet Generator (Pro+) */}
+          <Route path="/packet-generator" element={<PlanGate requiredTier="pro" feature="County Packet Generator"><PacketGenerator /></PlanGate>} />
 
           {/* Playbooks (Starter+) */}
           <Route path="/playbooks" element={<PlanGate requiredTier="starter" feature="Playbooks"><Playbooks /></PlanGate>} />

@@ -30,6 +30,7 @@ const NAV = [
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
   { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake, proOnly: true },
   { to: '/pro', label: 'Pro Info Hub', icon: Crown, proOnly: true },
+  { to: '/packet-generator', label: 'County Packet Generator', icon: FileText, proOnly: true },
   // --- Knowledgebase section ---
   { section: 'Knowledgebase' },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
