@@ -1,0 +1,125 @@
+{
+  "name": "GovernanceObjectState",
+  "type": "object",
+  "properties": {
+    "object_type": {
+      "type": "string",
+      "enum": [
+        "county_form",
+        "source_record",
+        "rule_set",
+        "requirement_rule",
+        "pdf_template",
+        "packet_template",
+        "change_event",
+        "review_task",
+        "release_bundle",
+        "claim_packet_policy"
+      ]
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "object_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "under_review",
+        "qa_required",
+        "awaiting_approval",
+        "approved",
+        "released",
+        "suspended",
+        "deprecated",
+        "blocked",
+        "rolled_back"
+      ],
+      "default": "draft"
+    },
+    "previous_lifecycle_state": {
+      "type": "string"
+    },
+    "current_risk_tier": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "critical"
+      ],
+      "default": "moderate"
+    },
+    "current_gate_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "passed",
+        "failed",
+        "waived",
+        "blocked"
+      ],
+      "default": "not_started"
+    },
+    "current_release_status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "qa_blocked",
+        "awaiting_approval",
+        "approved",
+        "deployed",
+        "rolled_back",
+        "cancelled"
+      ]
+    },
+    "last_transition_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_transition_by": {
+      "type": "string"
+    },
+    "blocked_reason": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "object_type",
+    "object_id",
+    "lifecycle_state"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

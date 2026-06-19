@@ -1,0 +1,103 @@
+{
+  "name": "QAChecklist",
+  "type": "object",
+  "properties": {
+    "object_type": {
+      "type": "string",
+      "enum": [
+        "county_form",
+        "source_record",
+        "rule_set",
+        "requirement_rule",
+        "pdf_template",
+        "packet_template",
+        "change_event",
+        "review_task",
+        "release_bundle",
+        "claim_packet_policy"
+      ]
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "object_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "checklist_type": {
+      "type": "string",
+      "enum": [
+        "source_verification",
+        "rule_validation",
+        "mapper_validation",
+        "packet_output_review",
+        "deadline_validation",
+        "mailing_instruction_validation",
+        "crm_impact_review",
+        "release_readiness"
+      ]
+    },
+    "gate_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "passed",
+        "failed",
+        "waived",
+        "blocked"
+      ],
+      "default": "not_started"
+    },
+    "created_by": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "linked_release_bundle": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "object_type",
+    "object_id",
+    "checklist_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

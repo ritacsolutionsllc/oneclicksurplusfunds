@@ -1,0 +1,112 @@
+{
+  "name": "ApprovalRequest",
+  "type": "object",
+  "properties": {
+    "object_type": {
+      "type": "string",
+      "enum": [
+        "county_form",
+        "source_record",
+        "rule_set",
+        "requirement_rule",
+        "pdf_template",
+        "packet_template",
+        "change_event",
+        "review_task",
+        "release_bundle",
+        "claim_packet_policy"
+      ]
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "object_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "approval_role_required": {
+      "type": "string",
+      "enum": [
+        "author",
+        "reviewer",
+        "approver",
+        "qa_reviewer",
+        "release_manager",
+        "admin_override_reviewer"
+      ],
+      "default": "approver"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "needs_changes",
+        "expired"
+      ],
+      "default": "pending"
+    },
+    "requested_by": {
+      "type": "string"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decided_by": {
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "decision_note": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "linked_release_bundle": {
+      "type": "string"
+    },
+    "evidence_links_json": {
+      "type": "string",
+      "description": "JSON array of evidence URLs"
+    },
+    "risk_tier": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "critical"
+      ]
+    }
+  },
+  "required": [
+    "object_type",
+    "object_id",
+    "approval_role_required"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

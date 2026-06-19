@@ -1,0 +1,93 @@
+{
+  "name": "GovernanceAuditLog",
+  "type": "object",
+  "properties": {
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "lifecycle_transition_attempted",
+        "lifecycle_transition_blocked",
+        "lifecycle_transition_completed",
+        "approval_requested",
+        "approval_granted",
+        "approval_rejected",
+        "approval_expired",
+        "qa_checklist_created",
+        "qa_item_passed",
+        "qa_item_failed",
+        "qa_checklist_completed",
+        "qa_checklist_failed",
+        "override_requested",
+        "override_approved",
+        "override_rejected",
+        "override_expired",
+        "override_revoked",
+        "release_bundle_created",
+        "release_deployed",
+        "release_rolled_back",
+        "release_cancelled",
+        "blocker_triggered",
+        "crm_safety_status_changed",
+        "emergency_hotfix_triggered"
+      ]
+    },
+    "object_type": {
+      "type": "string"
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "object_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "actor": {
+      "type": "string"
+    },
+    "actor_name": {
+      "type": "string"
+    },
+    "old_state": {
+      "type": "string"
+    },
+    "new_state": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "linked_release_bundle": {
+      "type": "string"
+    },
+    "meta_json": {
+      "type": "string",
+      "description": "Additional context as JSON"
+    }
+  },
+  "required": [
+    "action_type",
+    "object_type",
+    "object_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {},
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "name": "ReleaseBundle",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "release_type": {
+      "type": "string",
+      "enum": [
+        "normal_release",
+        "emergency_hotfix",
+        "rollback_release",
+        "partial_disable",
+        "staged_enablement"
+      ],
+      "default": "normal_release"
+    },
+    "release_status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "qa_blocked",
+        "awaiting_approval",
+        "approved",
+        "deployed",
+        "rolled_back",
+        "cancelled"
+      ],
+      "default": "planned"
+    },
+    "risk_tier": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high",
+        "critical"
+      ],
+      "default": "moderate"
+    },
+    "includes_objects_json": {
+      "type": "string",
+      "description": "JSON array of {object_type, object_id, object_label}"
+    },
+    "counties_affected_json": {
+      "type": "string",
+      "description": "JSON array of county slugs"
+    },
+    "created_by": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deployed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rollback_available": {
+      "type": "boolean",
+      "default": false
+    },
+    "rollback_reference": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "change_summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "crm_impact_reviewed": {
+      "type": "boolean",
+      "default": false
+    },
+    "open_blockers_resolved": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "name",
+    "release_type",
+    "release_status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "name": "RollbackRecord",
+  "type": "object",
+  "properties": {
+    "related_release_bundle": {
+      "type": "string",
+      "description": "FK to ReleaseBundle"
+    },
+    "rollback_reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "triggered_by": {
+      "type": "string"
+    },
+    "triggered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rolled_back_objects_json": {
+      "type": "string",
+      "description": "JSON array of rolled-back {object_type, object_id, object_label, prior_state}"
+    },
+    "rollback_result": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed"
+      ],
+      "default": "success"
+    },
+    "follow_up_required": {
+      "type": "boolean",
+      "default": true
+    },
+    "follow_up_completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "root_cause_summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "related_release_bundle",
+    "rollback_reason"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

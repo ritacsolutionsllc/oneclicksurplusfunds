@@ -1,0 +1,129 @@
+{
+  "name": "OverrideRequest",
+  "type": "object",
+  "properties": {
+    "object_type": {
+      "type": "string",
+      "enum": [
+        "county_form",
+        "source_record",
+        "rule_set",
+        "requirement_rule",
+        "pdf_template",
+        "packet_template",
+        "change_event",
+        "review_task",
+        "release_bundle",
+        "claim_packet_policy"
+      ]
+    },
+    "object_id": {
+      "type": "string"
+    },
+    "object_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "override_type": {
+      "type": "string",
+      "enum": [
+        "packet_generation_override",
+        "source_verification_override",
+        "rule_release_override",
+        "mapper_release_override",
+        "deadline_override",
+        "claim_block_override",
+        "emergency_hotfix_override"
+      ]
+    },
+    "override_status": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "approved",
+        "rejected",
+        "expired",
+        "revoked"
+      ],
+      "default": "requested"
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "requested_by": {
+      "type": "string"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiration_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "claim_specific",
+        "county_specific",
+        "object_specific",
+        "temporary_global",
+        "release_bundle_specific"
+      ],
+      "default": "object_specific"
+    },
+    "linked_claim": {
+      "type": "string"
+    },
+    "linked_release_bundle": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "after_fact_review_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "after_fact_review_completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "object_type",
+    "object_id",
+    "override_type",
+    "reason"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
