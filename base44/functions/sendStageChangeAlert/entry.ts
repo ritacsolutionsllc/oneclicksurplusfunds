@@ -5,15 +5,32 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 // without manual notifications.
 
 const STAGE_LABEL = {
+  new_intake: 'New Intake',
+  claimant_qualified: 'Claimant Qualified',
+  county_selected: 'County Selected',
+  requirements_generated: 'Requirements Generated',
+  docs_in_progress: 'Documents In Progress',
+  docs_ready: 'Documents Ready',
+  packet_generated: 'Packet Generated',
+  sent_for_signature: 'Sent for Signature',
+  ready_to_submit: 'Ready to Submit',
+  submitted_to_county: 'Submitted to County',
+  county_review: 'County Review',
+  county_info_requested: 'County Requested Info',
+  approved: 'Approved',
+  denied: 'Denied',
+  payment_pending: 'Payment Pending',
+  paid: 'Paid',
+  closed: 'Closed',
+  expired: 'Expired',
+  // legacy
   intake: 'Intake',
   researching: 'Researching',
   outreach: 'Outreach',
-  packet_prep: 'Packet prep',
+  packet_prep: 'Packet Prep',
   submitted: 'Submitted',
-  awaiting_response: 'Awaiting response',
-  approved: 'Approved',
-  paid: 'Paid',
-  closed_lost: 'Closed (lost)',
+  awaiting_response: 'Awaiting Response',
+  closed_lost: 'Closed (Lost)',
 };
 
 Deno.serve(async (req) => {

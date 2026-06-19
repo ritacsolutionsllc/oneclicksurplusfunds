@@ -168,10 +168,32 @@ function PropertyStep({ form, update, county }) {
         <Input value={form.parcel_id} onChange={(e) => update({ parcel_id: e.target.value })} placeholder="APN-001-234-567" />
       </div>
       {county && (
-        <div className="text-xs text-muted-foreground bg-muted/40 border border-border rounded-md p-3">
-          Linked playbook: <span className="text-foreground font-medium">{county.name}, {county.state}</span>
-          {county.fee_cap ? ` · Fee cap ${county.fee_cap}%` : ''}
-          {county.deadline_days ? ` · ${county.deadline_days}-day filing window` : ''}
+        <div className="text-xs bg-muted/40 border border-border rounded-md p-3 space-y-1.5">
+          <div className="font-medium text-foreground">
+            📋 {county.name}, {county.state} county playbook linked
+          </div>
+          <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+            {county.fee_cap && <span>Fee cap: <strong className="text-foreground">{county.fee_cap}%</strong></span>}
+            {county.deadline_days && <span>Filing window: <strong className="text-foreground">{county.deadline_days} days</strong></span>}
+            {county.requires_court && <span className="text-warning font-medium">⚠ Court required</span>}
+            {county.notarization_required && <span className="text-warning font-medium">⚠ Notarization required</span>}
+          </div>
+          {county.claim_form_url && (
+            <a href={county.claim_form_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              📄 Official claim form ↗
+            </a>
+          )}
+          {county.instructions_url && (
+            <a href={county.instructions_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline ml-3">
+              📖 Filing instructions ↗
+            </a>
+          )}
+          {county.mailing_address && (
+            <div className="text-muted-foreground">📬 Mail to: <span className="text-foreground">{county.mailing_address}</span></div>
+          )}
+          {county.office_phone && (
+            <div className="text-muted-foreground">📞 {county.office_phone}</div>
+          )}
         </div>
       )}
     </div>

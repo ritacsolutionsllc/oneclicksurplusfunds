@@ -6,6 +6,7 @@ export const DEFAULT_FILTERS = {
   status: 'all',
   priority: 'all',
   state: 'all',
+  difficulty: 'all',
   sort: 'created_desc',
 };
 
@@ -15,6 +16,12 @@ export function applyClaimFilters(claims, filters) {
     if (filters.status !== 'all' && c.status !== filters.status) return false;
     if (filters.priority !== 'all' && c.priority !== filters.priority) return false;
     if (filters.state !== 'all' && (c.state || '').toUpperCase() !== filters.state) return false;
+    if (filters.difficulty !== 'all') {
+      const r = c._county_easy_rating;
+      if (filters.difficulty === 'easy' && !(r >= 4)) return false;
+      if (filters.difficulty === 'medium' && !(r === 2 || r === 3)) return false;
+      if (filters.difficulty === 'hard' && !(r === 1)) return false;
+    }
     if (q) {
       const hay = [c.owner_name, c.county_name, c.parcel_id, c.state, c.property_addr]
         .filter(Boolean)

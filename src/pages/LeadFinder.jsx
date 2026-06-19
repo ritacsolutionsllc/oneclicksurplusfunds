@@ -48,6 +48,7 @@ export default function LeadFinder() {
   const [countySlug, setCountySlug] = useState('all');
   const [minAmount, setMinAmount] = useState('');
   const [status, setStatus] = useState('all');
+  const [difficulty, setDifficulty] = useState('all');
   const [page, setPage] = useState(0);
   const [selectedIds, setSelectedIds] = useState(new Set());
 
@@ -77,12 +78,21 @@ export default function LeadFinder() {
     if (state !== 'all') leads = leads.filter((l) => countyBySlug[l.county_slug]?.state === state);
     if (countySlug !== 'all') leads = leads.filter((l) => l.county_slug === countySlug);
     if (status !== 'all') leads = leads.filter((l) => l.status === status);
+    if (difficulty !== 'all') {
+      leads = leads.filter((l) => {
+        const r = countyBySlug[l.county_slug]?.easy_rating;
+        if (difficulty === 'easy') return r >= 4;
+        if (difficulty === 'medium') return r === 2 || r === 3;
+        if (difficulty === 'hard') return r === 1;
+        return true;
+      });
+    }
     if (minAmount) {
       const n = parseFloat(minAmount);
       if (!isNaN(n)) leads = leads.filter((l) => (l.surplus_amount || 0) >= n);
     }
     return leads;
-  }, [allLeads, state, countySlug, minAmount, status, userIsPro, countyBySlug]);
+  }, [allLeads, state, countySlug, minAmount, status, difficulty, userIsPro, countyBySlug]);
 
   const cap = maxVisibleLeads(userPlan);
   const capped = filtered.slice(0, cap);
@@ -188,7 +198,7 @@ export default function LeadFinder() {
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-6">
         {/* Filters */}
         <Card className="p-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <FilterField label="State">
               <MobileSelect
                 value={state}
@@ -256,8 +266,21 @@ export default function LeadFinder() {
                 </Select>
               </MobileSelect>
             </FilterField>
+            <FilterField label="Difficulty">
+              <MobileSelect
+                value={difficulty}
+                onValueChange={(v) => { setDifficulty(v); setPage(0); }}
+                label="Difficulty"
+                options={[
+                  { value: 'all', label: 'Any difficulty' },
+                  { value: 'easy', label: '🟢 Easy' },
+                  { value: 'medium', label: '🟡 Medium' },
+                  { value: 'hard', label: '🔴 Hard' },
+                ]}
+              />
+            </FilterField>
             <FilterField label=" ">
-              <Button variant="outline" className="w-full" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setPage(0); }}>
+              <Button variant="outline" className="w-full" onClick={() => { setState('all'); setCountySlug('all'); setMinAmount(''); setStatus('all'); setDifficulty('all'); setPage(0); }}>
                 <Search className="w-4 h-4 mr-1.5" /> Reset
               </Button>
             </FilterField>

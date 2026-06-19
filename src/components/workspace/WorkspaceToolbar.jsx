@@ -21,6 +21,13 @@ const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },
 ];
 
+const DIFFICULTY_OPTIONS = [
+  { value: 'all', label: 'Any difficulty' },
+  { value: 'easy', label: '🟢 Easy' },
+  { value: 'medium', label: '🟡 Medium' },
+  { value: 'hard', label: '🔴 Hard' },
+];
+
 const SORT_OPTIONS = [
   { value: 'created_desc', label: 'Newest first' },
   { value: 'created_asc', label: 'Oldest first' },
@@ -37,10 +44,11 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
     filters.status !== 'all' ||
     filters.priority !== 'all' ||
     filters.state !== 'all' ||
+    filters.difficulty !== 'all' ||
     filters.sort !== 'created_desc';
 
   const reset = () =>
-    setFilters({ query: '', status: 'all', priority: 'all', state: 'all', sort: 'created_desc' });
+    setFilters({ query: '', status: 'all', priority: 'all', state: 'all', difficulty: 'all', sort: 'created_desc' });
 
   return (
     <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap items-center gap-2">
@@ -77,6 +85,13 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
           </SelectContent>
         </Select>
       )}
+
+      <Select value={filters.difficulty || 'all'} onValueChange={(v) => update({ difficulty: v })}>
+        <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {DIFFICULTY_OPTIONS.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
+        </SelectContent>
+      </Select>
 
       <Select value={filters.sort} onValueChange={(v) => update({ sort: v })}>
         <SelectTrigger className="w-[180px]">

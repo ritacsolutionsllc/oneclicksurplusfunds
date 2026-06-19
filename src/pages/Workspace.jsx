@@ -9,7 +9,8 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine } from 'lucide-react';
+import SignaturesView from '@/components/workspace/SignaturesView';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ExportClaimsButton from '@/components/workspace/ExportClaimsButton';
@@ -33,7 +34,7 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const VALID_VIEWS = ['status', 'kanban', 'list'];
+  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures'];
   const [view, setViewState] = useState(() => {
     const v = searchParams.get('view');
     return VALID_VIEWS.includes(v) ? v : 'status';
@@ -119,7 +120,26 @@ export default function Workspace() {
           county = matches?.[0] || null;
         }
       } catch (_) { /* ignore */ }
-      // 3. Auto-generate task checklist
+
+      // 3. Auto-populate county packet/filing data into claim notes
+      if (county) {
+        const packetParts = [];
+        if (county.claim_form_url) packetParts.push(`Claim form: ${county.claim_form_url}`);
+        if (county.instructions_url) packetParts.push(`Instructions: ${county.instructions_url}`);
+        if (county.mailing_address) packetParts.push(`Mail to: ${county.mailing_address}`);
+        if (county.supporting_docs) packetParts.push(`Required docs: ${county.supporting_docs}`);
+        if (county.deadline_rule) packetParts.push(`Deadline rule: ${county.deadline_rule}`);
+        if (packetParts.length > 0) {
+          const countyNotes = `[Auto-filled from ${county.name}, ${county.state} county record]\n${packetParts.join('\n')}`;
+          await base44.entities.Claim.update(created.id, {
+            county_process_notes: countyNotes,
+            county_slug: county.slug,
+            ...(county.fee_cap && !created.fee_cap ? { fee_cap: county.fee_cap } : {}),
+          });
+        }
+      }
+
+      // 4. Auto-generate task checklist
       const tasks = buildClaimTasks(created, county);
       if (tasks.length > 0) {
         await base44.entities.Task.bulkCreate(tasks);
@@ -213,6 +233,13 @@ export default function Workspace() {
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
                 <List className="w-3.5 h-3.5" /> List
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('signatures')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'signatures' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <PenLine className="w-3.5 h-3.5" /> Signatures
               </button>
             </div>
             <Button onClick={handleNew}>
@@ -353,6 +380,16 @@ export default function Workspace() {
               </section>
             )}
           </>
+        )}
+
+        {view === 'signatures' && (
+          <section>
+            <div className="mb-5">
+              <h2 className="font-display text-2xl">Signature tracker</h2>
+              <p className="text-muted-foreground text-sm mt-1">Pending and completed signatures for all your claim documents.</p>
+            </div>
+            <SignaturesView claims={claims} />
+          </section>
         )}
 
         {!userIsPro && <UpgradeCTA title="Run an unlimited pipeline" description="Pro removes the claim cap and unlocks agreements, full activity timeline, OSINT integration, and export." />}

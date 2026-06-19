@@ -17,6 +17,7 @@ import RecentActivity from '@/components/dashboard/RecentActivity';
 import ProInsightsPanel from '@/components/dashboard/ProInsightsPanel';
 import SupportCard from '@/components/dashboard/SupportCard';
 import AnnouncementBanner from '@/components/dashboard/AnnouncementBanner';
+import LifetimeOfferBanner from '@/components/dashboard/LifetimeOfferBanner';
 import FirstRunGuide from '@/components/dashboard/FirstRunGuide';
 import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
@@ -117,6 +118,9 @@ export default function Dashboard() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
+        {/* July 4th Lifetime offer countdown */}
+        <LifetimeOfferBanner user={user} />
+
         {/* Announcement banner */}
         <AnnouncementBanner />
 
