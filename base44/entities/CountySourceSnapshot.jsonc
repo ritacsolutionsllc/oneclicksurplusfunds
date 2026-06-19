@@ -1,0 +1,81 @@
+{
+  "name": "CountySourceSnapshot",
+  "type": "object",
+  "properties": {
+    "monitor_id": {
+      "type": "string",
+      "description": "FK to CountySourceMonitor"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "final_url": {
+      "type": "string"
+    },
+    "http_status": {
+      "type": "integer"
+    },
+    "page_title": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "extracted_text_hash": {
+      "type": "string"
+    },
+    "raw_file_hash": {
+      "type": "string"
+    },
+    "revision_text_found": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "revision_date_found": {
+      "type": "string"
+    },
+    "visible_link_list_json": {
+      "type": "string",
+      "description": "JSON array of discovered links"
+    },
+    "extracted_content_snippet": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "access_status": {
+      "type": "string",
+      "enum": [
+        "accessible",
+        "broken",
+        "redirected",
+        "requires_login",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "monitor_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "CountySyncImpact",
+  "type": "object",
+  "properties": {
+    "change_event_id": {
+      "type": "string"
+    },
+    "rule_set_id": {
+      "type": "string"
+    },
+    "pdf_template_config_id": {
+      "type": "string"
+    },
+    "impacts_rule_engine": {
+      "type": "boolean",
+      "default": false
+    },
+    "impacts_pdf_mapper": {
+      "type": "boolean",
+      "default": false
+    },
+    "impacts_packet_generator": {
+      "type": "boolean",
+      "default": false
+    },
+    "impacts_submission_ops": {
+      "type": "boolean",
+      "default": false
+    },
+    "impacts_claim_crm": {
+      "type": "boolean",
+      "default": false
+    },
+    "sync_impact_summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requires_manual_approval": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "change_event_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

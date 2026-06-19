@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Search, Users, FileText, LayoutDashboard, AlertTriangle, Clock, Send, Plus } from 'lucide-react';
+import ClaimDocVerificationBadge from '@/components/crm/ClaimDocVerificationBadge';
 import DeadlineBadge, { StageBadge } from '@/components/crm/DeadlineBadge';
 import CrmOpsDashboard from '@/components/crm/CrmOpsDashboard';
 import { CLAIM_STAGE_LABEL, getStageGroup } from '@/lib/claimStageLabels';
@@ -52,6 +53,17 @@ export default function Crm() {
     queryKey: ['claims'],
     queryFn: () => base44.entities.Claim.list('-updated_date', 200),
   });
+
+  const { data: verificationSnapshots = [] } = useQuery({
+    queryKey: ['claim_verification_snapshots'],
+    queryFn: () => base44.entities.ClaimVerificationSnapshot.list('-last_computed_at', 200),
+  });
+
+  const verificationMap = useMemo(() => {
+    const m = {};
+    verificationSnapshots.forEach(s => { m[s.claim_id] = s; });
+    return m;
+  }, [verificationSnapshots]);
 
   const { data: claimants = [], isLoading: claimantsLoading } = useQuery({
     queryKey: ['claimants'],
@@ -135,6 +147,7 @@ export default function Crm() {
                       <th className="text-left px-4 py-3">Stage</th>
                       <th className="text-left px-4 py-3">Amount</th>
                       <th className="text-left px-4 py-3">Deadline</th>
+                      <th className="text-left px-4 py-3">Doc Verification</th>
                       <th className="text-left px-4 py-3">Follow-up</th>
                     </tr>
                   </thead>
@@ -154,6 +167,9 @@ export default function Crm() {
                           <td className="px-4 py-3 font-medium">{c.amount ? formatCurrency(c.amount) : '—'}</td>
                           <td className="px-4 py-3">
                             {c.deadline_date ? <DeadlineBadge deadlineDate={c.deadline_date} /> : <span className="text-muted-foreground text-xs">—</span>}
+                          </td>
+                          <td className="px-4 py-3">
+                            <ClaimDocVerificationBadge snapshot={verificationMap[c.id]} compact />
                           </td>
                           <td className="px-4 py-3 text-xs text-muted-foreground">
                             {c.next_followup_date ? format(new Date(c.next_followup_date), 'MMM d') : '—'}

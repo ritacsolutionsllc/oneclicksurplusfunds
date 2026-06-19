@@ -1,0 +1,107 @@
+{
+  "name": "CountyReviewTask",
+  "type": "object",
+  "properties": {
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "county_form_id": {
+      "type": "string"
+    },
+    "change_event_id": {
+      "type": "string"
+    },
+    "task_type": {
+      "type": "string",
+      "enum": [
+        "source_review",
+        "form_reverification",
+        "rule_revalidation",
+        "mapper_retest",
+        "packet_regeneration_review",
+        "county_contact_recheck",
+        "broken_link_repair",
+        "deadline_rule_review"
+      ],
+      "default": "source_review"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "blocked",
+        "completed",
+        "dismissed"
+      ],
+      "default": "open"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "medium"
+    },
+    "assigned_user": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "instructions": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "created_by_actor_type": {
+      "type": "string",
+      "enum": [
+        "system_auto",
+        "admin_manual",
+        "monitor_trigger"
+      ],
+      "default": "system_auto"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completion_note": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "task_type",
+    "summary"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

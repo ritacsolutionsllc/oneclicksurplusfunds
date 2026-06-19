@@ -51,6 +51,7 @@ import ClaimAuditTrail from '@/components/comms/ClaimAuditTrail';
 import ClaimHealthStrip from '@/components/comms/ClaimHealthStrip';
 import ClaimantPreferenceCard from '@/components/comms/ClaimantPreferenceCard';
 import SubmissionPacketPanel from '@/components/submission/SubmissionPacketPanel';
+import ClaimVerificationHealthPanel from '@/components/crm/ClaimVerificationHealthPanel';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -247,6 +248,7 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="submission" className="mt-6 space-y-6">
+          <ClaimVerificationHealthPanel claimId={id} countySlug={claim.county_slug} />
           <ClaimSubmissionDetails claim={claim} />
           <SubmissionPanel claim={claim} />
           <SubmissionPacketPanel claim={claim} />

@@ -64,6 +64,7 @@ import Communications from '@/pages/Communications';
 import SubmissionOps from '@/pages/SubmissionOps';
 import CountyRuleEditor from '@/pages/CountyRuleEditor';
 import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
+import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -167,6 +168,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/rule-engine" element={<CountyRuleEditor />} />
           <Route path="/admin/form-library" element={<FormLibraryAdmin />} />
+          <Route path="/admin/county-monitor" element={<CountyMonitorAdmin />} />
         </Route>
       </Route>
 

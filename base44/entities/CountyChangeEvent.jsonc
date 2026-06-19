@@ -1,0 +1,108 @@
+{
+  "name": "CountyChangeEvent",
+  "type": "object",
+  "properties": {
+    "monitor_id": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "county_form_id": {
+      "type": "string"
+    },
+    "previous_snapshot_id": {
+      "type": "string"
+    },
+    "current_snapshot_id": {
+      "type": "string"
+    },
+    "detected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "change_type": {
+      "type": "string",
+      "enum": [
+        "no_change",
+        "link_change",
+        "checksum_change",
+        "revision_change",
+        "text_change",
+        "structural_change",
+        "content_drift",
+        "access_change",
+        "broken_link",
+        "redirect_change"
+      ],
+      "default": "no_change"
+    },
+    "drift_severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "info"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "diff_excerpt": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "impacted_components_json": {
+      "type": "string",
+      "description": "JSON array of impacted system components"
+    },
+    "auto_task_created": {
+      "type": "boolean",
+      "default": false
+    },
+    "reviewed": {
+      "type": "boolean",
+      "default": false
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "monitor_id",
+    "change_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

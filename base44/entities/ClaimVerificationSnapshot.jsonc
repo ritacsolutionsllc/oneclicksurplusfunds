@@ -1,0 +1,116 @@
+{
+  "name": "ClaimVerificationSnapshot",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "rule_set_id": {
+      "type": "string"
+    },
+    "crm_document_verification_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "verified_current",
+        "verified_with_warning",
+        "stale_review_needed",
+        "source_changed_review_needed",
+        "broken_source",
+        "mapper_review_needed",
+        "rules_review_needed",
+        "blocked"
+      ],
+      "default": "not_started"
+    },
+    "readiness_impact": {
+      "type": "string",
+      "enum": [
+        "none",
+        "info",
+        "warning",
+        "blocking"
+      ],
+      "default": "none"
+    },
+    "stale_source_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "broken_source_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "changed_source_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "mapper_review_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "rules_review_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "open_review_tasks_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_computed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "claim_id"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
