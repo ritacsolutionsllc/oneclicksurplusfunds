@@ -1,0 +1,83 @@
+{
+  "name": "EscalationRule",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 150
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "trigger_key": {
+      "type": "string",
+      "enum": [
+        "no_claimant_response",
+        "no_county_ack",
+        "deficiency_due_soon",
+        "payment_missing_after_approval",
+        "stale_claim_no_activity",
+        "docs_incomplete_threshold",
+        "submission_unacknowledged",
+        "other"
+      ]
+    },
+    "threshold_days": {
+      "type": "integer",
+      "description": "Days before trigger fires"
+    },
+    "escalation_level": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "urgent",
+        "manager_review"
+      ],
+      "default": "warning"
+    },
+    "create_reminder": {
+      "type": "boolean",
+      "default": true
+    },
+    "create_draft_message": {
+      "type": "boolean",
+      "default": false
+    },
+    "notify_owner": {
+      "type": "boolean",
+      "default": true
+    },
+    "notify_admin": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "name",
+    "trigger_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

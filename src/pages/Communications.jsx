@@ -1,11 +1,12 @@
 import React from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { LayoutDashboard, MessageSquare, Bell, Building2, FileText, DollarSign } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, Bell, Building2, DollarSign, ShieldAlert } from 'lucide-react';
 import CommsOpsDashboard from '@/components/comms/CommsOpsDashboard';
 import CommTemplatesManager from '@/components/comms/CommTemplatesManager';
 import CountyContactsManager from '@/components/comms/CountyContactsManager';
 import CommsRemindersQueue from '@/components/comms/CommsRemindersQueue';
 import CommsPaymentsQueue from '@/components/comms/CommsPaymentsQueue';
+import EscalationRulesManager from '@/components/comms/EscalationRulesManager';
 
 export default function Communications() {
   return (
@@ -25,6 +26,7 @@ export default function Communications() {
           <TabsTrigger value="payments"><DollarSign className="w-3.5 h-3.5 mr-1.5" /> Payments</TabsTrigger>
           <TabsTrigger value="templates"><MessageSquare className="w-3.5 h-3.5 mr-1.5" /> Templates</TabsTrigger>
           <TabsTrigger value="county_contacts"><Building2 className="w-3.5 h-3.5 mr-1.5" /> County Contacts</TabsTrigger>
+          <TabsTrigger value="escalation_rules"><ShieldAlert className="w-3.5 h-3.5 mr-1.5" /> Escalation Rules</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard">
@@ -45,6 +47,10 @@ export default function Communications() {
 
         <TabsContent value="county_contacts">
           <CountyContactsManager />
+        </TabsContent>
+
+        <TabsContent value="escalation_rules">
+          <EscalationRulesManager />
         </TabsContent>
       </Tabs>
     </div>

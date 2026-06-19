@@ -12,6 +12,7 @@ import { ChannelBadge } from './CommsBadge';
 import { Plus, Edit2, Trash2, Eye, Search, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { COMM_TEMPLATE_SEEDS } from '@/lib/commTemplateSeeds';
+// resolveMergeFields sourced from commsEnums via commTemplateSeeds re-export
 
 const CATEGORY_OPTIONS = [
   { value: 'welcome_intake', label: 'Welcome / Intake' },

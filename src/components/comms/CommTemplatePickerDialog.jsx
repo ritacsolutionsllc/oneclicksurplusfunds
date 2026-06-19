@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ChannelBadge } from './CommsBadge';
 import { Search, AlertCircle, Eye } from 'lucide-react';
-import { resolveMergeFields } from '@/lib/commTemplateSeeds';
+import { resolveMergeFields } from '@/lib/commsEnums';
 import { format } from 'date-fns';
 
 function buildMergeData(claim) {

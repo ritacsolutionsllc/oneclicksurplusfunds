@@ -47,6 +47,9 @@ import ClaimRemindersPanel from '@/components/comms/ClaimRemindersPanel';
 import CountyCorrespondencePanel from '@/components/comms/CountyCorrespondencePanel';
 import ClaimPaymentPanel from '@/components/comms/ClaimPaymentPanel';
 import ClaimEscalationPanel from '@/components/comms/ClaimEscalationPanel';
+import ClaimAuditTrail from '@/components/comms/ClaimAuditTrail';
+import ClaimHealthStrip from '@/components/comms/ClaimHealthStrip';
+import ClaimantPreferenceCard from '@/components/comms/ClaimantPreferenceCard';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -160,6 +163,7 @@ export default function ClaimDetail() {
 
       <div className="mt-4">
         <ClaimStickyHeader claim={claim} />
+        <ClaimHealthStrip claim={claim} />
       </div>
 
       <div className="mt-6">
@@ -255,11 +259,13 @@ export default function ClaimDetail() {
         </TabsContent>
 
         <TabsContent value="comms" className="mt-6 space-y-5">
+          <ClaimantPreferenceCard claim={claim} />
           <ClaimMessagesPanel claim={claim} />
           <ClaimRemindersPanel claim={claim} />
           <CountyCorrespondencePanel claim={claim} />
           <ClaimPaymentPanel claim={claim} />
           <ClaimEscalationPanel claim={claim} />
+          <ClaimAuditTrail claim={claim} />
         </TabsContent>
       </Tabs>
     </div>

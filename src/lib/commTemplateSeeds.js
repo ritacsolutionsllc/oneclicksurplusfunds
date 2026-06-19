@@ -1,4 +1,8 @@
 // Seed data for built-in communication templates
+// resolveMergeFields and MERGE_FIELDS are now canonical in lib/commsEnums.js
+// This file is kept for the CommTemplatesManager "Load Starter Templates" button.
+export { resolveMergeFields, MERGE_FIELDS } from './commsEnums.js';
+
 export const COMM_TEMPLATE_SEEDS = [
   {
     name: 'Welcome — New Claimant Intake',
@@ -272,33 +276,3 @@ If we do not hear back, we will reach out by phone.
     merge_fields_used: ['claimant_first_name', 'county_name', 'assigned_staff_name', 'support_email'],
   },
 ];
-
-export const MERGE_FIELDS = [
-  { key: 'claimant_first_name', label: 'Claimant First Name', example: 'Jane' },
-  { key: 'claimant_full_name', label: 'Claimant Full Name', example: 'Jane Smith' },
-  { key: 'county_name', label: 'County Name', example: 'Riverside County' },
-  { key: 'state_name', label: 'State Name', example: 'California' },
-  { key: 'claim_type', label: 'Claim Type', example: 'Tax Sale Excess Proceeds' },
-  { key: 'parcel_number', label: 'Parcel Number', example: '123-456-789' },
-  { key: 'deadline_date', label: 'Deadline Date', example: 'March 15, 2025' },
-  { key: 'missing_docs_list', label: 'Missing Docs List', example: '- Photo ID\n- Death Certificate' },
-  { key: 'required_docs_summary', label: 'Required Docs Summary', example: 'Photo ID; Recorded Deed' },
-  { key: 'submission_date', label: 'Submission Date', example: 'January 10, 2025' },
-  { key: 'follow_up_date', label: 'Follow-up Date', example: 'February 1, 2025' },
-  { key: 'approved_amount', label: 'Approved Amount', example: '$12,500.00' },
-  { key: 'payment_expected_date', label: 'Payment Expected Date', example: 'April 2025' },
-  { key: 'assigned_staff_name', label: 'Assigned Staff Name', example: 'Michael R.' },
-  { key: 'support_email', label: 'Support Email', example: 'support@oneclicksurplusfunds.com' },
-  { key: 'county_contact_name', label: 'County Contact Name', example: 'Tax Collector Office' },
-  { key: 'claim_reference', label: 'Claim Reference #', example: 'CLM-2025-001' },
-  { key: 'tracking_number', label: 'Tracking Number', example: '9400111899223456789012' },
-  { key: 'documents_submitted_list', label: 'Documents Submitted List', example: '- Claim Form\n- Photo ID\n- Deed' },
-];
-
-export function resolveMergeFields(template, data = {}) {
-  let text = template;
-  for (const [key, value] of Object.entries(data)) {
-    text = text.replace(new RegExp(`\\{\\{${key}\\}\\}`, 'g'), value || '');
-  }
-  return text;
-}

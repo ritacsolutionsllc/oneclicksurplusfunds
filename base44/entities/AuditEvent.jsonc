@@ -1,0 +1,110 @@
+{
+  "name": "AuditEvent",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "claimant_id": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "actor_type": {
+      "type": "string",
+      "enum": [
+        "user",
+        "automation",
+        "system"
+      ],
+      "default": "user"
+    },
+    "actor_user": {
+      "type": "string",
+      "description": "Email of acting user"
+    },
+    "audit_category": {
+      "type": "string",
+      "enum": [
+        "claim",
+        "claimant",
+        "document",
+        "packet",
+        "communication",
+        "reminder",
+        "submission",
+        "deficiency",
+        "county_contact",
+        "payment",
+        "reconciliation",
+        "escalation",
+        "override"
+      ],
+      "default": "claim"
+    },
+    "event_action": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "old_value_json": {
+      "type": "string",
+      "description": "JSON string of previous value"
+    },
+    "new_value_json": {
+      "type": "string",
+      "description": "JSON string of new value"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "related_message_id": {
+      "type": "string"
+    },
+    "related_submission_id": {
+      "type": "string"
+    },
+    "related_payment_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "audit_category",
+    "event_action"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

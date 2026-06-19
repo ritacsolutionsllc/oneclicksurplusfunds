@@ -1,0 +1,83 @@
+{
+  "name": "ClaimantPreference",
+  "type": "object",
+  "properties": {
+    "claimant_id": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "email_opt_in": {
+      "type": "boolean",
+      "default": true
+    },
+    "sms_opt_in": {
+      "type": "boolean",
+      "default": false
+    },
+    "preferred_channel": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms",
+        "phone",
+        "mail"
+      ],
+      "default": "email"
+    },
+    "do_not_contact": {
+      "type": "boolean",
+      "default": false
+    },
+    "quiet_hours_start": {
+      "type": "string",
+      "description": "HH:MM e.g. 21:00"
+    },
+    "quiet_hours_end": {
+      "type": "string",
+      "description": "HH:MM e.g. 08:00"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "claimant_id"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
