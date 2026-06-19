@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { Menu, X, LayoutDashboard, ArrowRight } from 'lucide-react';
+import { Menu, X, LayoutDashboard, ArrowRight, LogIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -54,11 +54,15 @@ export default function PublicNav() {
             </Link>
           ) : (
             <>
-              <Button variant="ghost" size="sm" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
-                Log in
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-primary/30 font-semibold px-5"
+                onClick={() => base44.auth.redirectToLogin(window.location.href)}
+              >
+                <LogIn className="w-4 h-4 mr-1.5" /> Log In
               </Button>
               <Link to="/signup">
-                <Button size="sm">Start Free</Button>
+                <Button size="sm" variant="outline">Start Free</Button>
               </Link>
             </>
           )}
@@ -72,6 +76,19 @@ export default function PublicNav() {
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
+
+      {/* Mobile hint bar — only for guests */}
+      {!isAuthed && (
+        <div className="lg:hidden flex items-center justify-between gap-3 px-5 py-2 bg-primary text-primary-foreground text-xs font-medium">
+          <span>Already have an account? Tap <strong>☰</strong> (top right) for the menu.</span>
+          <button
+            className="shrink-0 underline underline-offset-2 font-semibold whitespace-nowrap"
+            onClick={() => base44.auth.redirectToLogin(window.location.href)}
+          >
+            Log In →
+          </button>
+        </div>
+      )}
 
       <div className={cn('lg:hidden overflow-hidden transition-all', open ? 'max-h-96 border-t border-border' : 'max-h-0')}>
         <div className="px-5 py-3 space-y-1">
