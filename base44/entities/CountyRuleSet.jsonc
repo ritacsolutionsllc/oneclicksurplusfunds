@@ -1,0 +1,164 @@
+{
+  "name": "CountyRuleSet",
+  "type": "object",
+  "properties": {
+    "county_slug": {
+      "type": "string",
+      "description": "FK to County.slug"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "description": "2-letter state code"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "global_default",
+        "state_default",
+        "county_override"
+      ],
+      "default": "county_override"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale_excess_proceeds",
+        "tax_deed_surplus",
+        "foreclosure_surplus",
+        "unclaimed_funds_other"
+      ],
+      "default": "tax_sale_excess_proceeds"
+    },
+    "active": {
+      "type": "boolean",
+      "default": false
+    },
+    "validation_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "production_ready",
+        "deprecated",
+        "broken"
+      ],
+      "default": "draft"
+    },
+    "version_label": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "source_links_json": {
+      "type": "string",
+      "description": "JSON array of source URLs"
+    },
+    "maintained_by": {
+      "type": "string"
+    },
+    "last_reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "separate_claim_per_parcel": {
+      "type": "boolean",
+      "default": false
+    },
+    "must_be_postmarked_by_deadline": {
+      "type": "boolean",
+      "default": false
+    },
+    "must_be_received_by_deadline": {
+      "type": "boolean",
+      "default": false
+    },
+    "files_reviewed_only_after_deadline": {
+      "type": "boolean",
+      "default": false
+    },
+    "originals_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "notarized_claim_form_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "allows_assignment": {
+      "type": "boolean",
+      "default": false
+    },
+    "filing_methods": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "filing_office": {
+      "type": "string"
+    },
+    "filing_address": {
+      "type": "string"
+    },
+    "filing_department": {
+      "type": "string"
+    },
+    "filing_phone": {
+      "type": "string"
+    },
+    "filing_email": {
+      "type": "string"
+    },
+    "filing_portal_url": {
+      "type": "string"
+    },
+    "in_person_allowed": {
+      "type": "boolean",
+      "default": true
+    },
+    "portal_allowed": {
+      "type": "boolean",
+      "default": false
+    },
+    "state_law_citation": {
+      "type": "string"
+    },
+    "county_disclaimer_text": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "state",
+    "scope",
+    "claim_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

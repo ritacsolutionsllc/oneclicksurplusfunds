@@ -6,7 +6,8 @@ import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Shield } from 'lucide-react';
+import { Shield, Layers } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
 import FeedbackInbox from '@/components/admin/FeedbackInbox';
@@ -63,6 +64,7 @@ export default function Admin() {
             <TabsTrigger value="rewards">Rewards</TabsTrigger>
             <TabsTrigger value="feedback">Feedback</TabsTrigger>
             <TabsTrigger value="county-forms">County Forms</TabsTrigger>
+            <TabsTrigger value="rule-engine">Rule Engine</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -131,6 +133,24 @@ export default function Admin() {
 
           <TabsContent value="county-forms">
             <CountyFormsEditor />
+          </TabsContent>
+
+          <TabsContent value="rule-engine">
+            <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
+              <Layers className="w-10 h-10 text-primary opacity-70" />
+              <div>
+                <div className="font-display text-2xl mb-2">County Packet Rule Engine</div>
+                <p className="text-muted-foreground text-sm max-w-md">
+                  Configure county-specific packet requirements, filing deadlines, conditional document logic,
+                  and instruction blocks. Rules drive the packet generator, intake wizard, and CRM checklists.
+                </p>
+              </div>
+              <Link to="/admin/rule-engine">
+                <button className="bg-primary text-primary-foreground px-6 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
+                  Open Rule Engine Editor
+                </button>
+              </Link>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

@@ -1,0 +1,126 @@
+{
+  "name": "CountyRequirementOutput",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "rule_set_id": {
+      "type": "string"
+    },
+    "requirement_key": {
+      "type": "string"
+    },
+    "requirement_type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "required",
+        "conditional",
+        "optional",
+        "prohibited",
+        "informational"
+      ],
+      "default": "required"
+    },
+    "generated_reason": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "generated_from_rule": {
+      "type": "string",
+      "description": "FK to CountyRequirementRule"
+    },
+    "display_label": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "help_text": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "sort_order": {
+      "type": "integer",
+      "default": 0
+    },
+    "blocking": {
+      "type": "boolean",
+      "default": false
+    },
+    "notarization_required": {
+      "type": "boolean",
+      "default": false
+    },
+    "show_in_checklist": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_in_packet": {
+      "type": "boolean",
+      "default": true
+    },
+    "show_in_intake": {
+      "type": "boolean",
+      "default": true
+    },
+    "evaluated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "claim_id",
+    "requirement_key",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "name": "CountyDeadlineRule",
+  "type": "object",
+  "properties": {
+    "rule_set_id": {
+      "type": "string",
+      "description": "FK to CountyRuleSet"
+    },
+    "deadline_name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "trigger_type": {
+      "type": "string",
+      "enum": [
+        "tax_deed_recording_date",
+        "notice_mailed_date",
+        "sale_date",
+        "county_decision_date",
+        "manual",
+        "unknown"
+      ],
+      "default": "tax_deed_recording_date"
+    },
+    "trigger_offset_days": {
+      "type": "integer"
+    },
+    "deadline_description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "filing_window_type": {
+      "type": "string",
+      "enum": [
+        "postmark",
+        "received",
+        "filed",
+        "unknown"
+      ],
+      "default": "received"
+    },
+    "warning_threshold_days": {
+      "type": "integer",
+      "default": 30,
+      "description": "Days before deadline to show warning"
+    },
+    "critical_threshold_days": {
+      "type": "integer",
+      "default": 7,
+      "description": "Days before deadline to show critical alert"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "source_reference": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "rule_set_id",
+    "deadline_name",
+    "trigger_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

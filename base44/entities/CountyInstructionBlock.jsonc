@@ -1,0 +1,62 @@
+{
+  "name": "CountyInstructionBlock",
+  "type": "object",
+  "properties": {
+    "rule_set_id": {
+      "type": "string",
+      "description": "FK to CountyRuleSet"
+    },
+    "instruction_type": {
+      "type": "string",
+      "enum": [
+        "mailing_instructions",
+        "county_warning",
+        "filing_note",
+        "cover_sheet_note",
+        "submission_prep",
+        "claimant_communication",
+        "deadline_note",
+        "general"
+      ],
+      "default": "general"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "body": {
+      "type": "string"
+    },
+    "display_order": {
+      "type": "integer",
+      "default": 0
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "rule_set_id",
+    "title",
+    "body"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

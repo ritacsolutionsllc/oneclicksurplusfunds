@@ -1,0 +1,56 @@
+{
+  "name": "RuleVersionLog",
+  "type": "object",
+  "properties": {
+    "rule_set_id": {
+      "type": "string"
+    },
+    "version_label": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "changed_by": {
+      "type": "string"
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "change_summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "previous_version_json": {
+      "type": "string"
+    },
+    "new_version_json": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_set_id",
+    "change_summary"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

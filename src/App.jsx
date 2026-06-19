@@ -62,6 +62,7 @@ import PacketGenerator from '@/pages/PacketGenerator';
 import Crm from '@/pages/Crm';
 import Communications from '@/pages/Communications';
 import SubmissionOps from '@/pages/SubmissionOps';
+import CountyRuleEditor from '@/pages/CountyRuleEditor';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -163,6 +164,7 @@ const AuthenticatedApp = () => {
 
           {/* Admin (admin role only) */}
           <Route path="/admin" element={<Admin />} />
+          <Route path="/admin/rule-engine" element={<CountyRuleEditor />} />
         </Route>
       </Route>
 

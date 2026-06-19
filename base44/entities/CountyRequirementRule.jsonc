@@ -1,0 +1,139 @@
+{
+  "name": "CountyRequirementRule",
+  "type": "object",
+  "properties": {
+    "rule_set_id": {
+      "type": "string",
+      "description": "FK to CountyRuleSet"
+    },
+    "rule_name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "requirement_type": {
+      "type": "string",
+      "enum": [
+        "document",
+        "form",
+        "signature",
+        "notarization",
+        "filing_deadline",
+        "mailing_instruction",
+        "identity_verification",
+        "county_warning",
+        "role_restriction",
+        "packet_rule"
+      ],
+      "default": "document"
+    },
+    "requirement_key": {
+      "type": "string",
+      "enum": [
+        "claim_form",
+        "photo_id",
+        "notarized_identity_verification",
+        "recorded_deed",
+        "recorded_lien",
+        "trust_deed",
+        "promissory_note",
+        "assignment_form",
+        "assignment_disclosure_affidavit",
+        "death_certificate",
+        "probate_docs",
+        "will_copy",
+        "birth_certificate",
+        "marriage_certificate",
+        "divorce_document",
+        "statement_of_amount_due",
+        "trust_agreement",
+        "certification_of_trust",
+        "declaration_of_trustee",
+        "articles_of_incorporation",
+        "corporate_bylaws",
+        "board_resolution",
+        "certificate_of_status",
+        "foreign_registration",
+        "partnership_agreement",
+        "authority_letter",
+        "fictitious_business_name_statement",
+        "w9",
+        "supporting_occupancy_docs",
+        "repair_receipts",
+        "utility_bills",
+        "court_order",
+        "poa_document",
+        "representative_affidavit",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "required",
+        "conditional",
+        "optional",
+        "prohibited",
+        "informational"
+      ],
+      "default": "required"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "critical"
+      ],
+      "default": "normal"
+    },
+    "condition_json": {
+      "type": "string",
+      "description": "JSON condition expression { all|any|none: [{field, operator, value}] }"
+    },
+    "output_json": {
+      "type": "string",
+      "description": "JSON output spec { display_label, help_text, document_type, blocking, show_in_checklist, ... }"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "source_reference": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "sort_order": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "rule_set_id",
+    "rule_name",
+    "requirement_type",
+    "requirement_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
