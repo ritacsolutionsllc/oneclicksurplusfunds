@@ -127,10 +127,10 @@ const AuthenticatedApp = () => {
           <Route path="/billing" element={<Billing />} />
           <Route path="/onboarding" element={<Onboarding />} />
 
-          {/* Learn (Starter+); Certification is Pro+ */}
+          {/* Learn (Pro+); Certification is Pro+ */}
           <Route path="/learn/certification" element={<PlanGate requiredTier="pro" feature="Certification"><Certification /></PlanGate>} />
-          <Route path="/learn" element={<PlanGate requiredTier="starter" feature="Learn"><Learn /></PlanGate>} />
-          <Route path="/learn/:slug" element={<PlanGate requiredTier="starter" feature="Learn"><LessonDetail /></PlanGate>} />
+          <Route path="/learn" element={<PlanGate requiredTier="pro" feature="Learn"><Learn /></PlanGate>} />
+          <Route path="/learn/:slug" element={<PlanGate requiredTier="pro" feature="Learn"><LessonDetail /></PlanGate>} />
 
           {/* Packet Generator (Pro+) */}
           <Route path="/packet-generator" element={<PlanGate requiredTier="pro" feature="County Packet Generator"><PacketGenerator /></PlanGate>} />
@@ -142,9 +142,9 @@ const AuthenticatedApp = () => {
           {/* Submission Ops (Pro+) */}
           <Route path="/submission-ops" element={<PlanGate requiredTier="pro" feature="Submission Ops"><SubmissionOps /></PlanGate>} />
 
-          {/* Playbooks (Starter+) */}
-          <Route path="/playbooks" element={<PlanGate requiredTier="starter" feature="Playbooks"><Playbooks /></PlanGate>} />
-          <Route path="/playbooks/:slug" element={<PlanGate requiredTier="starter" feature="Playbooks"><PlaybookDetail /></PlanGate>} />
+          {/* Playbooks (Pro+) */}
+          <Route path="/playbooks" element={<PlanGate requiredTier="pro" feature="Playbooks"><Playbooks /></PlanGate>} />
+          <Route path="/playbooks/:slug" element={<PlanGate requiredTier="pro" feature="Playbooks"><PlaybookDetail /></PlanGate>} />
 
           {/* OSINT / Research Lab (Pro+) — /osint redirects to /research */}
           <Route path="/osint" element={<Navigate to="/research" replace />} />
@@ -169,6 +169,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin/rule-engine" element={<CountyRuleEditor />} />
           <Route path="/admin/form-library" element={<FormLibraryAdmin />} />
           <Route path="/admin/county-monitor" element={<CountyMonitorAdmin />} />
+          {/* /admin/governance redirects to admin tab */}
+          <Route path="/admin/governance" element={<Navigate to="/admin" replace />} />
         </Route>
       </Route>
 

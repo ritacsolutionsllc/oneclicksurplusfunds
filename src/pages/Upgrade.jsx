@@ -9,9 +9,10 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Check, Sparkles, ChevronLeft, Bot } from 'lucide-react';
+import { Check, Sparkles, ChevronLeft, Bot, Zap, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import DiscountCodeInput, { validateDiscountCode } from '@/components/checkout/DiscountCodeInput';
 
 const STARTER_FEATURES = [
   'Full surplus funds lists, all counties',
@@ -43,6 +44,7 @@ export default function Upgrade() {
   const [billing, setBilling] = useState('monthly');
   const [checkoutEmail, setCheckoutEmail] = useState(user?.email || '');
   const [loadingPlan, setLoadingPlan] = useState(null);
+  const [appliedDiscount, setAppliedDiscount] = useState(null);
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function Upgrade() {
         price_id: priceId,
         user_email: emailForCheckout,
         referral_code: referralCode,
+        discount_code: appliedDiscount?.code || null,
         success_url: `${window.location.origin}/upgrade?status=success`,
         cancel_url: `${window.location.origin}/upgrade?status=cancelled`,
       });
@@ -137,6 +140,44 @@ export default function Upgrade() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Lifetime PRO Early Supporter Banner */}
+        {new Date() < new Date('2026-07-05') && (
+          <Card className="max-w-6xl mx-auto p-6 border-accent/50 bg-gradient-to-r from-accent/10 to-primary/5 flex flex-col md:flex-row items-start md:items-center gap-5">
+            <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center flex-shrink-0">
+              <Crown className="w-6 h-6 text-accent-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] tracking-widest uppercase font-semibold text-accent-foreground bg-accent/30 px-2 py-0.5 rounded">Ends July 4th</span>
+                <Zap className="w-3.5 h-3.5 text-accent-foreground" />
+              </div>
+              <div className="font-display text-xl leading-tight">Early Supporter — $99 Lifetime PRO</div>
+              <p className="text-sm text-muted-foreground mt-1">One-time payment. No monthly fees. Access everything forever. Lock in your rate before the promotion ends.</p>
+            </div>
+            <div className="flex-shrink-0">
+              <Button
+                className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold"
+                disabled={loadingPlan === 'lifetime_pro'}
+                onClick={() => startCheckout('lifetime_pro')}
+              >
+                {loadingPlan === 'lifetime_pro' ? 'Loading…' : 'Get Lifetime PRO — $99'}
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Discount code input — shown when a lifetime plan is relevant */}
+        <div className="max-w-sm mx-auto w-full">
+          <DiscountCodeInput
+            onApply={setAppliedDiscount}
+            appliedCode={appliedDiscount}
+            planKey="lifetime_pro"
+          />
+          {appliedDiscount && (
+            <p className="text-xs text-muted-foreground text-center mt-2">Discount will be applied at checkout.</p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">

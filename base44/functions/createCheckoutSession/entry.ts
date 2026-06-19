@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
       authUser = null;
     }
 
-    const { price_id, user_email, success_url, cancel_url, referral_code } = await req.json();
+    const { price_id, user_email, success_url, cancel_url, referral_code, discount_code } = await req.json();
     if (!price_id || !PRICE_TO_PLAN[price_id]) {
       return Response.json({ error: 'Invalid price_id' }, { status: 400 });
     }
@@ -45,6 +45,28 @@ Deno.serve(async (req) => {
     let couponId = null;
     let normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
     let referralId = null;
+
+    // Discount code support (July 4th early supporter campaign)
+    const DISCOUNT_CODES = {
+      'JULY4PRO': { percent_off: null, amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off' },
+      'EARLYBIRD': { percent_off: null, amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off' },
+      'FOUNDER99': { percent_off: null, amount_off: 0, currency: 'usd', name: 'Founder Rate' },
+    };
+    const normalizedDiscountCode = String(discount_code || '').trim().toUpperCase();
+    if (normalizedDiscountCode && DISCOUNT_CODES[normalizedDiscountCode] && isLifetime) {
+      const dc = DISCOUNT_CODES[normalizedDiscountCode];
+      if (dc.amount_off > 0) {
+        const coupon = await stripe.coupons.create({
+          amount_off: dc.amount_off,
+          currency: dc.currency,
+          duration: 'once',
+          name: dc.name,
+          metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), discount_code: normalizedDiscountCode }
+        });
+        couponId = coupon.id;
+        console.log(`Discount code ${normalizedDiscountCode} applied: coupon ${couponId}`);
+      }
+    }
 
     if (isProPlan && normalizedReferralCode) {
       const codeRecords = await base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' });

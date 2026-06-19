@@ -25,6 +25,9 @@ export const PLAN_PRICING = {
   starter_annual: { price: 95.90, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LJPH9Zydf' },
   pro_monthly: { price: 19.99, interval: 'month', label: 'Monthly', tier: 'pro', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LWHmc6FdI' },
   pro_annual: { price: 191.90, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LQqQ8i6Cg' },
+  // Lifetime launch specials (one-time payments)
+  lifetime_pro: { price: 99, interval: 'once', label: 'Lifetime', tier: 'pro', stripe_price_id: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4' },
+  lifetime_agency: { price: 249, interval: 'once', label: 'Lifetime', tier: 'agency', stripe_price_id: 'price_1ThF5oGjV1Qo4p4L0N1CrZKI' },
 };
 
 export function isStarter(plan) {

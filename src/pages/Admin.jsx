@@ -15,6 +15,8 @@ import RewardsAdminPanel from '@/components/admin/RewardsAdminPanel';
 import SettingsPanel from '@/components/admin/SettingsPanel';
 import IntegrationsPanel from '@/components/admin/IntegrationsPanel';
 import CountyFormsEditor from '@/components/admin/CountyFormsEditor';
+import CountyImporter from '@/components/admin/CountyImporter';
+import LifetimeProWidget from '@/components/admin/LifetimeProWidget';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export default function Admin() {
@@ -64,12 +66,14 @@ export default function Admin() {
             <TabsTrigger value="rewards">Rewards</TabsTrigger>
             <TabsTrigger value="feedback">Feedback</TabsTrigger>
             <TabsTrigger value="county-forms">County Forms</TabsTrigger>
+            <TabsTrigger value="county-importer">Importer</TabsTrigger>
             <TabsTrigger value="rule-engine">Rule Engine</TabsTrigger>
             <TabsTrigger value="form-library">Form Library</TabsTrigger>
             <TabsTrigger value="county-monitor">Source Monitor</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
+            <LifetimeProWidget />
             <PlanStats />
             <Card className="overflow-hidden">
               <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground border-b border-border">
@@ -135,6 +139,10 @@ export default function Admin() {
 
           <TabsContent value="county-forms">
             <CountyFormsEditor />
+          </TabsContent>
+
+          <TabsContent value="county-importer">
+            <CountyImporter />
           </TabsContent>
 
           <TabsContent value="rule-engine">
