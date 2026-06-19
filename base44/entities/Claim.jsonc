@@ -315,6 +315,10 @@
     "description": {
       "type": "string",
       "maxLength": 1000
+    },
+    "portal_token": {
+      "type": "string",
+      "description": "Unique token for the claimant read-only portal link"
     }
   },
   "required": [

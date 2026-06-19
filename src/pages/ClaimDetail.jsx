@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare, Share2, Wand2 } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';
@@ -143,6 +143,27 @@ export default function ClaimDetail() {
         <div className="text-right space-y-2">
           <div className="font-display text-3xl">{formatCurrency(claim.amount)}</div>
           <div className="flex items-center gap-2 justify-end flex-wrap">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                let token = claim.portal_token;
+                if (!token) {
+                  token = crypto.randomUUID().replace(/-/g, '');
+                  await base44.entities.Claim.update(id, { portal_token: token });
+                }
+                const link = `${window.location.origin}/portal?token=${token}`;
+                await navigator.clipboard.writeText(link).catch(() => {});
+                toast.success('Portal link copied to clipboard');
+              }}
+            >
+              <Share2 className="w-3.5 h-3.5 mr-1.5" /> Share Portal Link
+            </Button>
+            <Link to={`/workspace/${id}/docs`}>
+              <Button size="sm" variant="outline">
+                <Wand2 className="w-3.5 h-3.5 mr-1.5" /> Generate Docs
+              </Button>
+            </Link>
             <MobileSelect
               value={currentStage}
               onValueChange={handleStageChange}

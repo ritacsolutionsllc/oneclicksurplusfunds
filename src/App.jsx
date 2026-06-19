@@ -65,6 +65,8 @@ import SubmissionOps from '@/pages/SubmissionOps';
 import CountyRuleEditor from '@/pages/CountyRuleEditor';
 import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
 import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
+import ClaimantPortal from '@/pages/ClaimantPortal';
+import DocGenerator from '@/pages/DocGenerator';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -90,6 +92,8 @@ const AuthenticatedApp = () => {
       <Route path="/signup" element={<Upgrade />} />
       {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
       <Route path="/sign/:token" element={<Sign />} />
+      {/* Claimant read-only status portal (tokenized link, no auth required) */}
+      <Route path="/portal" element={<ClaimantPortal />} />
 
       {/* ── AUTH ROUTES ── */}
       <Route path="/login" element={<Login />} />
@@ -112,6 +116,8 @@ const AuthenticatedApp = () => {
           {/* Workspace / Claims */}
           <Route path="/workspace" element={<Workspace />} />
           <Route path="/workspace/:id" element={<ClaimDetail />} />
+          {/* Document generator — Pro only */}
+          <Route path="/workspace/:id/docs" element={<PlanGate requiredTier="pro" feature="Document Generator"><DocGenerator /></PlanGate>} />
 
           {/* Reports, Calendar, Help */}
           <Route path="/reports" element={<Reports />} />

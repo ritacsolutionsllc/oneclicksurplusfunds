@@ -140,6 +140,38 @@
     "packet_session_id": {
       "type": "string",
       "description": "Groups docs uploaded in one packet generator session"
+    },
+    "doc_type": {
+      "type": "string",
+      "description": "Template-based doc type key (e.g. fee_agreement, claim_letter)"
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name for generated document"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "final",
+        "sent",
+        "signed",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "uploaded",
+        "generated",
+        "ocr"
+      ],
+      "default": "uploaded"
+    },
+    "generated_content": {
+      "type": "string",
+      "description": "HTML content of a generated document (for download/preview)"
     }
   },
   "required": [
