@@ -108,13 +108,13 @@ const AuthenticatedApp = () => {
 
           {/* Reports, Calendar, Help */}
           <Route path="/reports" element={<Reports />} />
-          {/* Team Calendar (Agency) */}
-          <Route path="/calendar" element={<PlanGate requiredTier="agency" feature="Team Calendar"><CalendarPage /></PlanGate>} />
+          {/* Calendar (Pro+) */}
+          <Route path="/calendar" element={<PlanGate requiredTier="pro" feature="Calendar"><CalendarPage /></PlanGate>} />
           <Route path="/help" element={<HelpTemplates />} />
           <Route path="/templates" element={<Templates />} />
           <Route path="/library" element={<PlanGate requiredTier="starter" feature="Document Library"><Library /></PlanGate>} />
-          {/* Outreach (Agency) */}
-          <Route path="/outreach" element={<PlanGate requiredTier="agency" feature="Outreach Tools"><Outreach /></PlanGate>} />
+          {/* Outreach (Pro+) */}
+          <Route path="/outreach" element={<PlanGate requiredTier="pro" feature="Outreach Tools"><Outreach /></PlanGate>} />
           {/* Billing & Onboarding */}
           <Route path="/upgrade" element={<Upgrade />} />
           <Route path="/billing" element={<Billing />} />
@@ -144,8 +144,8 @@ const AuthenticatedApp = () => {
           <Route path="/pro/tips" element={<PlanGate requiredTier="pro" feature="Pro Tips"><ProTips /></PlanGate>} />
           <Route path="/pro/tips/:slug" element={<PlanGate requiredTier="pro" feature="Pro Tips"><ProTipDetail /></PlanGate>} />
 
-          {/* Marketplace (Agency) */}
-          <Route path="/marketplace" element={<PlanGate requiredTier="agency" feature="Partner Marketplace"><Marketplace /></PlanGate>} />
+          {/* Marketplace (Pro+) */}
+          <Route path="/marketplace" element={<PlanGate requiredTier="pro" feature="Partner Marketplace"><Marketplace /></PlanGate>} />
 
           {/* Admin (admin role only) */}
           <Route path="/admin" element={<Admin />} />

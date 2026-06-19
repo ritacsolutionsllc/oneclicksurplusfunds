@@ -9,7 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
@@ -175,7 +175,7 @@ export default function Workspace() {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Claim Workspace"
+        eyebrow="Workspace — Profits & Performance"
         title="Work every claim, end to end."
         description="Research, contact, prepare docs, and submit — all tracked in one place."
         actions={
@@ -183,6 +183,11 @@ export default function Workspace() {
             <div className="text-xs text-muted-foreground hidden sm:block">
               {activeClaims.length} of {userIsPro ? '∞' : max} active
             </div>
+            <Link to="/reports">
+              <Button variant="outline" size="sm">
+                <TrendingUp className="w-3.5 h-3.5 mr-1.5" /> Reports
+              </Button>
+            </Link>
             <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
               <button
                 type="button"

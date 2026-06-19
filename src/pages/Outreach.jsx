@@ -7,10 +7,10 @@ import MobileSelect from '@/components/common/MobileSelect';
 import { Label } from '@/components/ui/label';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import OutreachComposer from '@/components/outreach/OutreachComposer';
-import { isPaid } from '@/lib/plan';
+import { isPro } from '@/lib/plan';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Lock, Send } from 'lucide-react';
+import { Lock, Send, PenLine, FileSignature, ExternalLink } from 'lucide-react';
 
 export default function Outreach() {
   const { data: user } = useCurrentUser();
@@ -24,18 +24,18 @@ export default function Outreach() {
 
   const selectedClaim = claims.find((c) => c.id === claimId);
 
-  if (user && !isPaid(user.plan)) {
+  if (user && !isPro(user.plan)) {
     return (
       <div className="animate-fade-in">
         <PageHeader eyebrow="Outreach" title="Multi-channel claimant outreach" />
         <div className="max-w-xl mx-auto px-6 py-16 text-center">
           <Card className="p-10">
             <Lock className="w-10 h-10 mx-auto text-muted-foreground" />
-            <h2 className="font-display text-2xl mt-4">Subscription required</h2>
+            <h2 className="font-display text-2xl mt-4">Pro required</h2>
             <p className="text-sm text-muted-foreground mt-2">
-              Outreach sends email through the platform with built-in tracking and rate limits. Available on Starter (25/day) and Pro (200/day).
+              Outreach, e-signatures, and built-in email tracking are available on Pro and Agency plans.
             </p>
-            <Link to="/upgrade"><Button className="mt-6">View plans</Button></Link>
+            <Link to="/upgrade"><Button className="mt-6">Upgrade to Pro</Button></Link>
           </Card>
         </div>
       </div>
@@ -77,6 +77,54 @@ export default function Outreach() {
             <p className="text-sm text-muted-foreground mt-2">Templates auto-fill claimant name, county, and amount.</p>
           </Card>
         )}
+
+        {/* E-Signature section */}
+        <div>
+          <h2 className="font-display text-2xl mb-1 flex items-center gap-2">
+            <FileSignature className="w-6 h-6 text-primary" /> E-Signatures
+          </h2>
+          <p className="text-sm text-muted-foreground mb-4">
+            Send fee agreements and POAs directly from a claim for digital signing. Claimants receive a secure link by email — no account required.
+          </p>
+
+          {selectedClaim ? (
+            <Card className="p-5 flex items-center justify-between gap-4">
+              <div>
+                <div className="font-medium">{selectedClaim.owner_name || 'Unnamed claimant'}</div>
+                <div className="text-sm text-muted-foreground">{selectedClaim.county_name}{selectedClaim.state ? `, ${selectedClaim.state}` : ''}</div>
+              </div>
+              <Link to={`/workspace/${selectedClaim.id}?tab=agreements`}>
+                <Button variant="outline">
+                  <PenLine className="w-4 h-4 mr-2" /> Manage Agreements
+                  <ExternalLink className="w-3.5 h-3.5 ml-2 opacity-60" />
+                </Button>
+              </Link>
+            </Card>
+          ) : (
+            <Card className="p-10 text-center">
+              <FileSignature className="w-8 h-8 mx-auto text-muted-foreground" />
+              <p className="text-sm text-muted-foreground mt-3">Select a claim above to manage its e-signature agreements.</p>
+            </Card>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              { icon: PenLine, title: 'Fee Agreements', desc: 'Auto-filled with your fee % and claimant info.' },
+              { icon: Send, title: 'Email delivery', desc: 'Secure link sent directly to the claimant.' },
+              { icon: FileSignature, title: 'Legally binding', desc: 'IP-stamped, timestamped, PDF archived.' },
+            ].map(({ icon: Icon, title, desc }) => (
+              <Card key={title} className="p-4 flex gap-3 items-start">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <div className="font-medium text-sm">{title}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{desc}</div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

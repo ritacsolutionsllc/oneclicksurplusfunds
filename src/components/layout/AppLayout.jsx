@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, TrendingUp, CalendarDays, Handshake, Zap, Award, Send, ChevronDown } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
@@ -20,18 +20,17 @@ const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/leads', label: 'Lead Finder', icon: Search },
   { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
-  { to: '/workspace', label: 'Workspace', icon: Briefcase },
-  { to: '/reports', label: 'Profitability & Performance', icon: TrendingUp },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/workspace', label: 'Workspace — Profits & Performance', icon: Briefcase },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays, proOnly: true },
   // --- Research section ---
   { section: 'Research' },
   { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint, proOnly: true },
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
   { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake, proOnly: true },
-  { to: '/pro', label: 'Pro Hub', icon: Crown, proOnly: true },
-  // --- Learn section ---
-  { section: 'Learn' },
+  { to: '/pro', label: 'Pro Info Hub', icon: Crown, proOnly: true },
+  // --- Knowledgebase section ---
+  { section: 'Knowledgebase' },
   { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/playbooks', label: 'Playbooks', icon: Map },
   { to: '/learn/certification', label: 'Certification', icon: Award },
