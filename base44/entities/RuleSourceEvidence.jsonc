@@ -1,0 +1,93 @@
+{
+  "name": "RuleSourceEvidence",
+  "type": "object",
+  "properties": {
+    "rule_set_id": {
+      "type": "string",
+      "description": "FK to CountyRuleSet"
+    },
+    "requirement_rule_id": {
+      "type": "string",
+      "description": "FK to CountyRequirementRule"
+    },
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "source_record_id": {
+      "type": "string",
+      "description": "FK to FormSourceRecord"
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "rule_support",
+        "deadline_support",
+        "mailing_support",
+        "form_support",
+        "notarization_support",
+        "identity_requirement_support",
+        "lienholder_requirement_support",
+        "assignment_requirement_support",
+        "trust_requirement_support",
+        "entity_requirement_support",
+        "county_warning_support"
+      ],
+      "default": "rule_support"
+    },
+    "quoted_excerpt": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "page_reference": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "evidence_summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "confidence_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "rule_set_id",
+    "evidence_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

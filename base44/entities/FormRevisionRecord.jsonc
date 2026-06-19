@@ -1,0 +1,74 @@
+{
+  "name": "FormRevisionRecord",
+  "type": "object",
+  "properties": {
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "revision_label": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "revision_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "revision_date_type": {
+      "type": "string",
+      "enum": [
+        "filename_inferred",
+        "document_body_found",
+        "page_last_updated",
+        "manually_entered",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "source_record_id": {
+      "type": "string",
+      "description": "FK to FormSourceRecord"
+    },
+    "is_current": {
+      "type": "boolean",
+      "default": false
+    },
+    "prior_revision_id": {
+      "type": "string",
+      "description": "FK to previous FormRevisionRecord"
+    },
+    "detected_change_summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "archived_copy_url": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "county_form_id",
+    "revision_label"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

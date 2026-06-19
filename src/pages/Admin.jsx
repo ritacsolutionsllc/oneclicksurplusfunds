@@ -6,7 +6,7 @@ import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Shield, Layers } from 'lucide-react';
+import { Shield, Layers, Library } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
@@ -65,6 +65,7 @@ export default function Admin() {
             <TabsTrigger value="feedback">Feedback</TabsTrigger>
             <TabsTrigger value="county-forms">County Forms</TabsTrigger>
             <TabsTrigger value="rule-engine">Rule Engine</TabsTrigger>
+            <TabsTrigger value="form-library">Form Library</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -148,6 +149,24 @@ export default function Admin() {
               <Link to="/admin/rule-engine">
                 <button className="bg-primary text-primary-foreground px-6 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
                   Open Rule Engine Editor
+                </button>
+              </Link>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="form-library">
+            <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
+              <Library className="w-10 h-10 text-primary opacity-70" />
+              <div>
+                <div className="font-display text-2xl mb-2">County Form Library</div>
+                <p className="text-muted-foreground text-sm max-w-md">
+                  Central source-of-truth for official county forms, source verification, revision tracking,
+                  rule evidence, and PDF mapper sync health. Prevents stale or broken forms from reaching production packets.
+                </p>
+              </div>
+              <Link to="/admin/form-library">
+                <button className="bg-primary text-primary-foreground px-6 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
+                  Open Form Library
                 </button>
               </Link>
             </div>

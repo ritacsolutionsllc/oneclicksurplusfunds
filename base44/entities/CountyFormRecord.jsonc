@@ -1,0 +1,163 @@
+{
+  "name": "CountyFormRecord",
+  "type": "object",
+  "properties": {
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "form_name": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "form_category": {
+      "type": "string",
+      "enum": [
+        "claim_form",
+        "assignment_form",
+        "instruction_sheet",
+        "identity_verification_form",
+        "statement_of_amount_due_template",
+        "w9",
+        "affidavit",
+        "declaration",
+        "mailing_instruction",
+        "packet_cover",
+        "other_support_form"
+      ],
+      "default": "claim_form"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale_excess_proceeds",
+        "tax_deed_surplus",
+        "foreclosure_surplus",
+        "unclaimed_funds_other"
+      ],
+      "default": "tax_sale_excess_proceeds"
+    },
+    "official_use_case": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "current_form_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "candidate",
+        "verified_current",
+        "verified_superseded",
+        "stale_needs_review",
+        "broken_link",
+        "archived",
+        "rejected"
+      ],
+      "default": "candidate"
+    },
+    "current_verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending_review",
+        "verified",
+        "needs_manual_check",
+        "superseded",
+        "broken",
+        "disputed"
+      ],
+      "default": "unverified"
+    },
+    "confidence_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "low"
+    },
+    "preferred_source_record": {
+      "type": "string",
+      "description": "FK to FormSourceRecord"
+    },
+    "current_revision_label": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "revision_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "revision_date_type": {
+      "type": "string",
+      "enum": [
+        "filename_inferred",
+        "document_body_found",
+        "page_last_updated",
+        "manually_entered",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "effective_notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "source_of_truth_notes": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "stale_review_flag": {
+      "type": "boolean",
+      "default": false
+    },
+    "last_reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "review_due_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "packet_export_ready": {
+      "type": "boolean",
+      "default": false
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "form_name",
+    "form_category"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

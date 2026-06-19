@@ -1,0 +1,104 @@
+{
+  "name": "FormSourceRecord",
+  "type": "object",
+  "properties": {
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "official_county_page",
+        "official_county_pdf",
+        "official_state_guidance",
+        "official_state_form",
+        "clerk_page",
+        "tax_collector_page",
+        "court_page",
+        "county_help_page",
+        "third_party_reference",
+        "archived_copy",
+        "internal_upload"
+      ],
+      "default": "official_county_page"
+    },
+    "source_title": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "direct_file_url": {
+      "type": "string"
+    },
+    "source_domain": {
+      "type": "string"
+    },
+    "source_page_last_seen_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_file_last_seen_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_page_last_updated_text": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "source_file_revision_text": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "checksum_or_fingerprint": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "access_status": {
+      "type": "string",
+      "enum": [
+        "accessible",
+        "broken",
+        "redirected",
+        "requires_login",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "http_status": {
+      "type": "integer"
+    },
+    "is_preferred": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "county_form_id",
+    "source_type"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

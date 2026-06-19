@@ -1,0 +1,87 @@
+{
+  "name": "FormTemplateLink",
+  "type": "object",
+  "properties": {
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "pdf_template_config_id": {
+      "type": "string",
+      "description": "Reference to PDF template config key"
+    },
+    "template_type": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "mapper_status": {
+      "type": "string",
+      "enum": [
+        "not_tested",
+        "ready",
+        "needs_review",
+        "broken",
+        "drift_detected"
+      ],
+      "default": "not_tested"
+    },
+    "last_mapper_test_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "mapper_confidence": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "low"
+    },
+    "packet_export_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "fields_mapped_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_successful_output_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "drift_detected": {
+      "type": "boolean",
+      "default": false
+    },
+    "drift_notes": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "county_form_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

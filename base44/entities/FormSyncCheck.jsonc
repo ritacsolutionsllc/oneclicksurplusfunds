@@ -1,0 +1,73 @@
+{
+  "name": "FormSyncCheck",
+  "type": "object",
+  "properties": {
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "synced",
+        "mapper_missing",
+        "rule_missing",
+        "stale_source",
+        "verification_needed",
+        "template_mismatch",
+        "broken_dependency"
+      ],
+      "default": "verification_needed"
+    },
+    "rule_engine_linked": {
+      "type": "boolean",
+      "default": false
+    },
+    "pdf_mapper_linked": {
+      "type": "boolean",
+      "default": false
+    },
+    "packet_generator_linked": {
+      "type": "boolean",
+      "default": false
+    },
+    "latest_check_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "check_summary": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "requires_action": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "county_form_id",
+    "sync_status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

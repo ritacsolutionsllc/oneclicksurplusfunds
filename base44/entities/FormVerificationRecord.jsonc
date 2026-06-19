@@ -1,0 +1,100 @@
+{
+  "name": "FormVerificationRecord",
+  "type": "object",
+  "properties": {
+    "county_form_id": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "source_record_id": {
+      "type": "string",
+      "description": "FK to FormSourceRecord"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending_review",
+        "verified",
+        "needs_manual_check",
+        "superseded",
+        "broken",
+        "disputed"
+      ],
+      "default": "pending_review"
+    },
+    "confidence_level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "verified_by": {
+      "type": "string"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification_method": {
+      "type": "string",
+      "enum": [
+        "manual_official_site_review",
+        "source_url_matched_county_domain",
+        "pdf_revision_text_found",
+        "page_last_updated_checked",
+        "checksum_changed",
+        "admin_confirmed_by_phone",
+        "admin_confirmed_by_email",
+        "imported_from_prior_verified_library",
+        "other"
+      ],
+      "default": "manual_official_site_review"
+    },
+    "findings_summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "broken_reason": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "superseded_by_form": {
+      "type": "string",
+      "description": "FK to CountyFormRecord"
+    },
+    "review_due_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "county_form_id",
+    "verification_status"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
