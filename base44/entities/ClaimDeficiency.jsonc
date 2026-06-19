@@ -1,0 +1,134 @@
+{
+  "name": "ClaimDeficiency",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "submission_id": {
+      "type": "string",
+      "description": "Related submission record"
+    },
+    "deficiency_type": {
+      "type": "string",
+      "enum": [
+        "info_requested",
+        "corrected_form",
+        "supporting_docs",
+        "identity_issue",
+        "probate_issue",
+        "lien_issue",
+        "assignment_issue",
+        "notary_issue",
+        "mailing_issue",
+        "other"
+      ],
+      "default": "info_requested"
+    },
+    "county_message": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "County's message or letter summary"
+    },
+    "received_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "cure_deadline": {
+      "type": "string",
+      "format": "date"
+    },
+    "assigned_to": {
+      "type": "string",
+      "description": "Staff email responsible for cure"
+    },
+    "resolution_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "resolved": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "resolved",
+        "escalated"
+      ],
+      "default": "open"
+    }
+  },
+  "required": [
+    "claim_id",
+    "deficiency_type"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

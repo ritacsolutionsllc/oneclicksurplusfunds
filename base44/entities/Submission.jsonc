@@ -1,0 +1,212 @@
+{
+  "name": "Submission",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "submission_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "submission_method": {
+      "type": "string",
+      "enum": [
+        "mail",
+        "certified_mail",
+        "overnight",
+        "email",
+        "portal",
+        "in_person",
+        "attorney_filed",
+        "court_filing",
+        "other"
+      ],
+      "default": "certified_mail"
+    },
+    "submission_destination": {
+      "type": "string",
+      "description": "Mailing address or email / portal URL"
+    },
+    "tracking_number": {
+      "type": "string"
+    },
+    "submitted_by": {
+      "type": "string",
+      "description": "Staff email who submitted"
+    },
+    "files_included": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of doc names / file references included"
+    },
+    "original_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Original documents sent (vs copy)"
+    },
+    "notarized_included": {
+      "type": "boolean",
+      "default": false
+    },
+    "delivery_status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "in_transit",
+        "delivered",
+        "confirmed",
+        "returned",
+        "unknown"
+      ],
+      "default": "sent"
+    },
+    "county_ack_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "acknowledged",
+        "processing",
+        "decision_pending",
+        "decided"
+      ],
+      "default": "pending"
+    },
+    "county_contact_person": {
+      "type": "string"
+    },
+    "county_contact_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "next_followup_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "partially_approved",
+        "denied",
+        "deficiency",
+        "withdrawn"
+      ],
+      "default": "pending"
+    },
+    "deficiency_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "info_requested",
+        "corrected_form",
+        "supporting_docs",
+        "identity_issue",
+        "probate_issue",
+        "lien_issue",
+        "assignment_issue",
+        "notary_issue",
+        "mailing_issue",
+        "other"
+      ],
+      "default": "none"
+    },
+    "deficiency_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "deficiency_deadline": {
+      "type": "string",
+      "format": "date"
+    },
+    "deficiency_resolved": {
+      "type": "boolean",
+      "default": false
+    },
+    "deficiency_resolved_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "claim_id"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.claim_id": {
+            "$in": [
+              "{{user.claims.id}}"
+            ]
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

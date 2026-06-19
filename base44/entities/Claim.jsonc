@@ -5,8 +5,22 @@
     "county_name": {
       "type": "string"
     },
+    "county_slug": {
+      "type": "string"
+    },
     "state": {
       "type": "string"
+    },
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "tax_sale_excess_proceeds",
+        "tax_deed_surplus",
+        "mortgage_foreclosure_surplus",
+        "general_unclaimed",
+        "other"
+      ],
+      "default": "tax_sale_excess_proceeds"
     },
     "owner_name": {
       "type": "string"
@@ -17,8 +31,76 @@
     "parcel_id": {
       "type": "string"
     },
+    "apn": {
+      "type": "string",
+      "description": "Assessor Parcel Number"
+    },
     "amount": {
-      "type": "number"
+      "type": "number",
+      "description": "Estimated surplus amount"
+    },
+    "approved_amount": {
+      "type": "number",
+      "description": "County-approved award amount"
+    },
+    "amount_received": {
+      "type": "number",
+      "description": "Actual amount received after payout"
+    },
+    "claim_ref": {
+      "type": "string",
+      "description": "Internal claim reference number"
+    },
+    "sale_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "deed_recording_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notice_mailing_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "filed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "deadline_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "deadline_source": {
+      "type": "string",
+      "enum": [
+        "county_rules",
+        "statute",
+        "county_notice",
+        "staff_entered",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "award_letter_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "expected_disbursement_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_followup_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "stale_review_date": {
+      "type": "string",
+      "format": "date"
     },
     "status": {
       "type": "string",
@@ -31,23 +113,54 @@
         "rejected"
       ],
       "default": "open",
-      "description": "Legacy 6-stage status. Kept for backward compatibility; new code should use claim_stage."
+      "description": "Legacy status kept for backward compat"
     },
     "claim_stage": {
       "type": "string",
       "enum": [
-        "intake",
-        "researching",
-        "outreach",
-        "packet_prep",
-        "submitted",
-        "awaiting_response",
+        "new_intake",
+        "claimant_qualified",
+        "county_selected",
+        "requirements_generated",
+        "docs_in_progress",
+        "docs_ready",
+        "packet_generated",
+        "sent_for_signature",
+        "ready_to_submit",
+        "submitted_to_county",
+        "county_review",
+        "county_info_requested",
         "approved",
+        "denied",
+        "payment_pending",
         "paid",
-        "closed_lost"
+        "closed",
+        "expired"
       ],
-      "default": "intake",
-      "description": "Detailed 9-stage CRM workflow stage. Replaces legacy status going forward."
+      "default": "new_intake"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved_full",
+        "approved_partial",
+        "denied",
+        "contested",
+        "pending_legal",
+        "paid",
+        "abandoned",
+        "expired"
+      ],
+      "default": "pending"
+    },
+    "payment_method": {
+      "type": "string",
+      "description": "How payout will be issued (check, wire, etc.)"
+    },
+    "payout_notes": {
+      "type": "string",
+      "maxLength": 1000
     },
     "priority": {
       "type": "string",
@@ -59,6 +172,20 @@
       ],
       "default": "medium"
     },
+    "claimant_role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "heir",
+        "estate_representative",
+        "trust_representative",
+        "lienholder",
+        "assignee",
+        "attorney_in_fact",
+        "business_entity"
+      ],
+      "default": "owner"
+    },
     "fee_type": {
       "type": "string",
       "enum": [
@@ -66,57 +193,70 @@
         "percent",
         "hybrid",
         "none"
-      ],
-      "description": "How fees are structured for this claim"
+      ]
     },
     "next_action": {
       "type": "string",
-      "maxLength": 500,
-      "description": "Short human label for the next action to take on this claim"
+      "maxLength": 500
     },
     "missing_docs_count": {
       "type": "integer",
-      "default": 0,
-      "description": "Cached count of required docs not yet uploaded/ready"
+      "default": 0
     },
-    "filed_date": {
+    "red_flag_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "packet_readiness": {
       "type": "string",
-      "format": "date"
+      "enum": [
+        "not_started",
+        "in_progress",
+        "ready",
+        "generated",
+        "submitted"
+      ],
+      "default": "not_started"
     },
-    "deadline_date": {
+    "submission_status": {
       "type": "string",
-      "format": "date"
+      "enum": [
+        "not_submitted",
+        "ready_to_submit",
+        "submitted",
+        "acknowledged",
+        "deficiency",
+        "approved",
+        "denied",
+        "paid"
+      ],
+      "default": "not_submitted"
     },
-    "paid_date": {
+    "deficiency_status": {
       "type": "string",
-      "format": "date"
-    },
-    "paid_amount": {
-      "type": "number"
-    },
-    "notes": {
-      "type": "string"
-    },
-    "user_id": {
-      "type": "string",
-      "description": "Email of owning user"
-    },
-    "claimant_id": {
-      "type": "string"
-    },
-    "lead_id": {
-      "type": "string"
+      "enum": [
+        "none",
+        "info_requested",
+        "corrected_form",
+        "supporting_docs",
+        "identity_issue",
+        "probate_issue",
+        "lien_issue",
+        "assignment_issue",
+        "notary_issue",
+        "mailing_issue",
+        "other"
+      ],
+      "default": "none"
     },
     "court_case_num": {
       "type": "string"
     },
-    "description": {
-      "type": "string",
-      "description": "One-line claim summary for list views, up to 1000 chars"
+    "notes": {
+      "type": "string"
     },
     "internal_notes": {
       "type": "array",
-      "description": "Timestamped internal notes for tracking calls, conversations, and updates on the claimant.",
       "items": {
         "type": "object",
         "properties": {
@@ -152,6 +292,29 @@
           }
         }
       }
+    },
+    "county_process_notes": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "County-specific workflow notes shown in claim detail"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Email of owning user"
+    },
+    "claimant_id": {
+      "type": "string"
+    },
+    "lead_id": {
+      "type": "string"
+    },
+    "assigned_to": {
+      "type": "string",
+      "description": "Email of assigned case manager"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
     }
   },
   "required": [
