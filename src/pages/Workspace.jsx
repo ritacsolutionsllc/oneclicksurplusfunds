@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import ExportClaimsButton from '@/components/workspace/ExportClaimsButton';
+import CalendarSyncPanel from '@/components/calendar/CalendarSyncPanel';
 import ClaimsKanban from '@/components/workspace/ClaimsKanban';
 import ClaimStatusBoard from '@/components/workspace/ClaimStatusBoard';
 import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
@@ -183,6 +185,7 @@ export default function Workspace() {
             <div className="text-xs text-muted-foreground hidden sm:block">
               {activeClaims.length} of {userIsPro ? '∞' : max} active
             </div>
+            <ExportClaimsButton claims={claims} filterActive />
             <Link to="/reports">
               <Button variant="outline" size="sm">
                 <TrendingUp className="w-3.5 h-3.5 mr-1.5" /> Reports
@@ -220,6 +223,8 @@ export default function Workspace() {
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
         {!isLoading && claims.length > 0 && <WorkspaceSummary claims={claims} />}
+
+        {!isLoading && <CalendarSyncPanel />}
 
         {!isLoading && claims.length > 0 && (
           <ClaimInboxViews

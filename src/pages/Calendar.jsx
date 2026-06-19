@@ -12,6 +12,7 @@ import { US_STATES } from '@/lib/libraryCategories';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/plan';
 import { cn } from '@/lib/utils';
+import CalendarSyncPanel from '@/components/calendar/CalendarSyncPanel';
 
 const STATE_OPTIONS = [{ value: 'all', label: 'All states' }, ...US_STATES.map((s) => ({ value: s, label: s }))];
 const TYPE_OPTIONS = [
@@ -71,6 +72,10 @@ export default function CalendarPage() {
             </div>
           </Card>
         )}
+
+        <div className="mb-6">
+          <CalendarSyncPanel />
+        </div>
 
         <Card className="p-4 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
