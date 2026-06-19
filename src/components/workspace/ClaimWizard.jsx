@@ -5,16 +5,27 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, ChevronRight, ChevronLeft, Sparkles, MapPin, User, Calendar, ListChecks } from 'lucide-react';
+import { Check, ChevronRight, ChevronLeft, Sparkles, MapPin, User, Calendar, ListChecks, FileCheck2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { TASK_TEMPLATE_PREVIEW } from '@/lib/playbookTasks';
 
-const STEPS = [
-  { key: 'property', label: 'Property', icon: MapPin },
-  { key: 'claimant', label: 'Claimant', icon: User },
-  { key: 'deadlines', label: 'Deadlines', icon: Calendar },
-  { key: 'review', label: 'Review', icon: ListChecks },
-];
+// Dynamically build steps — insert county docs step if county has supporting_docs
+function buildSteps(county) {
+  const base = [
+    { key: 'property', label: 'Property', icon: MapPin },
+    { key: 'claimant', label: 'Claimant', icon: User },
+    { key: 'deadlines', label: 'Deadlines', icon: Calendar },
+  ];
+  const docs = parseCountyDocs(county);
+  if (docs.length > 0) base.push({ key: 'county_docs', label: 'County Docs', icon: FileCheck2 });
+  base.push({ key: 'review', label: 'Review', icon: ListChecks });
+  return base;
+}
+
+function parseCountyDocs(county) {
+  const raw = county?.supporting_docs || '';
+  return raw.split(';').map(s => s.trim()).filter(Boolean);
+}
 
 const emptyForm = {
   county_name: '',
@@ -29,14 +40,17 @@ const emptyForm = {
 };
 
 export default function ClaimWizard({ open, onOpenChange, prefill, county, onSubmit, isSubmitting }) {
+  const STEPS = useMemo(() => buildSteps(county), [county]);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({ ...emptyForm, ...(prefill || {}) });
+  const [docChecks, setDocChecks] = useState({});
 
   // Reset form whenever the dialog opens (and apply latest prefill).
   React.useEffect(() => {
     if (open) {
       setForm({ ...emptyForm, ...(prefill || {}) });
       setStep(0);
+      setDocChecks({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -99,10 +113,13 @@ export default function ClaimWizard({ open, onOpenChange, prefill, county, onSub
 
         {/* Step body */}
         <div className="min-h-[260px]">
-          {step === 0 && <PropertyStep form={form} update={update} county={county} />}
-          {step === 1 && <ClaimantStep form={form} update={update} />}
-          {step === 2 && <DeadlinesStep form={form} update={update} county={county} />}
-          {step === 3 && <ReviewStep form={form} county={county} />}
+          {STEPS[step]?.key === 'property' && <PropertyStep form={form} update={update} county={county} />}
+          {STEPS[step]?.key === 'claimant' && <ClaimantStep form={form} update={update} />}
+          {STEPS[step]?.key === 'deadlines' && <DeadlinesStep form={form} update={update} county={county} />}
+          {STEPS[step]?.key === 'county_docs' && (
+            <CountyDocsStep county={county} docChecks={docChecks} setDocChecks={setDocChecks} />
+          )}
+          {STEPS[step]?.key === 'review' && <ReviewStep form={form} county={county} docChecks={docChecks} />}
         </div>
 
         {/* Nav */}
@@ -190,6 +207,56 @@ function ClaimantStep({ form, update }) {
   );
 }
 
+function CountyDocsStep({ county, docChecks, setDocChecks }) {
+  const docs = parseCountyDocs(county);
+  const toggle = (doc) => setDocChecks(prev => ({ ...prev, [doc]: !prev[doc] }));
+  const checkedCount = Object.values(docChecks).filter(Boolean).length;
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+        <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-primary font-semibold mb-1">
+          <FileCheck2 className="w-3.5 h-3.5" /> {county?.name} county requires these documents
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Check off what you have ready. You can still create the claim and gather documents later.
+          {county?.notarization_required && (
+            <span className="ml-1 font-medium text-warning">Notarization required.</span>
+          )}
+        </p>
+      </div>
+
+      <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+        {docs.map((doc) => (
+          <label
+            key={doc}
+            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+              docChecks[doc]
+                ? 'border-primary/40 bg-primary/5'
+                : 'border-border hover:bg-muted/40'
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 accent-primary"
+              checked={!!docChecks[doc]}
+              onChange={() => toggle(doc)}
+            />
+            <span className="text-sm text-foreground/90">{doc}</span>
+            {docChecks[doc] && <Check className="w-4 h-4 text-primary ml-auto flex-shrink-0" />}
+          </label>
+        ))}
+      </div>
+
+      {docs.length > 0 && (
+        <div className="text-xs text-muted-foreground text-right">
+          {checkedCount} of {docs.length} ready
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DeadlinesStep({ form, update, county }) {
   return (
     <div className="space-y-3 animate-fade-in">
@@ -215,7 +282,11 @@ function DeadlinesStep({ form, update, county }) {
   );
 }
 
-function ReviewStep({ form, county }) {
+function ReviewStep({ form, county, docChecks = {} }) {
+  const docs = parseCountyDocs(county);
+  const readyDocs = docs.filter(d => docChecks[d]);
+  const missingDocs = docs.filter(d => !docChecks[d]);
+
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="grid grid-cols-2 gap-3 text-sm">
@@ -226,6 +297,22 @@ function ReviewStep({ form, county }) {
         <ReviewRow label="Priority" value={form.priority} />
         {form.property_addr && <ReviewRow label="Address" value={form.property_addr} />}
       </div>
+
+      {docs.length > 0 && (
+        <div className="rounded-md border border-border p-3 space-y-1.5">
+          <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-2">County document checklist</div>
+          {readyDocs.map(d => (
+            <div key={d} className="flex items-center gap-2 text-xs text-success">
+              <Check className="w-3.5 h-3.5" /> {d}
+            </div>
+          ))}
+          {missingDocs.map(d => (
+            <div key={d} className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-border inline-block" /> {d}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-md border border-accent/40 bg-accent/5 p-3">
         <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-accent-foreground">

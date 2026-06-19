@@ -21,6 +21,7 @@ import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
 import DeadlineAlerts from '@/components/workspace/DeadlineAlerts';
 import ClaimWizard from '@/components/workspace/ClaimWizard';
 import ClaimInboxViews from '@/components/workspace/ClaimInboxViews';
+import RecoveryVsFeesChart from '@/components/workspace/RecoveryVsFeesChart';
 import { filterClaimsByView } from '@/lib/dashboardQueues';
 import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
@@ -223,6 +224,10 @@ export default function Workspace() {
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-8">
         {!isLoading && claims.length > 0 && <WorkspaceSummary claims={claims} />}
+
+        {!isLoading && claims.filter(c => c.status === 'paid').length > 0 && (
+          <RecoveryVsFeesChart claims={claims} />
+        )}
 
         {!isLoading && <CalendarSyncPanel />}
 
