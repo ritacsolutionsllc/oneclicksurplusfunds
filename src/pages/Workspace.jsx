@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText } from 'lucide-react';
 import BulkDocActions from '@/components/workspace/BulkDocActions';
+import BulkSignDocs from '@/components/workspace/BulkSignDocs';
 import SignaturesView from '@/components/workspace/SignaturesView';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -396,6 +397,11 @@ export default function Workspace() {
         {/* Bulk document management — only shown when there are claims */}
         {!isLoading && claims.length > 0 && (
           <BulkDocActions claims={claims} />
+        )}
+
+        {/* Bulk sign docs — mark multiple claims' documents as signed in one action */}
+        {!isLoading && claims.length > 0 && (
+          <BulkSignDocs claims={claims} />
         )}
 
         {!userIsPro && <UpgradeCTA title="Run an unlimited pipeline" description="Pro removes the claim cap and unlocks agreements, full activity timeline, OSINT integration, and export." />}

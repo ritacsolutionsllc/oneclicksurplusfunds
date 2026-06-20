@@ -9,7 +9,9 @@ import CountyROILeaderboard from '@/components/reports/CountyROILeaderboard';
 import TraceCreditsCard from '@/components/credits/TraceCreditsCard';
 import { buildMonthlyRecovered, buildCountyStats, totalsFor } from '@/lib/reportingMetrics';
 import { formatCurrency } from '@/lib/plan';
-import { DollarSign, Target, Briefcase, CheckCircle2 } from 'lucide-react';
+import { DollarSign, Target, Briefcase, CheckCircle2, Timer } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import RecoverySpeedChart from '@/components/reports/RecoverySpeedChart';
 
 export default function Reports() {
   const { data: claims = [], isLoading } = useQuery({
@@ -45,14 +47,27 @@ export default function Reports() {
         {isLoading ? (
           <Card className="p-16 text-center text-muted-foreground">Loading reports…</Card>
         ) : (
-          <>
-            <MonthlyRecoveredChart data={monthly} />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <CountyROILeaderboard rows={counties} />
-              <TraceCreditsCard />
-            </div>
-            <CountySuccessTable rows={counties} />
-          </>
+          <Tabs defaultValue="performance">
+            <TabsList className="mb-6">
+              <TabsTrigger value="performance">Performance</TabsTrigger>
+              <TabsTrigger value="speed">
+                <Timer className="w-3.5 h-3.5 mr-1.5" />Recovery Speed
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="performance" className="space-y-6">
+              <MonthlyRecoveredChart data={monthly} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <CountyROILeaderboard rows={counties} />
+                <TraceCreditsCard />
+              </div>
+              <CountySuccessTable rows={counties} />
+            </TabsContent>
+
+            <TabsContent value="speed">
+              <RecoverySpeedChart claims={claims} />
+            </TabsContent>
+          </Tabs>
         )}
       </div>
     </div>
