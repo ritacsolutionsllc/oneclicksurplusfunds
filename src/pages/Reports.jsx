@@ -9,11 +9,45 @@ import CountyROILeaderboard from '@/components/reports/CountyROILeaderboard';
 import TraceCreditsCard from '@/components/credits/TraceCreditsCard';
 import { buildMonthlyRecovered, buildCountyStats, totalsFor } from '@/lib/reportingMetrics';
 import { formatCurrency } from '@/lib/plan';
-import { DollarSign, Target, Briefcase, CheckCircle2, Timer } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DollarSign, Target, Briefcase, CheckCircle2, Timer, CalendarClock, Download, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { useState } from 'react';
 import RecoverySpeedChart from '@/components/reports/RecoverySpeedChart';
+import PayoutForecast from '@/components/reports/PayoutForecast';
 
 export default function Reports() {
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownloadPDF = async () => {
+    setDownloading(true);
+    try {
+      const response = await base44.functions.invoke('generateWeeklyReport', {});
+      // Response is binary PDF — need to trigger download via blob
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `claims-summary-${new Date().toISOString().slice(0, 10)}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // fallback: direct fetch for binary
+      const res = await fetch('/api/functions/generateWeeklyReport', { credentials: 'include' });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `claims-summary-${new Date().toISOString().slice(0, 10)}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const { data: claims = [], isLoading } = useQuery({
     queryKey: ['claims_for_reports'],
     queryFn: () => base44.entities.Claim.list('-created_date', 1000),
@@ -29,6 +63,12 @@ export default function Reports() {
         eyebrow="Reports"
         title="Profitability & performance"
         description="Track recovered funds by month and identify which counties produce your best success rate."
+        actions={
+          <Button variant="outline" size="sm" onClick={handleDownloadPDF} disabled={downloading || isLoading}>
+            {downloading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Download className="w-3.5 h-3.5 mr-1.5" />}
+            {downloading ? 'Generating…' : 'Download PDF'}
+          </Button>
+        }
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-8 space-y-6">
@@ -53,6 +93,9 @@ export default function Reports() {
               <TabsTrigger value="speed">
                 <Timer className="w-3.5 h-3.5 mr-1.5" />Recovery Speed
               </TabsTrigger>
+              <TabsTrigger value="forecast">
+                <CalendarClock className="w-3.5 h-3.5 mr-1.5" />Payout Forecast
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="performance" className="space-y-6">
@@ -66,6 +109,10 @@ export default function Reports() {
 
             <TabsContent value="speed">
               <RecoverySpeedChart claims={claims} />
+            </TabsContent>
+
+            <TabsContent value="forecast">
+              <PayoutForecast claims={claims} />
             </TabsContent>
           </Tabs>
         )}
