@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
-import { isPro, PLAN_LABELS } from '@/lib/plan';
+import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AppFooter from '@/components/layout/AppFooter';
@@ -39,7 +39,7 @@ const NAV = [
   { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/playbooks', label: 'County Playbook Guides', icon: Map },
   { to: '/learn/certification', label: 'Certification', icon: Award },
-  { to: '/library', label: 'Document Library', icon: Library },
+  { to: '/library', label: 'Personal Document Database', icon: Library },
   { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },
   { to: '/templates', label: 'Templates', icon: FileText },
   // --- Agency Members Only ---
@@ -59,7 +59,7 @@ export default function AppLayout() {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = isPro(user?.plan) || isAgencyPlan(user?.plan);
   const userIsAgency = isAgency(user?.plan);
   const isAdmin = user?.role === 'admin';
   const isCertified = useCertification(user);

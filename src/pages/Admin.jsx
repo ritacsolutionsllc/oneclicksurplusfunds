@@ -38,7 +38,7 @@ export default function Admin() {
     onError: () => toast.error('Could not update plan'),
   });
 
-  if (me && me.role !== 'admin') {
+  if (!me || me.role !== 'admin') {
     return (
       <div className="max-w-3xl mx-auto px-6 py-16 text-center">
         <Shield className="w-8 h-8 mx-auto text-muted-foreground" />

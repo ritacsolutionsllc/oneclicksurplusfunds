@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, maxActiveClaims, ACTIVE_CLAIM_STATUSES, formatCurrency } from '@/lib/plan';
+import { isPro, isAgency, maxActiveClaims, ACTIVE_CLAIM_STATUSES, formatCurrency } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -31,7 +31,7 @@ import { buildClaimTasks } from '@/lib/playbookTasks';
 
 export default function Workspace() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = isPro(user?.plan) || isAgency(user?.plan);
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -257,7 +257,7 @@ export default function Workspace() {
           <RecoveryVsFeesChart claims={claims} />
         )}
 
-        {!isLoading && <CalendarSyncPanel />}
+        {!isLoading && userIsPro && <CalendarSyncPanel />}
 
         {!isLoading && claims.length > 0 && (
           <ClaimInboxViews

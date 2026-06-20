@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
+import { isPro, isAgency, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
 import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -47,7 +47,7 @@ const STATUS_TONE = {
 
 export default function Dashboard() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = isPro(user?.plan) || isAgency(user?.plan);
   const queryClient = useQueryClient();
 
   const { data: claims = [] } = useQuery({
@@ -79,7 +79,7 @@ export default function Dashboard() {
   const claimLimit = maxActiveClaims(user?.plan);
   const planLabel = PLAN_LABELS[user?.plan] || 'Free';
   const isNewUser = claims.length === 0;
-  const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.paid_amount || 0), 0);
+  const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.amount_received || c.paid_amount || 0), 0);
   const totalPipeline = activeClaims.reduce((sum, c) => sum + (c.amount || 0), 0);
 
   const opsMetrics = React.useMemo(() => computeOpsMetrics(claims, agreements), [claims, agreements]);
@@ -136,7 +136,7 @@ export default function Dashboard() {
             icon={Activity}
             label="Active claims"
             value={activeClaims.length}
-            sub={`of ${userIsPro ? 'unlimited' : '2 max'}`}
+            sub={`of ${userIsPro ? 'unlimited' : `${claimLimit} max`}`}
             live={activeClaims.length > 0}
           />
           <StatCard
