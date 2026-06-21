@@ -18,15 +18,18 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <!-- IONOS AI Receptionist chat widget: load only outside embedded previews/WebViews -->
+    <!-- Crisp live chat — only load outside iframes/previews -->
     <script>
       if (window.self === window.top) {
-        const script = document.createElement('script');
-        script.defer = true;
-        script.src = 'https://ionos.ai-voice-receptionist.com/chat-scripts-MqGN74WP/web-chat.js';
-        script.setAttribute('name', 'web-chat');
-        script.setAttribute('data-client-secret', 'ffc51bae-1f1f-4c5d-a893-c46e7ecf2afb');
-        document.body.appendChild(script);
+        window.$crisp = [];
+        window.CRISP_WEBSITE_ID = "cb610b21-fa6f-4580-9a49-c597a2700c10";
+        (function() {
+          var d = document;
+          var s = d.createElement("script");
+          s.src = "https://client.crisp.chat/l.js";
+          s.async = 1;
+          d.getElementsByTagName("head")[0].appendChild(s);
+        })();
       }
     </script>
   </body>
