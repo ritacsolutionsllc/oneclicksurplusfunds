@@ -27,6 +27,8 @@ import ClaimInboxViews from '@/components/workspace/ClaimInboxViews';
 import RecoveryVsFeesChart from '@/components/workspace/RecoveryVsFeesChart';
 import { filterClaimsByView } from '@/lib/dashboardQueues';
 import DeficiencyTracker from '@/components/workspace/DeficiencyTracker';
+import DocDueDateTracker from '@/components/workspace/DocDueDateTracker';
+import EmailTemplateLibrary from '@/components/workspace/EmailTemplateLibrary';
 import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import { buildClaimTasks } from '@/lib/playbookTasks';
@@ -37,7 +39,7 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures', 'deficiencies'];
+  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures', 'deficiencies', 'templates'];
   const [view, setViewState] = useState(() => {
     const v = searchParams.get('view');
     return VALID_VIEWS.includes(v) ? v : 'status';
@@ -251,6 +253,13 @@ export default function Workspace() {
               >
                 <AlertTriangle className="w-3.5 h-3.5" /> Deficiencies
               </button>
+              <button
+                type="button"
+                onClick={() => setView('templates')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'templates' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <FileText className="w-3.5 h-3.5" /> Templates
+              </button>
             </div>
             <Button onClick={handleNew}>
               <Plus className="w-4 h-4 mr-1.5" /> New claim
@@ -278,6 +287,7 @@ export default function Workspace() {
         )}
 
         {!isLoading && claims.length > 0 && <DeadlineAlerts claims={claims} />}
+        {!isLoading && claims.length > 0 && <DocDueDateTracker claims={claims} />}
 
         {!isLoading && claims.length > 0 && (
           <WorkspaceToolbar
@@ -405,6 +415,16 @@ export default function Workspace() {
         {view === 'deficiencies' && (
           <section>
             <DeficiencyTracker claims={claims} />
+          </section>
+        )}
+
+        {view === 'templates' && (
+          <section>
+            <div className="mb-5">
+              <h2 className="font-display text-2xl">Email Template Library</h2>
+              <p className="text-muted-foreground text-sm mt-1">Pre-written templates for every claim situation. Click to expand, then copy.</p>
+            </div>
+            <EmailTemplateLibrary />
           </section>
         )}
 
