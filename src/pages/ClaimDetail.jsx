@@ -3,7 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, formatCurrency } from '@/lib/plan';
+import { isPro, isAgency, formatCurrency } from '@/lib/plan';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,7 +58,7 @@ export default function ClaimDetail() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = isPro(user?.plan) || isAgency(user?.plan);
 
   const { data: claim, isLoading } = useQuery({
     queryKey: ['claim', id],

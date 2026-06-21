@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { DollarSign, Target, Briefcase, CheckCircle2, Timer, CalendarClock, Download, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import RecoverySpeedChart from '@/components/reports/RecoverySpeedChart';
 import PayoutForecast from '@/components/reports/PayoutForecast';
 
@@ -32,25 +33,21 @@ export default function Reports() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      // fallback: direct fetch for binary
-      const res = await fetch('/api/functions/generateWeeklyReport', { credentials: 'include' });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `claims-summary-${new Date().toISOString().slice(0, 10)}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
+      toast.error('Could not generate PDF report. Please try again.');
     } finally {
       setDownloading(false);
     }
   };
 
+  const { data: user } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => base44.auth.me(),
+  });
+
   const { data: claims = [], isLoading } = useQuery({
     queryKey: ['claims_for_reports'],
     queryFn: () => base44.entities.Claim.list('-created_date', 1000),
+    enabled: !!user,
   });
 
   const monthly = useMemo(() => buildMonthlyRecovered(claims, 12), [claims]);

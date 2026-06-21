@@ -50,7 +50,7 @@ export function isPaid(plan) {
 
 export function maxActiveClaims(plan) {
   if (isAgency(plan) || isPro(plan)) return 1000;
-  if (isStarter(plan)) return 5;
+  if (isStarter(plan)) return 20;
   return 2;
 }
 

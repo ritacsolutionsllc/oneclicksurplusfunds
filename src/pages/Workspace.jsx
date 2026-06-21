@@ -168,7 +168,7 @@ export default function Workspace() {
 
   const handleNew = () => {
     if (atLimit) {
-      toast.error(`Free accounts can manage ${max} active claims. Upgrade to Pro for more.`);
+      toast.error(`Your plan allows ${max} active claims. Upgrade to unlock more.`);
       return;
     }
     setWizardPrefill(null);

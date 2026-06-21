@@ -71,7 +71,7 @@ export default function Dashboard() {
   const { data: surplusLeads = [] } = useQuery({
     queryKey: ['surplus_leads_for_map', user?.email],
     queryFn: () => base44.entities.SurplusLead.list('-surplus_amount', 200),
-    enabled: !!user,
+    enabled: !!user && userIsPro,
   });
 
   const activeClaims = claims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
@@ -79,7 +79,7 @@ export default function Dashboard() {
   const claimLimit = maxActiveClaims(user?.plan);
   const planLabel = PLAN_LABELS[user?.plan] || 'Free';
   const isNewUser = claims.length === 0;
-  const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.amount_received || c.paid_amount || 0), 0);
+  const totalRecovered = paidClaims.reduce((sum, c) => sum + (c.amount_received || 0), 0);
   const totalPipeline = activeClaims.reduce((sum, c) => sum + (c.amount || 0), 0);
 
   const opsMetrics = React.useMemo(() => computeOpsMetrics(claims, agreements), [claims, agreements]);
