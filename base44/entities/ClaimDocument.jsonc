@@ -172,6 +172,11 @@
     "generated_content": {
       "type": "string",
       "description": "HTML content of a generated document (for download/preview)"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes or context about this document"
     }
   },
   "required": [
