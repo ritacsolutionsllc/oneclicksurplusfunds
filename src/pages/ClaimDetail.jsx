@@ -240,6 +240,7 @@ export default function ClaimDetail() {
 
         <TabsContent value="contact" className="mt-6 space-y-6">
           <ClaimInternalNotes claim={claim} />
+          <ClickToCallBar claim={claim} />
           <ContactSection claimId={id} claim={claim} logs={contactLogs} />
         </TabsContent>
 
@@ -293,6 +294,33 @@ export default function ClaimDetail() {
           <ClaimAuditTrail claim={claim} />
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function ClickToCallBar({ claim }) {
+  const [logged, setLogged] = useState(false);
+  const phone = claim?.claimant_phone || claim?.phone;
+  if (!phone) return null;
+  const tel = phone.replace(/[^0-9+]/g, '');
+  return (
+    <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-xl border border-border flex-wrap">
+      <div className="flex-1 min-w-0">
+        <div className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Claimant Phone</div>
+        <div className="font-semibold">{phone}</div>
+      </div>
+      <a
+        href={`tel:${tel}`}
+        onClick={() => setLogged(true)}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+      >
+        <Phone className="w-4 h-4" /> Call Now
+      </a>
+      {logged && (
+        <div className="text-xs text-success bg-success/10 px-3 py-1.5 rounded-full">
+          Phone app opened — remember to log this call below
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
@@ -44,6 +44,7 @@ const NAV = [
   { to: '/templates', label: 'Templates', icon: FileText },
   // --- Agency Members Only ---
   { section: 'Agency Members Only', agencyOnly: true },
+  { to: '/agency', label: 'Team Workspace & Chat', icon: Building2, agencyOnly: true },
   { to: '/search', label: 'Unclaimed Property Search', icon: SearchCheck, agencyOnly: true },
   // --- Unclaimed Property ---
   { section: 'Unclaimed Property' },
@@ -52,15 +53,14 @@ const NAV = [
 
 const PRIMARY_TABS = ['/dashboard', '/learn', '/leads', '/workspace'];
 
-// Check if user has agency plan
-const isAgency = (plan) => ['agency', 'agency_lifetime'].includes(plan);
+// isAgency imported from lib/plan.js — removed local duplicate
 
 export default function AppLayout() {
   const location = useLocation();
   const { data: user } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
   const userIsPro = isPro(user?.plan) || isAgencyPlan(user?.plan);
-  const userIsAgency = isAgency(user?.plan);
+  const userIsAgency = isAgencyPlan(user?.plan);
   const isAdmin = user?.role === 'admin';
   const isCertified = useCertification(user);
 

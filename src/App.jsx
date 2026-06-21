@@ -67,6 +67,10 @@ import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
 import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
 import ClaimantPortal from '@/pages/ClaimantPortal';
 import DocGenerator from '@/pages/DocGenerator';
+import SurplusCalculator from '@/pages/SurplusCalculator';
+import PayoffCalculator from '@/pages/PayoffCalculator';
+import Glossary from '@/pages/Glossary';
+import AgencyWorkspace from '@/pages/AgencyWorkspace';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -90,6 +94,10 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       <Route path="/trust" element={<Trust />} />
       <Route path="/signup" element={<Upgrade />} />
+      {/* Public tools & SEO pages */}
+      <Route path="/tools/calculator" element={<SurplusCalculator />} />
+      <Route path="/tools/payoff" element={<PayoffCalculator />} />
+      <Route path="/glossary" element={<Glossary />} />
       {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
       <Route path="/sign/:token" element={<Sign />} />
       {/* Claimant read-only status portal (tokenized link, no auth required) */}
@@ -169,6 +177,9 @@ const AuthenticatedApp = () => {
 
           {/* Marketplace (Pro+) */}
           <Route path="/marketplace" element={<PlanGate requiredTier="pro" feature="Partner Marketplace"><Marketplace /></PlanGate>} />
+
+          {/* Agency workspace */}
+          <Route path="/agency" element={<AgencyWorkspace />} />
 
           {/* Admin (admin role only) */}
           <Route path="/admin" element={<Admin />} />
