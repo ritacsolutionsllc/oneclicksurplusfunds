@@ -31,6 +31,24 @@ Deno.serve(async (req) => {
     const decided = paid.length + denied.length;
     const successRate = decided > 0 ? Math.round((paid.length / decided) * 100) : null;
 
+    // Weekly conversion rate: claims that moved to submitted/approved/paid in last 7 days
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const CONVERSION_STAGES = new Set(['submitted_to_county', 'county_review', 'approved', 'payment_pending', 'paid']);
+    const recentlyAdvanced = claims.filter(c =>
+      c.updated_date && new Date(c.updated_date) >= oneWeekAgo &&
+      CONVERSION_STAGES.has(c.claim_stage || c.status)
+    );
+    const newThisWeek = claims.filter(c => c.created_date && new Date(c.created_date) >= oneWeekAgo);
+    const weeklyConversionRate = active.length > 0 ? Math.round((recentlyAdvanced.length / Math.max(active.length, 1)) * 100) : 0;
+
+    // Conversion rate section in PDF (inserted after overview, before stage breakdown)
+    const conversionMetrics = [
+      ['New Claims This Week', String(newThisWeek.length)],
+      ['Advanced to Submission+', String(recentlyAdvanced.length)],
+      ['Weekly Conversion Rate', `${weeklyConversionRate}%`],
+      ['Overall Success Rate', successRate != null ? `${successRate}%` : 'N/A'],
+    ];
+
     // Stage breakdown counts
     const stageCounts = {};
     active.forEach(c => {
@@ -92,6 +110,44 @@ Deno.serve(async (req) => {
     });
 
     y += 80;
+
+    // Section: Weekly Conversion Rates
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(30, 40, 60);
+    doc.text('Weekly Conversion Rates', 40, y);
+    y += 16;
+
+    // Conversion rate bar visual
+    doc.setFillColor(245, 247, 252);
+    doc.rect(40, y, W - 80, 52, 'F');
+    doc.setFontSize(9);
+    conversionMetrics.forEach(([label, value], i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 50 + col * 240;
+      const yy = y + 14 + row * 22;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 110, 130);
+      doc.text(label, x, yy);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(34, 80, 163);
+      doc.text(value, x + 160, yy);
+    });
+    y += 68;
+
+    // Conversion rate progress bar
+    const barW = W - 80;
+    doc.setFillColor(226, 232, 246);
+    doc.roundedRect(40, y, barW, 10, 3, 3, 'F');
+    const fillW = Math.max(4, Math.round((weeklyConversionRate / 100) * barW));
+    doc.setFillColor(34, 80, 163);
+    doc.roundedRect(40, y, fillW, 10, 3, 3, 'F');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 110, 130);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${weeklyConversionRate}% of active claims advanced this week`, 40, y + 22);
+    y += 38;
 
     // Section: Stage breakdown
     doc.setFont('helvetica', 'bold');

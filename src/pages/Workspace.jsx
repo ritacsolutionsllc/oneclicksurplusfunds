@@ -9,7 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText, AlertTriangle } from 'lucide-react';
 import BulkDocActions from '@/components/workspace/BulkDocActions';
 import BulkSignDocs from '@/components/workspace/BulkSignDocs';
 import SignaturesView from '@/components/workspace/SignaturesView';
@@ -26,6 +26,7 @@ import ClaimWizard from '@/components/workspace/ClaimWizard';
 import ClaimInboxViews from '@/components/workspace/ClaimInboxViews';
 import RecoveryVsFeesChart from '@/components/workspace/RecoveryVsFeesChart';
 import { filterClaimsByView } from '@/lib/dashboardQueues';
+import DeficiencyTracker from '@/components/workspace/DeficiencyTracker';
 import { applyClaimFilters, uniqueStates, DEFAULT_FILTERS } from '@/lib/claimFilters';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import { buildClaimTasks } from '@/lib/playbookTasks';
@@ -36,7 +37,7 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures'];
+  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures', 'deficiencies'];
   const [view, setViewState] = useState(() => {
     const v = searchParams.get('view');
     return VALID_VIEWS.includes(v) ? v : 'status';
@@ -243,6 +244,13 @@ export default function Workspace() {
               >
                 <PenLine className="w-3.5 h-3.5" /> Signatures
               </button>
+              <button
+                type="button"
+                onClick={() => setView('deficiencies')}
+                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'deficiencies' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" /> Deficiencies
+              </button>
             </div>
             <Button onClick={handleNew}>
               <Plus className="w-4 h-4 mr-1.5" /> New claim
@@ -391,6 +399,12 @@ export default function Workspace() {
               <p className="text-muted-foreground text-sm mt-1">Pending and completed signatures for all your claim documents.</p>
             </div>
             <SignaturesView claims={claims} />
+          </section>
+        )}
+
+        {view === 'deficiencies' && (
+          <section>
+            <DeficiencyTracker claims={claims} />
           </section>
         )}
 
