@@ -13,6 +13,7 @@ const LINKS = [
   { to: '/learn', label: 'Learn' },
   { to: '/playbooks', label: 'Playbooks' },
   { to: '/trust', label: 'Trust' },
+  { to: '/knowledge-base', label: 'Help Center' },
 ];
 
 export default function PublicNav() {

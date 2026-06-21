@@ -71,6 +71,7 @@ import SurplusCalculator from '@/pages/SurplusCalculator';
 import PayoffCalculator from '@/pages/PayoffCalculator';
 import Glossary from '@/pages/Glossary';
 import AgencyWorkspace from '@/pages/AgencyWorkspace';
+import KnowledgeBase from '@/pages/KnowledgeBase';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -98,6 +99,7 @@ const AuthenticatedApp = () => {
       <Route path="/tools/calculator" element={<SurplusCalculator />} />
       <Route path="/tools/payoff" element={<PayoffCalculator />} />
       <Route path="/glossary" element={<Glossary />} />
+      <Route path="/knowledge-base" element={<KnowledgeBase />} />
       {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
       <Route path="/sign/:token" element={<Sign />} />
       {/* Claimant read-only status portal (tokenized link, no auth required) */}
