@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 import AppFooter from '@/components/layout/AppFooter';
 import AuthMenu from '@/components/layout/AuthMenu';
 import FeedbackButton from '@/components/feedback/FeedbackButton';
-import SupportChatWidget from '@/components/support/SupportChatWidget';
 import BottomNav from '@/components/layout/BottomNav';
 import MobileHeader from '@/components/layout/MobileHeader';
 import ThemeToggle from '@/components/layout/ThemeToggle';
@@ -272,7 +271,6 @@ export default function AppLayout() {
       <BottomNav />
 
       <FeedbackButton />
-      <SupportChatWidget />
     </div>
   );
 }
