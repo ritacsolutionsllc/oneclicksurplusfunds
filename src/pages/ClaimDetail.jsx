@@ -52,6 +52,7 @@ import ClaimHealthStrip from '@/components/comms/ClaimHealthStrip';
 import ClaimantPreferenceCard from '@/components/comms/ClaimantPreferenceCard';
 import SubmissionPacketPanel from '@/components/submission/SubmissionPacketPanel';
 import ClaimVerificationHealthPanel from '@/components/crm/ClaimVerificationHealthPanel';
+import AgreementVersionHistory from '@/components/claim/AgreementVersionHistory';
 
 export default function ClaimDetail() {
   const { id } = useParams();
@@ -565,16 +566,31 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
 
 function AgreementRow({ agreement: a }) {
   const qc = useQueryClient();
+  const { data: user } = useCurrentUser();
   const [busy, setBusy] = useState(false);
   const [showSig, setShowSig] = useState(false);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
   const signLink = a.sign_token ? `${window.location.origin}/sign/${a.sign_token}` : null;
 
+  const appendHistory = (existing = [], entry) => {
+    return [...(Array.isArray(existing) ? existing : []), {
+      id: crypto.randomUUID?.() || Math.random().toString(36).slice(2),
+      changed_at: new Date().toISOString(),
+      changed_by_email: user?.email || '',
+      changed_by_name: user?.full_name || user?.email || 'Unknown',
+      ...entry,
+    }];
+  };
+
   const sendForSignature = async ({ recipient_email, recipient_name }) => {
     setBusy(true);
     try {
       const token = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
+      const newHistory = appendHistory(a.version_history, {
+        change_type: 'sent_for_signature',
+        summary: `Sent to ${recipient_email}${recipient_name ? ' (' + recipient_name + ')' : ''}`,
+      });
       await base44.entities.Agreement.update(a.id, {
         sign_token: token,
         status: 'sent',
@@ -582,6 +598,7 @@ function AgreementRow({ agreement: a }) {
         recipient_email,
         recipient_name,
         reminder_sent_at: null,
+        version_history: newHistory,
       });
       const link = `${window.location.origin}/sign/${token}`;
       await navigator.clipboard.writeText(link).catch(() => {});
@@ -647,6 +664,7 @@ function AgreementRow({ agreement: a }) {
           <img src={a.signature_data_url} alt="Signature" className="max-h-24" />
         </div>
       )}
+      <AgreementVersionHistory agreement={a} />
       <SendForSignatureDialog
         open={sendDialogOpen}
         onOpenChange={setSendDialogOpen}

@@ -81,6 +81,47 @@
     "description": {
       "type": "string",
       "description": "Brief summary of the agreement, up to 1000 chars"
+    },
+    "version_history": {
+      "type": "array",
+      "description": "Immutable log of all changes made to this agreement",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed_by_email": {
+            "type": "string"
+          },
+          "changed_by_name": {
+            "type": "string"
+          },
+          "change_type": {
+            "type": "string",
+            "enum": [
+              "created",
+              "status_changed",
+              "fee_updated",
+              "sent_for_signature",
+              "signed",
+              "voided",
+              "recipient_updated",
+              "other"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "previous_values": {
+            "type": "object"
+          }
+        }
+      }
     }
   },
   "rls": {
