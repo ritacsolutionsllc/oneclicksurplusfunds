@@ -21,10 +21,21 @@ export default function AppFooter() {
           { to: '/trust', label: 'Trust & Compliance' },
           { to: '/contact', label: 'Contact / Demo' },
         ]} />
-        <FooterCol title="Get started" links={[
-          { to: '/signup', label: 'Create account' },
-          { to: '/upgrade', label: 'See pricing' },
-        ]} />
+        <div>
+          <div className="text-[10px] tracking-[0.22em] uppercase text-muted-foreground mb-3">Get started</div>
+          <nav className="space-y-2">
+            <Link to="/signup" className="block text-foreground/80 hover:text-foreground transition-colors">Create account</Link>
+            <Link to="/upgrade" className="block text-foreground/80 hover:text-foreground transition-colors">See pricing</Link>
+            <a
+              href="https://whatsapp.com/channel/0029Vb8WOyCIiRokBH5IBg3D"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-green-500 hover:text-green-400 transition-colors"
+            >
+              WhatsApp Channel
+            </a>
+          </nav>
+        </div>
       </div>
       <div className="border-t border-border">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex items-center justify-between gap-4 flex-wrap text-xs text-muted-foreground">
