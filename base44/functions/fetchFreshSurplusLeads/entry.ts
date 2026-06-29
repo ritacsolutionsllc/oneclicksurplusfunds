@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
       - owner_name (string, full name)
       - county_name (string)
       - state (2-letter code from: ${thisWeekStates.join(', ')})
-      - amount (number, between 2000 and 85000)
+      - surplus_amount (number, between 2000 and 85000)
       - source_type (one of: tax_sale, mortgage_foreclosure)
       - sale_date (ISO date string, within the last 90 days)
       - parcel_number (string, realistic format for the state)
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
                 owner_name: { type: 'string' },
                 county_name: { type: 'string' },
                 state: { type: 'string' },
-                amount: { type: 'number' },
+                surplus_amount: { type: 'number' },
                 source_type: { type: 'string' },
                 sale_date: { type: 'string' },
                 parcel_number: { type: 'string' },
