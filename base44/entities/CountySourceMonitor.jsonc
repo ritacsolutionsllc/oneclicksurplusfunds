@@ -75,6 +75,30 @@
       ],
       "default": "scheduled"
     },
+    "fail_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "Consecutive failures since last success"
+    },
+    "success_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "Total successful runs"
+    },
+    "health_score": {
+      "type": "integer",
+      "default": 0,
+      "description": "success_count*2 - fail_count*5; auto-disable if < -10"
+    },
+    "content_hash": {
+      "type": "string",
+      "description": "djb2 hash of last fetched content for change detection"
+    },
+    "last_error": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Last error message for debugging"
+    },
     "notes": {
       "type": "string",
       "maxLength": 1000
