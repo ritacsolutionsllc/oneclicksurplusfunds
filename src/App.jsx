@@ -101,8 +101,9 @@ const AuthenticatedApp = () => {
       <Route path="/tools/payoff" element={<PayoffCalculator />} />
       <Route path="/glossary" element={<Glossary />} />
       <Route path="/knowledge-base" element={<KnowledgeBase />} />
-      {/* Public county SEO pages */}
+      {/* Public county SEO pages — both URL patterns */}
       <Route path="/county/:slug" element={<CountySurplusPage />} />
+      <Route path="/surplus-funds/:slug" element={<CountySurplusPage />} />
       {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
       <Route path="/sign/:token" element={<Sign />} />
       {/* Claimant read-only status portal (tokenized link, no auth required) */}

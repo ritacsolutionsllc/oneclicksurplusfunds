@@ -1,0 +1,62 @@
+{
+  "name": "ModelWeights",
+  "type": "object",
+  "properties": {
+    "weight_amount": {
+      "type": "number",
+      "default": 5e-05,
+      "description": "Weight for surplus amount feature"
+    },
+    "weight_age": {
+      "type": "number",
+      "default": 0.02,
+      "description": "Weight for recency (60 - age_days)"
+    },
+    "weight_confidence": {
+      "type": "number",
+      "default": 2.0,
+      "description": "Weight for parser confidence score"
+    },
+    "weight_llc": {
+      "type": "number",
+      "default": -1.5,
+      "description": "Penalty for LLC/Corp/Trust ownership"
+    },
+    "weight_ai": {
+      "type": "number",
+      "default": -1.0,
+      "description": "Penalty for AI-extracted leads"
+    },
+    "training_samples": {
+      "type": "integer",
+      "default": 0,
+      "description": "Number of LeadOutcome records used in last training run"
+    },
+    "last_trained_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "version": {
+      "type": "integer",
+      "default": 1
+    }
+  },
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

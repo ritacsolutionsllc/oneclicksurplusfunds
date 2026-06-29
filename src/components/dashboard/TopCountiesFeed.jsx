@@ -5,19 +5,34 @@ import { Card } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Flame, DollarSign, TrendingUp } from 'lucide-react';
 
+function rankCounty(c) {
+  return (
+    (c.new_leads_7d || 0) * 4 +
+    (c.total_volume_7d || 0) * 0.001 +
+    (c.avg_amount || 0) * 0.002 +
+    (c.success_rate || 0) * 20 +
+    (c.parse_rate || 0) * 10
+  );
+}
+
 function countyTag(c) {
   if ((c.new_leads_7d || 0) > 20) return { label: '🔥 Hot', cls: 'bg-warning-soft text-warning' };
   if ((c.avg_amount || 0) > 50000) return { label: '💰 High Value', cls: 'bg-success-soft text-success' };
-  if ((c.success_rate || 0) > 0.8) return { label: '✅ Reliable', cls: 'bg-info-soft text-info' };
+  if ((c.success_rate || 0) > 0.5) return { label: '✅ Easy', cls: 'bg-info-soft text-info' };
   return null;
 }
 
 export default function TopCountiesFeed() {
-  const { data: counties = [], isLoading } = useQuery({
+  const { data: rawCounties = [], isLoading } = useQuery({
     queryKey: ['top_county_metrics'],
-    queryFn: () => base44.entities.CountyMetrics.list('-rank_score', 10),
+    queryFn: () => base44.entities.CountyMetrics.list('-rank_score', 50),
     staleTime: 5 * 60 * 1000,
   });
+
+  const counties = rawCounties
+    .map(c => ({ ...c, _rank: rankCounty(c) }))
+    .sort((a, b) => b._rank - a._rank)
+    .slice(0, 10);
 
   if (isLoading) {
     return (
