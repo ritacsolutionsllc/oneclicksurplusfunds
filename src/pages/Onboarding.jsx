@@ -7,16 +7,27 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import OnboardingStepState from '@/components/onboarding/OnboardingStepState';
 import OnboardingStepSource from '@/components/onboarding/OnboardingStepSource';
 import OnboardingStepPlan from '@/components/onboarding/OnboardingStepPlan';
+import OnboardingFunnel from '@/components/onboarding/OnboardingFunnel';
 
 const STEPS = ['State', 'Lead source', 'Plan'];
 
 export default function Onboarding() {
   const navigate = useNavigate();
+  const [phase, setPhase] = useState('funnel'); // 'funnel' | 'preferences'
   const [step, setStep] = useState(0);
   const [state, setState] = useState(null);
   const [source, setSource] = useState(null);
   const [plan, setPlan] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  // Show conversion funnel first, then preferences
+  if (phase === 'funnel') {
+    return (
+      <OnboardingFunnel
+        onComplete={() => setPhase('preferences')}
+      />
+    );
+  }
 
   const canNext = (step === 0 && state) || (step === 1 && source) || (step === 2 && plan);
 

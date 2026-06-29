@@ -10,6 +10,8 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPaid, isPro, formatCurrency, maskOwnerName } from '@/lib/plan';
 import LeadProfitHover from '@/components/leads/LeadProfitHover';
 import LeadDealAssistant from '@/components/leads/LeadDealAssistant';
+import DealAssistantPanel from '@/components/leads/DealAssistantPanel';
+import UpgradeModal from '@/components/common/UpgradeModal';
 import { formatDistanceToNow } from 'date-fns';
 
 const FRESH_WINDOW_DAYS = 7;
@@ -21,6 +23,8 @@ export default function FreshLeads() {
   const userIsPro = isPro(user?.plan);
 
   const [assistLead, setAssistLead] = useState(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [viewedCount, setViewedCount] = useState(0);
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['fresh_leads'],
@@ -54,7 +58,21 @@ export default function FreshLeads() {
         ) : (
           <div className="space-y-3">
             {fresh.map((lead) => (
-              <LeadRow key={lead.id} lead={lead} userIsPaid={userIsPaid} userIsPro={userIsPro} onAssist={setAssistLead} />
+              <LeadRow
+                key={lead.id}
+                lead={lead}
+                userIsPaid={userIsPaid}
+                userIsPro={userIsPro}
+                onAssist={setAssistLead}
+                onUpgradeTriggered={() => setUpgradeOpen(true)}
+                onViewed={() => {
+                  setViewedCount(c => {
+                    const next = c + 1;
+                    if (next >= 3 && !userIsPro) setUpgradeOpen(true);
+                    return next;
+                  });
+                }}
+              />
             ))}
           </div>
         )}
@@ -65,14 +83,21 @@ export default function FreshLeads() {
         open={!!assistLead}
         onOpenChange={(v) => { if (!v) setAssistLead(null); }}
       />
+      <UpgradeModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        trigger="leads_viewed"
+      />
     </div>
   );
 }
 
-function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
+function LeadRow({ lead, userIsPaid, userIsPro, onAssist, onUpgradeTriggered, onViewed }) {
   const ageMs = Date.now() - new Date(lead.created_date).getTime();
   const hot = ageMs <= HOT_WINDOW_HOURS * 60 * 60 * 1000;
   const proGated = hot && !userIsPro;
+
+  React.useEffect(() => { onViewed?.(); }, []);
 
   const displayName = userIsPaid ? lead.owner_name : maskOwnerName(lead.owner_name);
   const displayAmount = userIsPaid ? formatCurrency(lead.surplus_amount) : '$' + (lead.surplus_amount ? Math.round(lead.surplus_amount / 1000) + 'k+' : '?');
@@ -122,11 +147,9 @@ function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
       </div>
 
       {proGated ? (
-        <Link to="/upgrade">
-          <Button size="sm" variant="outline">
-            <Lock className="w-3 h-3 mr-1" /> Pro
-          </Button>
-        </Link>
+        <Button size="sm" variant="outline" onClick={onUpgradeTriggered}>
+          <Lock className="w-3 h-3 mr-1" /> Pro
+        </Button>
       ) : (
         <div className="flex items-center gap-1.5">
           <Button size="sm" variant="ghost" onClick={() => onAssist(lead)} title="Deal Assistant">
