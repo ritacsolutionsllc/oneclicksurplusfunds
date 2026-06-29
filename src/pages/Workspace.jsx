@@ -9,7 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText, AlertTriangle } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText, AlertTriangle, Send, CheckCircle2, Clock } from 'lucide-react';
 import BulkDocActions from '@/components/workspace/BulkDocActions';
 import BulkSignDocs from '@/components/workspace/BulkSignDocs';
 import SignaturesView from '@/components/workspace/SignaturesView';
@@ -382,7 +382,7 @@ export default function Workspace() {
                 />
               ) : (
                 <Card className="overflow-hidden">
-                  <ClaimsTable claims={filteredActive} />
+                  <ClaimsTable claims={filteredActive} agreements={agreements} />
                 </Card>
               )}
             </section>
@@ -394,7 +394,7 @@ export default function Workspace() {
                   <div className="text-sm text-muted-foreground">No closed claims match your filters.</div>
                 ) : (
                   <Card className="overflow-hidden">
-                    <ClaimsTable claims={filteredClosed} />
+                    <ClaimsTable claims={filteredClosed} agreements={agreements} />
                   </Card>
                 )}
               </section>
@@ -490,17 +490,51 @@ function ClaimStatusBadge({ claim }) {
   return <span className={`text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${cls}`}>{label}</span>;
 }
 
-function ClaimsTable({ claims }) {
+function AgreementBadge({ status }) {
+  if (!status) return <span className="text-[10px] text-muted-foreground">—</span>;
+  if (status === 'signed') return (
+    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-success-soft text-success border border-success-soft font-medium">
+      <CheckCircle2 className="w-3 h-3" /> Signed
+    </span>
+  );
+  if (status === 'sent') return (
+    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-warning-soft text-warning border border-warning-soft font-medium">
+      <Send className="w-3 h-3" /> Sent
+    </span>
+  );
+  if (status === 'draft') return (
+    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
+      <Clock className="w-3 h-3" /> Draft
+    </span>
+  );
+  return <span className="text-[10px] text-muted-foreground capitalize">{status}</span>;
+}
+
+function ClaimsTable({ claims, agreements = [] }) {
+  // Build a map: claim_id → best agreement status (signed > sent > draft)
+  const agreementMap = React.useMemo(() => {
+    const priority = { signed: 3, sent: 2, draft: 1, void: 0 };
+    const map = {};
+    for (const ag of agreements) {
+      if (!ag.claim_id) continue;
+      const existing = map[ag.claim_id];
+      if (!existing || (priority[ag.status] ?? -1) > (priority[existing] ?? -1)) {
+        map[ag.claim_id] = ag.status;
+      }
+    }
+    return map;
+  }, [agreements]);
+
   return (
     <div className="overflow-x-auto">
     <div className="divide-y divide-border md:min-w-0 min-w-full">
       <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
         <div className="col-span-3">Owner</div>
-        <div className="col-span-3">County</div>
+        <div className="col-span-2">County</div>
         <div className="col-span-2 text-right">Amount</div>
-        <div className="col-span-2">Deadline</div>
+        <div className="col-span-1">Deadline</div>
+        <div className="col-span-2">Agreement</div>
         <div className="col-span-2">Status</div>
-        <div className="col-span-0 text-right"></div>
       </div>
       {claims.map((c) => (
         <Link key={c.id} to={`/workspace/${c.id}`} className="grid grid-cols-12 gap-4 px-5 py-4 hover:bg-muted/30 transition-colors items-center">
@@ -511,16 +545,16 @@ function ClaimsTable({ claims }) {
               <ClaimStatusBadge claim={c} />
             </div>
           </div>
-          <div className="hidden md:block col-span-3 text-sm text-muted-foreground">{c.county_name}, {c.state}</div>
+          <div className="hidden md:block col-span-2 text-sm text-muted-foreground">{c.county_name}, {c.state}</div>
           <div className="hidden md:block col-span-2 text-right font-medium">{formatCurrency(c.amount)}</div>
-          <div className="hidden md:block col-span-2 text-sm text-muted-foreground">
-            {c.deadline_date ? format(new Date(c.deadline_date), 'MMM d, yyyy') : '—'}
+          <div className="hidden md:block col-span-1 text-sm text-muted-foreground">
+            {c.deadline_date ? format(new Date(c.deadline_date), 'MMM d') : '—'}
+          </div>
+          <div className="hidden md:flex col-span-2 items-center">
+            <AgreementBadge status={agreementMap[c.id]} />
           </div>
           <div className="hidden md:flex col-span-2 items-center gap-2">
             <ClaimStatusBadge claim={c} />
-          </div>
-          <div className="hidden md:flex col-span-0 justify-end">
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </div>
         </Link>
       ))}
