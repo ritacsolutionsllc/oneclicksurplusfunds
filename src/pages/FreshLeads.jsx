@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/common/PageHeader';
@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPaid, isPro, formatCurrency, maskOwnerName } from '@/lib/plan';
 import LeadProfitHover from '@/components/leads/LeadProfitHover';
+import LeadDealAssistant from '@/components/leads/LeadDealAssistant';
 import { formatDistanceToNow } from 'date-fns';
 
 const FRESH_WINDOW_DAYS = 7;
@@ -18,6 +19,8 @@ export default function FreshLeads() {
   const { data: user } = useCurrentUser();
   const userIsPaid = isPaid(user?.plan);
   const userIsPro = isPro(user?.plan);
+
+  const [assistLead, setAssistLead] = useState(null);
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['fresh_leads'],
@@ -51,16 +54,22 @@ export default function FreshLeads() {
         ) : (
           <div className="space-y-3">
             {fresh.map((lead) => (
-              <LeadRow key={lead.id} lead={lead} userIsPaid={userIsPaid} userIsPro={userIsPro} />
+              <LeadRow key={lead.id} lead={lead} userIsPaid={userIsPaid} userIsPro={userIsPro} onAssist={setAssistLead} />
             ))}
           </div>
         )}
       </div>
+
+      <LeadDealAssistant
+        lead={assistLead}
+        open={!!assistLead}
+        onOpenChange={(v) => { if (!v) setAssistLead(null); }}
+      />
     </div>
   );
 }
 
-function LeadRow({ lead, userIsPaid, userIsPro }) {
+function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
   const ageMs = Date.now() - new Date(lead.created_date).getTime();
   const hot = ageMs <= HOT_WINDOW_HOURS * 60 * 60 * 1000;
   const proGated = hot && !userIsPro;
@@ -102,11 +111,16 @@ function LeadRow({ lead, userIsPaid, userIsPro }) {
           </Button>
         </Link>
       ) : (
-        <Link to="/leads">
-          <Button size="sm" variant="outline">
-            View <ArrowRight className="w-3 h-3 ml-1" />
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant="ghost" onClick={() => onAssist(lead)} title="Deal Assistant">
+            <Zap className="w-3.5 h-3.5 text-primary" />
           </Button>
-        </Link>
+          <Link to="/leads">
+            <Button size="sm" variant="outline">
+              View <ArrowRight className="w-3 h-3 ml-1" />
+            </Button>
+          </Link>
+        </div>
       )}
     </Card>
   );

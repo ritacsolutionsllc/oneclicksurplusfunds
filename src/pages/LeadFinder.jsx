@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Download, Lock, Search, Upload, Sparkles } from 'lucide-react';
+import { Download, Lock, Search, Upload, Sparkles, Zap } from 'lucide-react';
 import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import LeadSignalBadges from '@/components/leads/LeadSignalBadges';
@@ -27,6 +27,7 @@ import LeadNextStep from '@/components/leads/LeadNextStep';
 import CsvImportDialog from '@/components/leads/CsvImportDialog';
 import ConvertLeadDialog from '@/components/leads/ConvertLeadDialog';
 import BulkActionBar from '@/components/leads/BulkActionBar';
+import LeadDealAssistant from '@/components/leads/LeadDealAssistant';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -44,6 +45,7 @@ export default function LeadFinder() {
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
   const [convertLead, setConvertLead] = useState(null);
+  const [assistLead, setAssistLead] = useState(null);
   const [state, setState] = useState(() => localStorage.getItem('lf_state') || 'all');
   const [countySlug, setCountySlug] = useState(() => localStorage.getItem('lf_county') || 'all');
   const [minAmount, setMinAmount] = useState(() => localStorage.getItem('lf_amount') || '');
@@ -372,9 +374,14 @@ export default function LeadFinder() {
                         {l.status === 'claimed' ? (
                           <span className="text-xs text-muted-foreground italic">Claimed</span>
                         ) : userIsPro ? (
-                          <Button size="sm" variant="outline" onClick={() => setConvertLead(l)}>
-                            <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Convert
-                          </Button>
+                          <div className="flex items-center gap-1.5 justify-end">
+                            <Button size="sm" variant="ghost" onClick={() => setAssistLead(l)} title="Deal Assistant">
+                              <Zap className="w-3.5 h-3.5 text-primary" />
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => setConvertLead(l)}>
+                              <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Convert
+                            </Button>
+                          </div>
                         ) : (
                           <TooltipProvider>
                             <Tooltip>
@@ -429,6 +436,12 @@ export default function LeadFinder() {
         isPending={bulkStatusMutation.isPending}
       />
 
+      <LeadDealAssistant
+        lead={assistLead}
+        county={assistLead ? countyBySlug[assistLead.county_slug] : null}
+        open={!!assistLead}
+        onOpenChange={(v) => { if (!v) setAssistLead(null); }}
+      />
       <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} counties={counties} />
       <ConvertLeadDialog
         open={!!convertLead}
