@@ -23,6 +23,7 @@ import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import WeeklyPipelineChart from '@/components/dashboard/WeeklyPipelineChart';
 import LeadConversionChart from '@/components/dashboard/LeadConversionChart';
+import NewLeadsIntakeQueue from '@/components/dashboard/NewLeadsIntakeQueue';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import LeadsMap from '@/components/dashboard/LeadsMap';
@@ -195,6 +196,9 @@ export default function Dashboard() {
 
         {/* Conversion funnel — this week */}
         <ConversionMetrics claims={claims} />
+
+        {/* New lead intake queue — real-time as leads arrive */}
+        <NewLeadsIntakeQueue userIsPro={userIsPro} />
 
         {/* Action queues — overdue tasks, missing docs, today's actions, leads ready */}
         <ActionQueues claims={claims} user={user} />

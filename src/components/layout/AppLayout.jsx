@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2 } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
@@ -20,6 +20,7 @@ import { useRef, useEffect, useCallback } from 'react';
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/leads', label: 'Lead Finder', icon: Search },
+  { to: '/leads/dashboard', label: 'Leads Dashboard', icon: TrendingUp },
   { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
   { to: '/workspace', label: 'Workspace — Profits & Performance', icon: Briefcase },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, proOnly: true },

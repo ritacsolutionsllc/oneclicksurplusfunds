@@ -1,10 +1,30 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Card } from '@/components/ui/card';
 import { TrendingUp } from 'lucide-react';
 import { subWeeks, startOfWeek, format, isWithinInterval, endOfWeek } from 'date-fns';
+import { base44 } from '@/api/base44Client';
 
-export default function LeadConversionChart({ leads = [], claims = [] }) {
+export default function LeadConversionChart({ leads: initialLeads = [], claims: initialClaims = [] }) {
+  const [leads, setLeads] = useState(initialLeads);
+  const [claims, setClaims] = useState(initialClaims);
+
+  // Sync when props update
+  useEffect(() => { setLeads(initialLeads); }, [initialLeads]);
+  useEffect(() => { setClaims(initialClaims); }, [initialClaims]);
+
+  // Subscribe to real-time lead + claim updates so chart refreshes automatically
+  useEffect(() => {
+    const unsubLeads = base44.entities.SurplusLead.subscribe((event) => {
+      if (event.type === 'create') setLeads((prev) => [...prev, event.data]);
+      if (event.type === 'update') setLeads((prev) => prev.map((l) => l.id === event.data?.id ? { ...l, ...event.data } : l));
+    });
+    const unsubClaims = base44.entities.Claim.subscribe((event) => {
+      if (event.type === 'create') setClaims((prev) => [...prev, event.data]);
+      if (event.type === 'update') setClaims((prev) => prev.map((c) => c.id === event.data?.id ? { ...c, ...event.data } : c));
+    });
+    return () => { unsubLeads(); unsubClaims(); };
+  }, []);
   const data = useMemo(() => {
     const weeks = 8;
     return Array.from({ length: weeks }, (_, i) => {
