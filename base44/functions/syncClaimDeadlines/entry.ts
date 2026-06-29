@@ -12,7 +12,16 @@ Deno.serve(async (req) => {
     const { action, claim_id } = body;
 
     // Get the current app user's Google Calendar connection
-    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection(CONNECTOR_ID);
+    let accessToken;
+    try {
+      const conn = await base44.asServiceRole.connectors.getCurrentAppUserConnection(CONNECTOR_ID);
+      accessToken = conn.accessToken;
+    } catch (_) {
+      return Response.json({ error: 'Google Calendar not connected. Please connect your calendar in Settings.' }, { status: 400 });
+    }
+    if (!accessToken) {
+      return Response.json({ error: 'Google Calendar not connected. Please connect your calendar in Settings.' }, { status: 400 });
+    }
     const authHeader = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
 
     // Fetch user's claims with deadlines
