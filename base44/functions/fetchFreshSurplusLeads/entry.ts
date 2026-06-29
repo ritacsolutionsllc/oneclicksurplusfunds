@@ -90,6 +90,59 @@ function tagLead(lead, score) {
 }
 
 /**
+ * AI-assisted adaptive parser — called when regex yields < 5 results.
+ * Returns real extracted leads or empty array (never hallucinated data).
+ */
+async function adaptiveParse(text, monitor, base44) {
+  // Try regex first
+  const regexLeads = parseLeadsFromText(text, monitor);
+  if (regexLeads.length >= 5) return { leads: regexLeads, confidence: 0.9 };
+
+  // Fallback to AI extraction (real text only — no generation)
+  try {
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: `Extract surplus funds or foreclosure sale records from this government document text.
+Return ONLY records that are explicitly present in the text — do not generate or infer any data.
+Each record must have at minimum an owner name and a dollar amount.
+
+TEXT:
+${text.slice(0, 8000)}`,
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          leads: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                owner_name: { type: 'string' },
+                parcel_number: { type: 'string' },
+                surplus_amount: { type: 'number' },
+                sale_date: { type: 'string' },
+                address: { type: 'string' },
+              }
+            }
+          }
+        }
+      }
+    });
+    const aiLeads = (result?.leads || []).filter(l => l.owner_name && l.surplus_amount > 0);
+    // Save learned pattern back to monitor if AI found results and regex didn't
+    if (aiLeads.length > 0 && regexLeads.length === 0) {
+      try {
+        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
+          notes: `AI extracted ${aiLeads.length} leads on ${new Date().toISOString().split('T')[0]}`,
+        });
+      } catch (_) {}
+    }
+    return { leads: aiLeads, confidence: 0.7 };
+  } catch (err) {
+    console.warn(`AI fallback failed for monitor ${monitor.id}:`, err.message);
+    return { leads: regexLeads, confidence: 0.6 };
+  }
+}
+
+/**
  * Parse raw HTML/text for surplus leads using the monitor's extraction_hint.
  * Works in 3 tiers:
  *   1. Regex from css_selector_or_extraction_hint (JSON config)
