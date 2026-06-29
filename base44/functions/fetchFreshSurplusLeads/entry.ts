@@ -72,6 +72,27 @@ function hashContent(text) {
   return (h >>> 0).toString(16);
 }
 
+// ─── ML PROBABILITY ──────────────────────────────────────────────────────────
+
+function predictML(lead, confidence = 0.7, method = 'html') {
+  const amt = lead.surplus_amount || 0;
+  const saleDays = lead.sale_date
+    ? (Date.now() - new Date(lead.sale_date).getTime()) / 86400000
+    : 120;
+  const name = (lead.owner_name || '').toUpperCase();
+  const isLLC = name.includes('LLC') || name.includes('INC') || name.includes('CORP') || name.includes('TRUST');
+
+  let z = 0;
+  z += amt * 0.00005;
+  z += (60 - Math.min(saleDays, 60)) * 0.02;
+  z += confidence * 2;
+  z -= isLLC ? 1.5 : 0;
+  z -= method === 'ai' ? 1 : 0;
+
+  const prob = 1 / (1 + Math.exp(-z));
+  return Math.round(prob * 100);
+}
+
 // ─── SCORING & TAGGING ────────────────────────────────────────────────────────
 
 function scoreLead(lead, confidence = 0.7, method = 'html') {
@@ -352,6 +373,7 @@ async function processSource(base44, monitor, now) {
       if (existing.length > 0) { dupes++; continue; }
 
       const score = scoreLead(lead, confidence, method);
+      const probability = predictML(lead, confidence, method);
       try {
         await base44.asServiceRole.entities.SurplusLead.create({
           ...lead,
@@ -364,6 +386,7 @@ async function processSource(base44, monitor, now) {
           dedupe_hash,
           confidence_score:   confidence,
           score,
+          probability,
           tag:                tagLead(lead, score),
         });
         created++;

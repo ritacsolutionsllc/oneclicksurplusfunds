@@ -97,6 +97,12 @@
       "minimum": 0,
       "maximum": 100
     },
+    "probability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "ML-predicted close probability 0-100"
+    },
     "tag": {
       "type": "string",
       "enum": [
@@ -112,6 +118,17 @@
     "confidence_score": {
       "type": "number",
       "description": "Parser confidence 0-1 (1=regex match, 0.7=AI extracted, 0.6=partial)"
+    },
+    "extraction_method": {
+      "type": "string",
+      "enum": [
+        "pdf_regex",
+        "html_table",
+        "html",
+        "ai",
+        "unknown"
+      ],
+      "description": "How this lead was extracted"
     },
     "dedupe_hash": {
       "type": "string",

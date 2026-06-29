@@ -1,0 +1,92 @@
+{
+  "name": "LeadOutcome",
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "FK to SurplusLead.id"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "days_since_sale": {
+      "type": "number"
+    },
+    "confidence_score": {
+      "type": "number"
+    },
+    "extraction_method": {
+      "type": "string"
+    },
+    "owner_type": {
+      "type": "string"
+    },
+    "county_slug": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "contacted": {
+      "type": "boolean",
+      "default": false
+    },
+    "responded": {
+      "type": "boolean",
+      "default": false
+    },
+    "contract_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "outcome": {
+      "type": "integer",
+      "description": "1 = paid/closed, 0 = dead/lost",
+      "enum": [
+        0,
+        1
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "lead_id"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

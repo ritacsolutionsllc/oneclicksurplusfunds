@@ -97,7 +97,7 @@ function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
           {formatDistanceToNow(new Date(lead.created_date), { addSuffix: true })}
           {lead.county_slug && <span>· {lead.county_slug}</span>}
         </div>
-        <div className="flex gap-1 mt-1 flex-wrap">
+        <div className="flex gap-1 mt-1 flex-wrap items-center">
           {(lead.score || 0) > 80 && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-success-soft text-success font-medium">🔥 High Probability</span>
           )}
@@ -106,6 +106,12 @@ function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
           )}
           {lead.extraction_method === 'ai' && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning-soft text-warning font-medium">⚠ AI Parsed</span>
+          )}
+          {(lead.probability || 0) > 80 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-success-soft text-success font-semibold">🎯 {lead.probability}% likely to close</span>
+          )}
+          {(lead.probability || 0) > 50 && (lead.probability || 0) <= 80 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning-soft text-warning font-medium">⚡ {lead.probability}% chance</span>
           )}
         </div>
       </div>
