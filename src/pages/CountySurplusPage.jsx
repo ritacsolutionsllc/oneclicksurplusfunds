@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -8,6 +8,17 @@ import { Loader2, MapPin, DollarSign, FileText, ArrowRight, Lock, Zap } from 'lu
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { formatDistanceToNow } from 'date-fns';
+
+function trackPageView(slug) {
+  const pageSlug = `/surplus-funds/${slug}`;
+  base44.entities.SeoMetrics.filter({ slug: pageSlug }).then(existing => {
+    if (existing[0]) {
+      base44.entities.SeoMetrics.update(existing[0].id, { views: (existing[0].views || 0) + 1, last_viewed_at: new Date().toISOString() });
+    } else {
+      base44.entities.SeoMetrics.create({ slug: pageSlug, views: 1, last_viewed_at: new Date().toISOString() });
+    }
+  }).catch(() => {});
+}
 
 export default function CountySurplusPage() {
   const { slug } = useParams();
@@ -37,6 +48,16 @@ export default function CountySurplusPage() {
 
   const countyDisplay = county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County';
   const stateDisplay = county?.state || slug?.slice(-2).toUpperCase() || '';
+
+  useEffect(() => { if (slug) trackPageView(slug); }, [slug]);
+
+  // Nearby counties (same state, different slug)
+  const { data: allCounties = [] } = useQuery({
+    queryKey: ['counties_for_nearby', stateDisplay],
+    queryFn: () => base44.entities.County.filter({ state: stateDisplay }),
+    enabled: !!stateDisplay,
+  });
+  const nearbyCounties = allCounties.filter(c => c.slug !== slug).slice(0, 5);
 
   async function generatePlaybook() {
     setLoadingPlaybook(true);
@@ -201,6 +222,25 @@ export default function CountySurplusPage() {
               ))}
             </div>
           </section>
+
+          {/* Nearby counties internal links */}
+          {nearbyCounties.length > 0 && (
+            <section>
+              <h2 className="text-lg font-semibold mb-3">Nearby Counties in {stateDisplay}</h2>
+              <div className="flex flex-wrap gap-2">
+                {nearbyCounties.map(c => (
+                  <Link key={c.id} to={`/surplus-funds/${c.slug}`} className="text-sm px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-primary transition-colors">
+                    {c.name} County
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-3 text-sm text-muted-foreground">
+                <Link to="/top-surplus-leads-today" className="text-primary underline underline-offset-2">
+                  → View Top Leads Today (all states)
+                </Link>
+              </div>
+            </section>
+          )}
 
           {/* Final CTA */}
           <section className="rounded-xl bg-gradient-primary text-white p-8 text-center space-y-3">

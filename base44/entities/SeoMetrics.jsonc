@@ -1,0 +1,45 @@
+{
+  "name": "SeoMetrics",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "Page slug, e.g. /surplus-funds/miami-dade-fl"
+    },
+    "views": {
+      "type": "integer",
+      "default": 0
+    },
+    "clicks": {
+      "type": "integer",
+      "default": 0,
+      "description": "CTA / link clicks on this page"
+    },
+    "conversions": {
+      "type": "integer",
+      "default": 0,
+      "description": "Upgrade / signup clicks"
+    },
+    "last_viewed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "slug"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {},
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
