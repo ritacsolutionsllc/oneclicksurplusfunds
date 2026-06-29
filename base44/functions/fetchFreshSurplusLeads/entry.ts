@@ -74,7 +74,7 @@ function hashContent(text) {
 
 // ─── SCORING & TAGGING ────────────────────────────────────────────────────────
 
-function scoreLead(lead) {
+function scoreLead(lead, confidence = 0.7, method = 'html') {
   let s = 0;
   const amt = lead.surplus_amount || 0;
   if (amt > 100000) s += 40;
@@ -102,7 +102,12 @@ function scoreLead(lead) {
   else if (['NC', 'OH', 'TX', 'PA', 'NJ'].includes(lead.state)) s += 6;
   else s += 3;
 
-  return Math.min(100, s);
+  // Confidence bonus/penalty
+  if (confidence >= 0.85) s += 10;
+  else if (confidence >= 0.7) s += 5;
+  if (method === 'ai') s -= 10;
+
+  return Math.min(100, Math.max(0, s));
 }
 
 function tagLead(lead, score) {
@@ -346,20 +351,20 @@ async function processSource(base44, monitor, now) {
       const existing = await base44.asServiceRole.entities.SurplusLead.filter({ dedupe_hash });
       if (existing.length > 0) { dupes++; continue; }
 
-      const score = scoreLead(lead);
+      const score = scoreLead(lead, confidence, method);
       try {
         await base44.asServiceRole.entities.SurplusLead.create({
           ...lead,
-          owner_type:       ownerType(lead.owner_name),
-          is_fresh:         true,
-          status:           'new',
-          source_url:       monitor.monitor_url,
-          source:           monitor.monitor_url,
-          scraped_at:       now.toISOString(),
+          owner_type:         ownerType(lead.owner_name),
+          is_fresh:           true,
+          status:             'new',
+          source_url:         monitor.monitor_url,
+          source:             monitor.monitor_url,
+          scraped_at:         now.toISOString(),
           dedupe_hash,
-          confidence_score: confidence,
+          confidence_score:   confidence,
           score,
-          tag:              tagLead(lead, score),
+          tag:                tagLead(lead, score),
         });
         created++;
       } catch (e) {

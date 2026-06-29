@@ -28,7 +28,7 @@ export default function FreshLeads() {
   });
 
   const fresh = useMemo(() => {
-    return [...leads].sort((a, b) => (b.surplus_amount || b.amount || 0) - (a.surplus_amount || a.amount || 0));
+    return [...leads].sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [leads]);
 
   return (
@@ -92,10 +92,21 @@ function LeadRow({ lead, userIsPaid, userIsPro, onAssist }) {
             </span>
           )}
         </div>
-        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5 flex-wrap">
           <Clock className="w-3 h-3" />
           {formatDistanceToNow(new Date(lead.created_date), { addSuffix: true })}
           {lead.county_slug && <span>· {lead.county_slug}</span>}
+        </div>
+        <div className="flex gap-1 mt-1 flex-wrap">
+          {(lead.score || 0) > 80 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-success-soft text-success font-medium">🔥 High Probability</span>
+          )}
+          {(lead.confidence_score || 0) >= 0.8 && lead.extraction_method !== 'ai' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-info-soft text-info font-medium">✅ Verified Data</span>
+          )}
+          {lead.extraction_method === 'ai' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-warning-soft text-warning font-medium">⚠ AI Parsed</span>
+          )}
         </div>
       </div>
 
