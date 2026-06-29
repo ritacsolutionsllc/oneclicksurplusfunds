@@ -49,6 +49,11 @@
     },
     "resolved_by": {
       "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes about this sync impact record"
     }
   },
   "required": [
