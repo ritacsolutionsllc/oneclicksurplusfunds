@@ -15,23 +15,24 @@ import { toast } from 'sonner';
 import DiscountCodeInput, { validateDiscountCode } from '@/components/checkout/DiscountCodeInput';
 
 const STARTER_FEATURES = [
-  'Full surplus funds lists, all counties',
-  'Exact amounts & owner details',
+  'Access to real surplus leads (limited)',
+  'Basic filters & county search',
   'Claim templates & forms',
   'Up to 5 active claims',
   'CSV export',
+  'Beginner workflow guidance',
 ];
 
 const PRO_FEATURES = [
-  'Everything in Starter',
-  'AI Claims Agent — generate templates & communications on demand',
-  'All schooling lessons (Basics → Advanced)',
-  '50+ county playbooks with full rules',
-  'Claim tracking & timeline',
+  'Full surplus leads database — all counties',
+  'Real owner names + exact amounts',
+  'AI Claim Assistant (next-best-action guidance)',
+  'Outreach tools — scripts, templates, messaging',
+  'CSV export + bulk actions',
+  'Unlimited claim tracking',
+  '50+ counties (growing weekly)',
+  '🔥 "Best Leads Today" daily alerts',
   'E-signatures on fee agreements',
-  'Contact logs, tasks, agreements',
-  'Unlimited active claims',
-  'Up to 50 alerts & saved searches',
 ];
 
 const BILLING_OPTIONS = [
@@ -93,8 +94,8 @@ export default function Upgrade() {
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="Plans & pricing"
-        title="Built for serious operators."
-        description="Free to learn the workflow. Starter for the lists. Pro to run a real business."
+        title="Turn surplus funds into real income."
+        description="Average deal: $5,000 – $25,000. Even one claim can pay for your subscription 100x."
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
@@ -185,7 +186,7 @@ export default function Upgrade() {
           <Card className="p-8 relative">
             <div className="text-[11px] tracking-[0.22em] uppercase text-muted-foreground">Free · Explorer</div>
             <div className="font-display text-5xl mt-4">$0</div>
-            <p className="text-muted-foreground mt-2">Sample data, demo counties.</p>
+            <p className="text-muted-foreground mt-2">Try it out. No risk, no credit card.</p>
             <div className="mt-6">
               {user?.plan === 'free' || !user?.plan ? (
                 <Button variant="outline" disabled className="w-full">Your current plan</Button>
@@ -193,8 +194,9 @@ export default function Upgrade() {
                 <Button variant="outline" disabled className="w-full">Free plan</Button>
               )}
             </div>
-            <ul className="mt-7 space-y-2.5">
-              {['3 demo counties', '25 leads max (masked)', '2 active claims', 'Basics lessons'].map((f, i) => (
+            <p className="text-xs text-muted-foreground mt-4 italic">👉 Perfect for trying it out</p>
+            <ul className="mt-5 space-y-2.5">
+              {['View sample surplus leads', 'Limited counties', 'Learn how the system works', '2 active claims'].map((f, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm">
                   <Check className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
                   <span className="text-foreground/90">{f}</span>
@@ -210,7 +212,8 @@ export default function Upgrade() {
               ${PLAN_PRICING[starterKey].price}
               <span className="text-lg text-muted-foreground font-sans">/{PLAN_PRICING[starterKey].interval}</span>
             </div>
-            <p className="text-muted-foreground mt-2">Lists & templates only. No schooling.</p>
+            <p className="text-muted-foreground mt-2">Start closing your first deal.</p>
+            <p className="text-xs text-muted-foreground mt-1 italic">👉 Best for getting your first deal</p>
             {billing === 'annual' && (
               <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent/20 text-accent-foreground">
                 <Sparkles className="w-3 h-3" /> 7-day free trial
@@ -259,7 +262,7 @@ export default function Upgrade() {
             )}
             <p className="text-primary-foreground/80 mt-2">
               {!proKey && 'Pro is billed monthly or annually.'}
-              {proKey === 'pro_monthly' && 'Full platform. Cancel anytime.'}
+              {proKey === 'pro_monthly' && 'Designed to help you close deals faster.'}
               {proKey === 'pro_annual' && 'Save 20% vs monthly. For serious operators.'}
             </p>
             {proKey === 'pro_monthly' && (
@@ -307,11 +310,14 @@ export default function Upgrade() {
         </div>
 
         <Card className="max-w-5xl mx-auto p-6 border-success-soft bg-success-soft">
-          <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-2">Why this is different</div>
-          <div className="font-display text-2xl">A recovery operating system, not just a list subscription.</div>
-          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-            Many surplus-funds products focus on leads or skip-tracing alone. Starter helps you source and export opportunities; Pro adds the workflow layer operators need after the lead: county playbooks, claimant tracking, documents, e-signatures, task history, alerts, and AI-assisted templates.
-          </p>
+          <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-2">Why this works</div>
+          <div className="font-display text-2xl">Most platforms only show you data. We give you the whole system.</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+            {['✅ Leads', '✅ Step-by-step guidance', '✅ Outreach tools', '✅ AI assistance'].map(item => (
+              <div key={item} className="text-sm font-medium">{item}</div>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground mt-3">So you can actually get paid — not just look at a spreadsheet.</p>
         </Card>
 
         {/* AI Claims Agent callout */}
@@ -333,8 +339,9 @@ export default function Upgrade() {
           </div>
         </Card>
 
-        <div className="text-center text-sm text-muted-foreground max-w-xl mx-auto">
-          Starter gets you the lists and templates. Pro unlocks the full platform — claim tracking, e-signatures, AI Claims Agent, and all schooling content.
+        <div className="text-center max-w-xl mx-auto space-y-2">
+          <p className="font-semibold text-base">You're one deal away from making this worth it.</p>
+          <p className="text-sm text-muted-foreground">Choose your plan and get started. Secure payment via Stripe. Cancel anytime.</p>
         </div>
       </div>
     </div>
