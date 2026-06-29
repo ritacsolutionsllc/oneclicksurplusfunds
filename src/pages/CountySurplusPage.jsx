@@ -4,10 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Loader2, MapPin, DollarSign, FileText, ArrowRight, Lock, Zap } from 'lucide-react';
+import { Loader2, MapPin, DollarSign, FileText, ArrowRight, Lock, Zap, Sparkles } from 'lucide-react';
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { formatDistanceToNow } from 'date-fns';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 function trackPageView(slug) {
   const pageSlug = `/surplus-funds/${slug}`;
@@ -24,6 +25,8 @@ export default function CountySurplusPage() {
   const { slug } = useParams();
   const [aiPlaybook, setAiPlaybook] = useState('');
   const [loadingPlaybook, setLoadingPlaybook] = useState(false);
+  const [aiFaqs, setAiFaqs] = useState(null);
+  const [loadingFaqs, setLoadingFaqs] = useState(false);
 
   const { data: counties = [] } = useQuery({
     queryKey: ['county', slug],
@@ -58,6 +61,29 @@ export default function CountySurplusPage() {
     enabled: !!stateDisplay,
   });
   const nearbyCounties = allCounties.filter(c => c.slug !== slug).slice(0, 5);
+
+  async function generateAiFaqs() {
+    setLoadingFaqs(true);
+    trackEvent(EVENTS.COUNTY_PAGE_SEARCH, { slug, action: 'generate_ai_faq' });
+    try {
+      const result = await base44.integrations.Core.InvokeLLM({
+        prompt: `Generate 6 specific, helpful FAQ questions and answers about claiming surplus funds or excess proceeds in ${countyDisplay} County, ${stateDisplay}. Cover: what qualifies, who can claim, deadlines, required documents, difficulty, and tips. Return as JSON array: [{q: "...", a: "..."}]`,
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            faqs: {
+              type: 'array',
+              items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' } } }
+            }
+          }
+        }
+      });
+      setAiFaqs(result?.faqs || null);
+    } catch (_) {
+      setAiFaqs(null);
+    }
+    setLoadingFaqs(false);
+  }
 
   async function generatePlaybook() {
     setLoadingPlaybook(true);
@@ -270,15 +296,32 @@ export default function CountySurplusPage() {
 
           {/* FAQ */}
           <section>
-            <h2 className="text-xl font-semibold mb-4">Frequently Asked Questions</h2>
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+              <h2 className="text-xl font-semibold">Frequently Asked Questions</h2>
+              {!aiFaqs && (
+                <Button variant="outline" size="sm" onClick={generateAiFaqs} disabled={loadingFaqs}>
+                  {loadingFaqs
+                    ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Generating…</>
+                    : <><Sparkles className="w-3.5 h-3.5 mr-1.5" />AI: Generate specific FAQs</>}
+                </Button>
+              )}
+            </div>
             <div className="space-y-3">
-              {faqItems.map((faq) => (
+              {(aiFaqs || faqItems).map((faq) => (
                 <Card key={faq.q} className="p-4">
                   <h3 className="font-medium text-sm mb-1">{faq.q}</h3>
                   <p className="text-sm text-muted-foreground">{faq.a}</p>
                 </Card>
               ))}
             </div>
+            {aiFaqs && (
+              <button
+                className="mt-3 text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                onClick={() => setAiFaqs(null)}
+              >
+                Reset to default FAQs
+              </button>
+            )}
           </section>
 
           {/* Nearby counties internal links */}

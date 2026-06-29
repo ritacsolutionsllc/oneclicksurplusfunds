@@ -34,6 +34,7 @@ import { toast } from 'sonner';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import MobileSelect from '@/components/common/MobileSelect';
 import { useQueryClient } from '@tanstack/react-query';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 
 const PAGE_SIZE = 25;
 
@@ -211,7 +212,7 @@ export default function LeadFinder() {
             <FilterField label="State">
               <MobileSelect
                 value={state}
-                onValueChange={(v) => { setState(v); setPage(0); }}
+                onValueChange={(v) => { setState(v); setPage(0); trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'state', value: v }); }}
                 label="State"
                 placeholder="All states"
                 options={[{ value: 'all', label: 'All states' }, ...states.map((s) => ({ value: s, label: s }))]}
@@ -228,7 +229,7 @@ export default function LeadFinder() {
             <FilterField label="County">
               <MobileSelect
                 value={countySlug}
-                onValueChange={(v) => { setCountySlug(v); setPage(0); }}
+                onValueChange={(v) => { setCountySlug(v); setPage(0); trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'county', value: v }); }}
                 label="County"
                 placeholder="All counties"
                 options={[{ value: 'all', label: 'All counties' }, ...availableCounties.map((c) => ({ value: c.slug, label: `${c.name}, ${c.state}` }))]}
@@ -243,12 +244,12 @@ export default function LeadFinder() {
               </MobileSelect>
             </FilterField>
             <FilterField label="Min amount">
-              <Input type="number" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} />
+              <Input type="number" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} onBlur={(e) => { if (e.target.value) trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'min_amount', value: e.target.value }); }} />
             </FilterField>
             <FilterField label="Status">
               <MobileSelect
                 value={status}
-                onValueChange={(v) => { setStatus(v); setPage(0); }}
+                onValueChange={(v) => { setStatus(v); setPage(0); trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'status', value: v }); }}
                 label="Status"
                 placeholder="Any"
                 options={[
@@ -278,7 +279,7 @@ export default function LeadFinder() {
             <FilterField label="Difficulty">
               <MobileSelect
                 value={difficulty}
-                onValueChange={(v) => { setDifficulty(v); setPage(0); }}
+                onValueChange={(v) => { setDifficulty(v); setPage(0); trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'difficulty', value: v }); }}
                 label="Difficulty"
                 options={[
                   { value: 'all', label: 'Any difficulty' },
@@ -308,10 +309,10 @@ export default function LeadFinder() {
         {/* Quick filters */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] tracking-widest uppercase text-muted-foreground mr-1">Quick filters</span>
-          <Chip active={status === 'new'} onClick={() => { setStatus(status === 'new' ? 'all' : 'new'); setPage(0); }}>New leads</Chip>
-          <Chip active={minAmount === '25000'} onClick={() => { setMinAmount(minAmount === '25000' ? '' : '25000'); setPage(0); }}>High value ($25k+)</Chip>
-          <Chip active={status === 'in_research'} onClick={() => { setStatus(status === 'in_research' ? 'all' : 'in_research'); setPage(0); }}>In research</Chip>
-          <Chip active={status === 'contacted'} onClick={() => { setStatus(status === 'contacted' ? 'all' : 'contacted'); setPage(0); }}>Contacted</Chip>
+          <Chip active={status === 'new'} onClick={() => { setStatus(status === 'new' ? 'all' : 'new'); setPage(0); trackEvent(EVENTS.LEAD_QUICK_FILTER_CLICKED, { chip: 'new_leads' }); }}>New leads</Chip>
+          <Chip active={minAmount === '25000'} onClick={() => { setMinAmount(minAmount === '25000' ? '' : '25000'); setPage(0); trackEvent(EVENTS.LEAD_QUICK_FILTER_CLICKED, { chip: 'high_value' }); }}>High value ($25k+)</Chip>
+          <Chip active={status === 'in_research'} onClick={() => { setStatus(status === 'in_research' ? 'all' : 'in_research'); setPage(0); trackEvent(EVENTS.LEAD_QUICK_FILTER_CLICKED, { chip: 'in_research' }); }}>In research</Chip>
+          <Chip active={status === 'contacted'} onClick={() => { setStatus(status === 'contacted' ? 'all' : 'contacted'); setPage(0); trackEvent(EVENTS.LEAD_QUICK_FILTER_CLICKED, { chip: 'contacted' }); }}>Contacted</Chip>
         </div>
 
         {/* Results */}

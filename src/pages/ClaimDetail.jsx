@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare, Share2, Wand2 } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare, Share2, Wand2, MapPin } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';
@@ -211,6 +211,7 @@ export default function ClaimDetail() {
           <TabsTrigger value="comms"><MessageSquare className="w-3.5 h-3.5 mr-1.5" /> Comms</TabsTrigger>
           <TabsTrigger value="history"><HistoryIcon className="w-3.5 h-3.5 mr-1.5" /> History</TabsTrigger>
           <TabsTrigger value="timeline"><ActivityIcon className="w-3.5 h-3.5 mr-1.5" /> Timeline</TabsTrigger>
+          <TabsTrigger value="playbook"><MapPin className="w-3.5 h-3.5 mr-1.5" /> County Rules</TabsTrigger>
           <TabsTrigger value="help"><GraduationCap className="w-3.5 h-3.5 mr-1.5" /> Help</TabsTrigger>
         </TabsList>
 
@@ -259,6 +260,10 @@ export default function ClaimDetail() {
 
         <TabsContent value="timeline" className="mt-6 space-y-6">
           <ClaimActivityTimeline claim={claim} />
+        </TabsContent>
+
+        <TabsContent value="playbook" className="mt-6">
+          <ClaimCountyPlaybook claim={claim} expanded />
         </TabsContent>
 
         <TabsContent value="help" className="mt-6 space-y-6">

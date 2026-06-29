@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calculator, ArrowRight, Info } from 'lucide-react';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,6 +84,10 @@ export default function SurplusCalculator() {
                   placeholder="0"
                   value={surplus}
                   onChange={e => { setSurplus(e.target.value); setShowResult(false); }}
+                  onBlur={e => {
+                    const v = parseFloat(e.target.value.replace(/[^0-9.]/g, ''));
+                    if (v > 0) trackEvent(EVENTS.ROI_CALCULATOR_INPUT_CHANGED, { field: 'surplus_amount', value_bucket: v >= 100000 ? '100k+' : v >= 50000 ? '50k+' : v >= 10000 ? '10k+' : 'under_10k' });
+                  }}
                 />
               </div>
             </div>
@@ -140,7 +145,15 @@ export default function SurplusCalculator() {
               </div>
             </div>
 
-            <Button size="lg" className="w-full" disabled={!canCalculate} onClick={() => setShowResult(true)}>
+            <Button size="lg" className="w-full" disabled={!canCalculate} onClick={() => {
+              setShowResult(true);
+              trackEvent(EVENTS.ROI_CALCULATOR_CALCULATED, {
+                surplus_bucket: surplusNum >= 100000 ? '100k+' : surplusNum >= 50000 ? '50k+' : surplusNum >= 10000 ? '10k+' : 'under_10k',
+                claimant_type: claimantType,
+                complexity,
+                custom_fee: !!customFee,
+              });
+            }}>
               <Calculator className="w-4 h-4 mr-2" /> Calculate My Net Payout
             </Button>
           </Card>

@@ -21,4 +21,14 @@ export const EVENTS = {
   AGREEMENT_SENT_FOR_SIGNATURE: 'claim_agreement_sent_for_signature',
   AGREEMENT_SIGNED: 'claim_agreement_signed',
   CLAIM_PDF_GENERATED: 'claim_pdf_generated',
+  // ROI Calculator
+  ROI_CALCULATOR_CALCULATED: 'roi_calculator_calculated',
+  ROI_CALCULATOR_INPUT_CHANGED: 'roi_calculator_input_changed',
+  // County SEO pages
+  COUNTY_PAGE_FILTER_USED: 'county_page_filter_used',
+  COUNTY_PAGE_SEARCH: 'county_page_search',
+  // Lead Finder
+  LEAD_FILTER_APPLIED: 'lead_filter_applied',
+  LEAD_QUICK_FILTER_CLICKED: 'lead_quick_filter_clicked',
+  LEAD_SEARCH_QUERY: 'lead_search_query',
 };
