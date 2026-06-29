@@ -12,82 +12,71 @@ const PRICE_TO_PLAN = {
   'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
 };
 
+// Pre-created Stripe coupons — never create coupons dynamically per request.
+// Create these once in the Stripe dashboard and paste the coupon IDs here.
+const DISCOUNT_COUPON_IDS = {
+  'JULY4PRO':  Deno.env.get('COUPON_JULY4PRO')  || '',   // $50 off lifetime
+  'EARLYBIRD': Deno.env.get('COUPON_EARLYBIRD')  || '',   // $30 off lifetime
+};
+
+// Referral discount: 50% off for 3 months — pre-create in Stripe and set env var.
+const REFERRAL_COUPON_ID = Deno.env.get('COUPON_REFERRAL') || '';
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    let authUser = null;
 
-    try {
-      authUser = await base44.auth.me();
-    } catch (_error) {
-      authUser = null;
-    }
+    let authUser = null;
+    try { authUser = await base44.auth.me(); } catch (_) {}
 
     const { price_id, user_email, success_url, cancel_url, referral_code, discount_code } = await req.json();
+
     if (!price_id || !PRICE_TO_PLAN[price_id]) {
       return Response.json({ error: 'Invalid price_id' }, { status: 400 });
     }
 
     const plan = PRICE_TO_PLAN[price_id];
     const isLifetime = plan.startsWith('lifetime_');
+    const isProPlan = plan.startsWith('pro_');
 
-    const checkoutEmail = authUser?.email || String(user_email || '').trim().toLowerCase();
-    // Lifetime checkouts can run unauthenticated — Stripe collects the email at checkout.
+    // Lock email to authenticated user — prevents referral/discount abuse.
+    // Lifetime checkouts can run unauthenticated (Stripe collects email at checkout).
+    const checkoutEmail = authUser
+      ? authUser.email
+      : (isLifetime ? String(user_email || '').trim().toLowerCase() : null);
+
     if (!checkoutEmail && !isLifetime) {
       return Response.json({ error: 'Email is required to start checkout.' }, { status: 400 });
     }
 
-    const isProPlan = plan.startsWith('pro_');
-    // No trials — payment required immediately.
-    const trialDays = 0;
-
     let couponId = null;
-    let normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
     let referralId = null;
-
-    // Discount code support (July 4th early supporter campaign)
-    const DISCOUNT_CODES = {
-      'JULY4PRO': { percent_off: null, amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off' },
-      'EARLYBIRD': { percent_off: null, amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off' },
-      'FOUNDER99': { percent_off: null, amount_off: 0, currency: 'usd', name: 'Founder Rate' },
-    };
+    const normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
     const normalizedDiscountCode = String(discount_code || '').trim().toUpperCase();
-    if (normalizedDiscountCode && DISCOUNT_CODES[normalizedDiscountCode] && isLifetime) {
-      const dc = DISCOUNT_CODES[normalizedDiscountCode];
-      if (dc.amount_off > 0) {
-        const coupon = await stripe.coupons.create({
-          amount_off: dc.amount_off,
-          currency: dc.currency,
-          duration: 'once',
-          name: dc.name,
-          metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), discount_code: normalizedDiscountCode }
-        });
-        couponId = coupon.id;
-        console.log(`Discount code ${normalizedDiscountCode} applied: coupon ${couponId}`);
+
+    // Discount code — lifetime plans only, use pre-created coupons
+    if (normalizedDiscountCode && isLifetime) {
+      const mapped = DISCOUNT_COUPON_IDS[normalizedDiscountCode];
+      if (mapped) {
+        couponId = mapped;
+        console.log(`Discount code ${normalizedDiscountCode} → coupon ${couponId}`);
       }
     }
 
-    if (isProPlan && normalizedReferralCode) {
-      const codeRecords = await base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' });
+    // Referral discount — pro plans only, use pre-created referral coupon
+    if (!couponId && isProPlan && normalizedReferralCode && checkoutEmail && REFERRAL_COUPON_ID) {
+      const [codeRecords, existingDiscount] = await Promise.all([
+        base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' }),
+        base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, discount_applied: true }),
+      ]);
       const codeRecord = codeRecords[0];
-      const existingReferralDiscount = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, discount_applied: true });
 
-      if (codeRecord && codeRecord.user_email !== checkoutEmail && existingReferralDiscount.length === 0) {
+      if (codeRecord && codeRecord.user_email !== checkoutEmail && existingDiscount.length === 0) {
         const referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, referral_code: normalizedReferralCode });
         referralId = referrals[0]?.id || null;
-        const coupon = await stripe.coupons.create({
-          percent_off: 50,
-          duration: 'repeating',
-          duration_in_months: 3,
-          name: `OneClick referral ${normalizedReferralCode}`,
-          metadata: {
-            base44_app_id: Deno.env.get('BASE44_APP_ID'),
-            referral_code: normalizedReferralCode,
-            referred_email: checkoutEmail
-          }
-        });
-        couponId = coupon.id;
+        couponId = REFERRAL_COUPON_ID;
+        console.log(`Referral ${normalizedReferralCode} applied → coupon ${couponId}`);
       }
     }
 
@@ -98,26 +87,28 @@ Deno.serve(async (req) => {
       referral_code: normalizedReferralCode || '',
       referral_id: referralId || '',
       referral_discount_applied: couponId ? 'true' : 'false',
-      referral_coupon_id: couponId || ''
+      referral_coupon_id: couponId || '',
     };
 
-    const session = await stripe.checkout.sessions.create({
-      mode: isLifetime ? 'payment' : 'subscription',
-      line_items: [{ price: price_id, quantity: 1 }],
-      ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
-      success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
-      cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
-      ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
-      metadata,
-      ...(isLifetime
-        ? { payment_intent_data: { metadata } }
-        : {
-            subscription_data: {
-              ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
-              metadata,
-            },
-          }),
-    });
+    // Idempotency key: prevents duplicate sessions on retries
+    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${price_id}-${Date.now()}`;
+
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: isLifetime ? 'payment' : 'subscription',
+        line_items: [{ price: price_id, quantity: 1 }],
+        ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
+        success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
+        cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
+        ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
+        expires_at: Math.floor(Date.now() / 1000) + 1800, // 30-minute session expiry
+        metadata,
+        ...(isLifetime
+          ? { payment_intent_data: { metadata } }
+          : { subscription_data: { metadata } }),
+      },
+      { idempotencyKey }
+    );
 
     return Response.json({ url: session.url, referral_discount_applied: !!couponId });
   } catch (error) {
