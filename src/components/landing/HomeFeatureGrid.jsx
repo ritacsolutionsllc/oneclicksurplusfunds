@@ -95,29 +95,56 @@ export default function HomeFeatureGrid() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-primary mb-4 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/15">
-            <Sparkles className="w-3.5 h-3.5" /> Full platform overview
+            <Sparkles className="w-3.5 h-3.5" /> The system
           </div>
           <h2 className="font-display text-3xl lg:text-4xl text-foreground mb-3">
-            Every tool you need, in one place
+            This isn't just a lead list. It's a system to get paid.
           </h2>
           <p className="text-muted-foreground text-lg">
-            Built specifically for surplus funds recovery operators — not a generic CRM with add-ons.
+            Most tools stop at data. We help you close the deal.
           </p>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {FEATURES.map((f) => {
+
+        {/* Outcome steps */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
+          {[
+            { icon: Search, tone: 'info', step: '01', title: 'Find real surplus funds', text: 'Updated daily from 2,000+ official county sources. Filter by state, value, and deadline.' },
+            { icon: Map, tone: 'warning', step: '02', title: 'See exactly what to do next', text: 'AI-powered next-action guidance and county playbooks walk you through every step.' },
+            { icon: Send, tone: 'new', step: '03', title: 'Contact owners with proven scripts', text: 'Pre-built outreach templates, contact logging, and e-signature agreements.' },
+            { icon: BarChart3, tone: 'success', step: '04', title: 'Track claims from start to payout', text: 'Full pipeline from intake to disbursement. Know exactly where every deal stands.' },
+          ].map((f) => {
             const t = toneMap[f.tone];
             return (
-              <Card key={f.title} className="p-5 hover-lift relative overflow-hidden">
+              <Card key={f.title} className="p-6 hover-lift relative overflow-hidden">
                 <div className={`absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r ${t.bar} to-transparent`} />
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${t.bg}`}>
-                  <f.icon className={`w-5 h-5 ${t.text}`} />
+                <div className="flex items-center gap-3 mb-3">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${t.bg}`}>
+                    <f.icon className={`w-5 h-5 ${t.text}`} />
+                  </div>
+                  <span className="text-2xl font-bold text-muted-foreground/20">{f.step}</span>
                 </div>
-                <h3 className="font-semibold text-sm text-foreground mb-1">{f.title}</h3>
+                <h3 className="font-semibold text-sm text-foreground mb-1.5">{f.title}</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">{f.text}</p>
               </Card>
             );
           })}
+        </div>
+
+        {/* ROI anchor */}
+        <div className="max-w-3xl mx-auto rounded-2xl border border-success-soft bg-success-soft p-8 text-center">
+          <div className="text-[11px] tracking-widest uppercase text-muted-foreground mb-3">One deal pays for everything</div>
+          <h3 className="font-display text-2xl lg:text-3xl text-foreground mb-4">If you recover one claim, you're ahead 100x.</h3>
+          <div className="grid grid-cols-2 gap-6 max-w-sm mx-auto mb-5">
+            <div>
+              <p className="text-3xl font-bold text-success">$3,000</p>
+              <p className="text-sm text-muted-foreground mt-1">Your fee on a $10k claim</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold text-success">$7,500</p>
+              <p className="text-sm text-muted-foreground mt-1">Your fee on a $25k claim</p>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground">That's 100x your monthly subscription — from a single deal.</p>
         </div>
       </div>
     </section>

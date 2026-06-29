@@ -22,22 +22,20 @@ export default function HomeHero() {
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.04] text-foreground mb-5">
-            Recover Surplus Funds{' '}
-            <span className="text-primary">10x Faster.</span>
+            Recover Surplus Funds.{' '}
+            <span className="text-primary">Get Paid.</span>
           </h1>
 
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-4 leading-relaxed">
-            We track every county, so you don't have to. Find excess-proceeds leads, research
-            claimants, work each case through a guided workspace, send outreach, generate
-            agreements, and track every recovery — with county playbooks teaching you as you go.
-          </p>
-
-          <div className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 mb-7 px-3 py-1.5 rounded-full bg-card border border-border">
-            <span className="w-1.5 h-1.5 rounded-full bg-success" />
-            Covers 50 states · 2,000+ counties
+          <div className="flex flex-col gap-1.5 mb-5">
+            <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>💰</span> Most claims pay $5,000 – $25,000</span>
+            <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>⚡</span> New leads added daily across 50+ counties</span>
           </div>
 
-          <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-7">
+          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-7 leading-relaxed">
+            We find the leads, show you exactly what to do, and help you close the deal.
+          </p>
+
+          <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-6">
             {isAuthed ? (
               <Link to="/dashboard">
                 <Button size="lg" className="h-12 px-6 text-base shadow-sm">
@@ -53,13 +51,13 @@ export default function HomeHero() {
             )}
             <Link to="/how-it-works">
               <Button size="lg" variant="outline" className="h-12 px-6 text-base">
-                <PlayCircle className="w-5 h-5 mr-2" /> See how it works
+                <PlayCircle className="w-5 h-5 mr-2" /> See How It Works
               </Button>
             </Link>
           </div>
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {['No credit card to start', 'Free counties + lessons included', 'Cancel anytime'].map((t) => (
+            {['No experience needed', 'No credit card to start', 'Cancel anytime'].map((t) => (
               <span key={t} className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-success" /> {t}
               </span>
