@@ -75,6 +75,7 @@ import KnowledgeBase from '@/pages/KnowledgeBase';
 import CountySurplusPage from '@/pages/CountySurplusPage';
 import TopSurplusLeadsToday from '@/pages/TopSurplusLeadsToday';
 import StateSurplusPage from '@/pages/StateSurplusPage';
+import BestSurplusCounties from '@/pages/BestSurplusCounties';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -109,6 +110,8 @@ const AuthenticatedApp = () => {
       <Route path="/surplus-funds/:slug" element={<StateSurplusPage />} />
       {/* Top leads today traffic magnet */}
       <Route path="/top-surplus-leads-today" element={<TopSurplusLeadsToday />} />
+      {/* Best counties authority page */}
+      <Route path="/best-surplus-counties" element={<BestSurplusCounties />} />
       {/* Public agreement-signing link (tokenized, sent to claimants by email) */}
       <Route path="/sign/:token" element={<Sign />} />
       {/* Claimant read-only status portal (tokenized link, no auth required) */}

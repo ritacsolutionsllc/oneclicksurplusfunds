@@ -72,15 +72,55 @@ export default function CountySurplusPage() {
     setLoadingPlaybook(false);
   }
 
-  const seoTitle = `${countyDisplay} County Surplus Funds List (2026) – Excess Proceeds`;
-  const seoDesc = `Find unclaimed surplus funds and excess proceeds in ${countyDisplay} County, ${stateDisplay}. Updated listings from tax sales and foreclosures.`;
+  const seoTitle = `${countyDisplay} County Surplus Funds (2026) | Excess Proceeds List`;
+  const seoDesc = `Find unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}. Updated daily with new excess proceeds and tax sale overages.`;
+  const canonicalUrl = `https://oneclicksurplusfunds.com/surplus-funds/${slug}`;
+  const dateModified = new Date().toISOString();
+
+  const datasetSchema = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": `${countyDisplay} County Surplus Funds`,
+    "description": `List of unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}`,
+    "temporalCoverage": "2026",
+    "frequency": "daily",
+    "creator": { "@type": "Organization", "name": "One Click Surplus Funds" },
+    "dateModified": dateModified,
+    "distribution": {
+      "@type": "DataDownload",
+      "contentUrl": canonicalUrl
+    }
+  });
+
+  const faqItems = [
+    { q: `What are surplus funds in ${countyDisplay} County?`, a: `Surplus funds (also called excess proceeds) are the money left over after a tax sale or foreclosure auction in ${countyDisplay} County, ${stateDisplay} pays off all liens and fees. The original property owner or their heirs are typically entitled to claim these funds.` },
+    { q: `How long do I have to claim excess proceeds in ${countyDisplay} County?`, a: `Claim deadlines vary by state and county. In ${stateDisplay}, the typical window is 1–5 years after the tax sale date. Check with the ${countyDisplay} County Treasurer or Tax Collector for the exact deadline for each parcel.` },
+    { q: `Who can file a surplus funds claim?`, a: `Typically: the previous property owner, their heirs, lienholders of record, or an authorized representative (such as a licensed surplus funds recovery agent) with a signed agreement.` },
+    { q: `What documents are required?`, a: `Common requirements include: government-issued photo ID, proof of ownership (recorded deed), the county's official claim form, and sometimes notarization. Heir claims may require a death certificate and probate documents.` },
+  ];
+
+  const faqSchema = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": faqItems.map(f => ({
+      "@type": "Question",
+      "name": f.q,
+      "acceptedAnswer": { "@type": "Answer", "text": f.a }
+    }))
+  });
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <title>{seoTitle}</title>
       <meta name="description" content={seoDesc} />
+      <meta name="robots" content="index, follow" />
+      <link rel="canonical" href={canonicalUrl} />
       <meta property="og:title" content={seoTitle} />
       <meta property="og:description" content={seoDesc} />
+      <meta property="og:type" content="website" />
+      <meta property="og:url" content={canonicalUrl} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: datasetSchema }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqSchema }} />
 
       <PublicNav />
 
@@ -205,16 +245,34 @@ export default function CountySurplusPage() {
             )}
           </section>
 
+          {/* Live data block */}
+          {(county || totalLeads > 0) && (
+            <section>
+              <h2 className="text-xl font-semibold mb-3">Live Surplus Data</h2>
+              <Card className="p-5 grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Active Leads</p>
+                  <p className="text-2xl font-bold">{totalLeads || 0}</p>
+                </div>
+                {avgAmount && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Average Payout</p>
+                    <p className="text-2xl font-bold">${avgAmount.toLocaleString()}</p>
+                  </div>
+                )}
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Last Updated</p>
+                  <p className="text-sm font-medium">{new Date().toLocaleDateString()}</p>
+                </div>
+              </Card>
+            </section>
+          )}
+
           {/* FAQ */}
           <section>
             <h2 className="text-xl font-semibold mb-4">Frequently Asked Questions</h2>
             <div className="space-y-3">
-              {[
-                { q: `What are surplus funds in ${countyDisplay} County?`, a: `Surplus funds (also called excess proceeds) are the money left over after a tax sale or foreclosure auction in ${countyDisplay} County, ${stateDisplay} pays off all liens and fees. The original property owner or their heirs are typically entitled to claim these funds.` },
-                { q: `How long do I have to claim excess proceeds in ${countyDisplay} County?`, a: `Claim deadlines vary by state and county. In ${stateDisplay}, the typical window is 1–5 years after the tax sale date. Check with the ${countyDisplay} County Treasurer or Tax Collector for the exact deadline for each parcel.` },
-                { q: `Who can file a surplus funds claim?`, a: `Typically: the previous property owner, their heirs, lienholders of record, or an authorized representative (such as a licensed surplus funds recovery agent) with a signed agreement.` },
-                { q: `What documents are required?`, a: `Common requirements include: government-issued photo ID, proof of ownership (recorded deed), the county's official claim form, and sometimes notarization. Heir claims may require a death certificate and probate documents.` },
-              ].map((faq) => (
+              {faqItems.map((faq) => (
                 <Card key={faq.q} className="p-4">
                   <h3 className="font-medium text-sm mb-1">{faq.q}</h3>
                   <p className="text-sm text-muted-foreground">{faq.a}</p>

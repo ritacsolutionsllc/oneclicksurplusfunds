@@ -32,15 +32,27 @@ Deno.serve(async (req) => {
     // Auth check — admin only for scheduled/manual runs
     const user = await base44.auth.me().catch(() => null);
 
+    const ENABLE_DIGEST = true;
+    if (!ENABLE_DIGEST) {
+      return Response.json({ disabled: true, message: 'Digest kill switch active' });
+    }
+
     const leads = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
 
     const best = leads
-      .filter((l) => (l.score || 0) > 70)
+      .filter((l) =>
+        (l.score || 0) > 70 &&
+        (l.surplus_amount || l.amount || 0) > 5000 &&
+        (l.confidence_score || 0) > 0.6 &&
+        l.owner_name &&
+        (l.probability || 0) > 50
+      )
       .sort((a, b) => (b.score || 0) - (a.score || 0))
       .slice(0, 10);
 
-    if (best.length === 0) {
-      return Response.json({ success: true, sent: 0, message: 'No qualifying leads today' });
+    if (best.length < 3) {
+      console.warn(`Digest skipped — only ${best.length} quality leads (need 3+)`);
+      return Response.json({ success: true, sent: 0, message: `Too few quality leads (${best.length})` });
     }
 
     const html = buildEmail(best);

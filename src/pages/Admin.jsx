@@ -6,7 +6,7 @@ import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Shield, Layers, Library, Activity } from 'lucide-react';
+import { Shield, Layers, Library, Activity, BarChart2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
@@ -16,6 +16,7 @@ import SettingsPanel from '@/components/admin/SettingsPanel';
 import IntegrationsPanel from '@/components/admin/IntegrationsPanel';
 import CountyFormsEditor from '@/components/admin/CountyFormsEditor';
 import CountyImporter from '@/components/admin/CountyImporter';
+import SeoFunnelPanel from '@/components/admin/SeoFunnelPanel';
 import LifetimeProWidget from '@/components/admin/LifetimeProWidget';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -70,6 +71,7 @@ export default function Admin() {
             <TabsTrigger value="rule-engine">Rule Engine</TabsTrigger>
             <TabsTrigger value="form-library">Form Library</TabsTrigger>
             <TabsTrigger value="county-monitor">Source Monitor</TabsTrigger>
+            <TabsTrigger value="seo-funnel">SEO Funnel</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -195,6 +197,17 @@ export default function Admin() {
                   Open Source Monitor
                 </button>
               </Link>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="seo-funnel">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <BarChart2 className="w-5 h-5 text-primary" />
+                <h2 className="text-lg font-semibold">SEO Funnel Analytics</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">Views, clicks, and conversions tracked across all public SEO pages. Ranked by estimated revenue.</p>
+              <SeoFunnelPanel />
             </div>
           </TabsContent>
         </Tabs>
