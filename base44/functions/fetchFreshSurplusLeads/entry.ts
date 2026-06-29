@@ -534,10 +534,21 @@ async function processSource(base44, monitor, now) {
       const score = scoreLead(lead, confidence, method);
       const probability = predictML(lead, confidence, method);
 
+      // isValidLead already guards surplus_amount > MIN_AMOUNT, but be explicit
+      // to avoid any spread-related null slipping past schema validation.
+      if (!lead.surplus_amount) continue;
+
       // Try-insert only — no pre-check needed (DB unique constraint handles dupes)
       try {
         await base44.asServiceRole.entities.SurplusLead.create({
-          ...lead,
+          owner_name:         lead.owner_name,
+          surplus_amount:     lead.surplus_amount,
+          parcel_number:      lead.parcel_number || null,
+          sale_date:          lead.sale_date || null,
+          address:            lead.address || null,
+          county_slug:        lead.county_slug,
+          county_name:        lead.county_name,
+          state:              lead.state,
           owner_type:         ownerType(lead.owner_name),
           is_fresh:           true,
           status:             'new',
@@ -606,9 +617,12 @@ Deno.serve(async (req) => {
     const freshLeads = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
     const toExpire = freshLeads.filter(l => new Date(l.created_date) <= oneWeekAgo);
     if (toExpire.length > 0) {
+      // Only send the two fields being changed — never spread the full lead record,
+      // which may be missing surplus_amount on legacy rows and would fail schema validation.
       await Promise.all(
         toExpire.map(l =>
           base44.asServiceRole.entities.SurplusLead.update(l.id, { is_fresh: false, status: 'new' })
+            .catch(e => console.warn(`Failed to cycle lead ${l.id}: ${e.message}`))
         )
       );
       console.log(`Cycled ${toExpire.length} stale leads`);
