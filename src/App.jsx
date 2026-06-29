@@ -78,6 +78,7 @@ import StateSurplusPage from '@/pages/StateSurplusPage';
 import BestSurplusCounties from '@/pages/BestSurplusCounties';
 import OutreachScripts from '@/pages/OutreachScripts';
 import CloserDashboard from '@/pages/CloserDashboard';
+import LeadsDashboard from '@/pages/LeadsDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -134,6 +135,7 @@ const AuthenticatedApp = () => {
 
           {/* Leads & Search (Starter+) */}
           <Route path="/leads" element={<PlanGate requiredTier="starter" feature="Lead Finder"><LeadFinder /></PlanGate>} />
+          <Route path="/leads/dashboard" element={<PlanGate requiredTier="starter" feature="Leads Dashboard"><LeadsDashboard /></PlanGate>} />
           <Route path="/leads/this-week" element={<PlanGate requiredTier="starter" feature="Fresh Leads"><FreshLeads /></PlanGate>} />
           <Route path="/search" element={<PlanGate requiredTier="starter" feature="Search"><Search /></PlanGate>} />
           <Route path="/search/results" element={<PlanGate requiredTier="starter" feature="Search"><SearchResults /></PlanGate>} />

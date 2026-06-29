@@ -22,6 +22,7 @@ import FirstRunGuide from '@/components/dashboard/FirstRunGuide';
 import ActionQueues from '@/components/dashboard/ActionQueues';
 import ConversionMetrics from '@/components/dashboard/ConversionMetrics';
 import WeeklyPipelineChart from '@/components/dashboard/WeeklyPipelineChart';
+import LeadConversionChart from '@/components/dashboard/LeadConversionChart';
 import LiveActivityFeed from '@/components/dashboard/LiveActivityFeed';
 import RecentlyUpdatedClaims from '@/components/dashboard/RecentlyUpdatedClaims';
 import LeadsMap from '@/components/dashboard/LeadsMap';
@@ -185,6 +186,9 @@ export default function Dashboard() {
 
         {/* Potential fee income from active agreements, by claim status */}
         {claims.length > 0 && <FeeIncomeSummary claims={claims} agreements={agreements} />}
+
+        {/* Lead conversion rate over time */}
+        <LeadConversionChart leads={surplusLeads} claims={claims} />
 
         {/* Weekly pipeline throughput + conversion rate chart */}
         {claims.length > 0 && <WeeklyPipelineChart claims={claims} />}
