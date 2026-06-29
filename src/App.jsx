@@ -77,6 +77,7 @@ import TopSurplusLeadsToday from '@/pages/TopSurplusLeadsToday';
 import StateSurplusPage from '@/pages/StateSurplusPage';
 import BestSurplusCounties from '@/pages/BestSurplusCounties';
 import OutreachScripts from '@/pages/OutreachScripts';
+import CloserDashboard from '@/pages/CloserDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -145,6 +146,7 @@ const AuthenticatedApp = () => {
 
           {/* Reports, Calendar, Help */}
           <Route path="/reports" element={<Reports />} />
+          <Route path="/closer" element={<CloserDashboard />} />
           {/* Calendar (Pro+) */}
           <Route path="/calendar" element={<PlanGate requiredTier="pro" feature="Calendar"><CalendarPage /></PlanGate>} />
           <Route path="/help" element={<HelpTemplates />} />

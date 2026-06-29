@@ -40,6 +40,11 @@
     "last_updated": {
       "type": "string",
       "format": "date-time"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes about this county's metrics"
     }
   },
   "required": [

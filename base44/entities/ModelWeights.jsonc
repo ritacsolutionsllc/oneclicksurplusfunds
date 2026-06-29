@@ -39,8 +39,14 @@
     "version": {
       "type": "integer",
       "default": 1
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes about this model version"
     }
   },
+  "required": [],
   "rls": {
     "create": {
       "user_condition": {
