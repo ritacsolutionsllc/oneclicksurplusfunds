@@ -226,16 +226,18 @@ ${text.slice(0, 8000)}`,
     .map(l => ({ ...l, confidence: 0.65 }));
 }
 
-// ─── ADAPTIVE PARSER ─────────────────────────────────────────────────────────
+// ─── ADAPTIVE PARSER (best-parser-first + full fallback chain) ────────────────
 
 async function adaptiveParse(text, contentType, monitor, base44) {
-  // HTML path
+  // HTML/regex parser (has internal regex fallback for sparse tables)
   if (!contentType.includes('pdf')) {
     const htmlLeads = parseHTML(text, monitor);
-    if (htmlLeads.length >= 3) return { leads: htmlLeads, method: 'html', confidence: 0.85 };
+    if (htmlLeads.length >= 3) {
+      return { leads: htmlLeads, method: 'html', confidence: 0.85 };
+    }
   }
 
-  // AI fallback
+  // AI fallback — always last resort (costs credits)
   try {
     const aiLeads = await parseWithAI(text, monitor, base44);
     if (aiLeads.length > 0) return { leads: aiLeads, method: 'ai', confidence: 0.65 };
@@ -268,14 +270,58 @@ async function discoverPDFLinks(url) {
   } catch (_) { return []; }
 }
 
+// ─── AI SOURCE DISCOVERY (only on 404-type failures after fail_count >= 3) ────
+
+async function aiDiscoverSource(base44, monitor) {
+  try {
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: `Find the official surplus funds OR excess proceeds public list page for:
+
+${monitor.county_name} County, ${monitor.state}
+
+Requirements:
+- Must be a government (.gov) website
+- Prefer a direct PDF list or official surplus/excess proceeds page
+- Return only a working, publicly accessible URL
+
+Return JSON: { "url": "...", "type": "pdf|html" }`,
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          url: { type: 'string' },
+          type: { type: 'string' },
+        },
+      },
+    });
+    return result;
+  } catch (err) {
+    console.warn(`AI source discovery failed for ${monitor.county_name}:`, err.message);
+    return null;
+  }
+}
+
+async function validateSourceUrl(url) {
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(10000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
+    });
+    if (!res.ok) return false;
+    const type = (res.headers.get('content-type') || '').toLowerCase();
+    return type.includes('pdf') || type.includes('html') || type.includes('text');
+  } catch (_) { return false; }
+}
+
 async function handleFailure(monitor, err, base44, now) {
   const failCount = (monitor.fail_count || 0) + 1;
   const health = (monitor.success_count || 0) * 2 - failCount * 5;
   const shouldDisable = health < -10;
+  const is404 = err.message.includes('404') || err.message.includes('HTTP 4');
 
   console.warn(`Monitor ${monitor.id} (${monitor.county_name}) failure #${failCount}: ${err.message}`);
 
-  // Try discovering alternate PDF/surplus links
+  // Step 1: Try discovering alternate links on the same domain
   const links = await discoverPDFLinks(monitor.monitor_url);
   for (const link of links) {
     try {
@@ -286,11 +332,37 @@ async function handleFailure(monitor, err, base44, now) {
           last_check_status: 'partial_success', last_check_at: now.toISOString(),
           notes: `Auto-healed ${now.toISOString().split('T')[0]} → ${link}`,
         });
+        console.log(`Self-healed ${monitor.county_name} → ${link}`);
         return;
       }
     } catch (_) {}
   }
 
+  // Step 2: AI source discovery — only on 404-type errors after 3+ failures
+  if (is404 && failCount >= 3 && monitor.county_name && monitor.state) {
+    console.log(`Triggering AI source discovery for ${monitor.county_name} (fail #${failCount})`);
+    const discovered = await aiDiscoverSource(base44, monitor);
+    if (discovered?.url) {
+      const valid = await validateSourceUrl(discovered.url);
+      if (valid) {
+        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
+          monitor_url: discovered.url,
+          fail_count: 0,
+          last_check_status: 'partial_success',
+          last_check_at: now.toISOString(),
+          health_score: health,
+          last_error: '',
+          notes: `AI-recovered ${now.toISOString().split('T')[0]} (${discovered.type || 'unknown'}) → ${discovered.url}`,
+        });
+        console.log(`AI-recovered ${monitor.county_name} → ${discovered.url}`);
+        return;
+      } else {
+        console.warn(`AI discovery returned invalid URL for ${monitor.county_name}: ${discovered.url}`);
+      }
+    }
+  }
+
+  // Step 3: Record failure
   await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
     fail_count: failCount,
     last_check_status: 'failed',
@@ -399,8 +471,10 @@ async function processSource(base44, monitor, now) {
       }
     }
 
-    // Mark monitor success
+    // Mark monitor success — track parse stats and best parser
     const successCount = (monitor.success_count || 0) + 1;
+    const parseAttempts = (monitor.parse_attempts || 0) + 1;
+    const parseSuccess = (monitor.parse_success || 0) + (rawLeads.length > 0 ? 1 : 0);
     await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
       last_check_status: 'success',
       last_check_at:     now.toISOString(),
@@ -408,14 +482,22 @@ async function processSource(base44, monitor, now) {
       fail_count:        0,
       success_count:     successCount,
       content_hash:      contentHash,
-      health_score:      successCount * 2 - 0,
+      health_score:      successCount * 2,
       last_error:        '',
+      parse_attempts:    parseAttempts,
+      parse_success:     parseSuccess,
+      best_parser:       method !== 'none' ? method : (monitor.best_parser || null),
     });
 
     return { created, dupes };
 
   } catch (err) {
     console.error(`Monitor ${monitor.id} (${monitor.county_name}):`, err.message);
+    // Track parse attempt even on failure
+    const parseAttempts = (monitor.parse_attempts || 0) + 1;
+    await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
+      parse_attempts: parseAttempts,
+    }).catch(() => {});
     await handleFailure(monitor, err, base44, now).catch(() => {});
     return { created: 0, error: err.message };
   }

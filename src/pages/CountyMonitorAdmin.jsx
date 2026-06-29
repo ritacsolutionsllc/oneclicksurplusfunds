@@ -15,7 +15,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import {
   Activity, AlertTriangle, Plus, Play, CheckCircle, XCircle, Clock,
-  Save, ChevronLeft, RefreshCw, Link2Off, Shield, FileSearch
+  Save, ChevronLeft, RefreshCw, Link2Off, Shield, FileSearch, BarChart2,
+  TrendingUp, TrendingDown, Minus
 } from 'lucide-react';
 import {
   MONITOR_TARGET_TYPE_LABELS, MONITOR_CHECK_STATUS_LABELS, MONITOR_CHECK_STATUS_COLORS,
@@ -98,6 +99,16 @@ export default function CountyMonitorAdmin() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_review_tasks_all'] }); toast.success('Duplicate tasks dismissed'); },
   });
 
+  const retryMonitor = useMutation({
+    mutationFn: (id) => base44.entities.CountySourceMonitor.update(id, { fail_count: 0, last_check_status: 'scheduled', last_error: '', active: true }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_source_monitors'] }); toast.success('Monitor reset — will run next cycle'); },
+  });
+
+  const disableMonitor = useMutation({
+    mutationFn: (id) => base44.entities.CountySourceMonitor.update(id, { active: false }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_source_monitors'] }); toast.success('Monitor disabled'); },
+  });
+
   const runMonitor = async (monitorId) => {
     setRunningId(monitorId);
     try {
@@ -165,6 +176,7 @@ export default function CountyMonitorAdmin() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="monitors"><Activity className="w-3.5 h-3.5 mr-1.5" />Monitors ({monitors.length})</TabsTrigger>
+          <TabsTrigger value="health"><BarChart2 className="w-3.5 h-3.5 mr-1.5" />Health</TabsTrigger>
           <TabsTrigger value="changes"><AlertTriangle className="w-3.5 h-3.5 mr-1.5" />Changes ({changeEvents.filter(e => !e.reviewed).length})</TabsTrigger>
           <TabsTrigger value="tasks"><Shield className="w-3.5 h-3.5 mr-1.5" />Tasks ({openTasks.length})</TabsTrigger>
         </TabsList>
@@ -218,6 +230,17 @@ export default function CountyMonitorAdmin() {
               ))}
             </Card>
           )}
+        </TabsContent>
+
+        {/* ── Source Health Dashboard ── */}
+        <TabsContent value="health" className="mt-4">
+          <SourceHealthDashboard
+            monitors={monitors}
+            onRetry={(id) => retryMonitor.mutate(id)}
+            onDisable={(id) => disableMonitor.mutate(id)}
+            retryingId={retryMonitor.variables}
+            disablingId={disableMonitor.variables}
+          />
         </TabsContent>
 
         {/* ── Change Events ── */}
@@ -319,6 +342,135 @@ const EMPTY_MONITOR = {
   check_frequency_hours: 24, css_selector_or_extraction_hint: '',
   ignore_patterns_json: '', notes: '',
 };
+
+// ── Source Health Dashboard ────────────────────────────────────────────────────
+
+function SourceHealthDashboard({ monitors, onRetry, onDisable, retryingId, disablingId }) {
+  const [filter, setFilter] = useState('all');
+
+  const scored = monitors.map(m => ({
+    ...m,
+    health_score: (m.success_count || 0) * 2 - (m.fail_count || 0) * 5,
+    parse_rate: m.parse_attempts > 0 ? Math.round((m.parse_success || 0) / m.parse_attempts * 100) : null,
+  }));
+
+  const filtered = scored.filter(m => {
+    if (filter === 'broken') return (m.fail_count || 0) >= 3;
+    if (filter === 'attention') return m.health_score < 0;
+    if (filter === 'healthy') return m.health_score >= 0 && (m.fail_count || 0) < 3;
+    return true;
+  }).sort((a, b) => a.health_score - b.health_score);
+
+  const broken = scored.filter(m => (m.fail_count || 0) >= 3).length;
+  const needsAttention = scored.filter(m => m.health_score < 0).length;
+  const healthy = scored.filter(m => m.health_score >= 0 && (m.fail_count || 0) < 3).length;
+
+  return (
+    <div className="space-y-4">
+      {/* Summary row */}
+      <div className="grid grid-cols-3 gap-3">
+        <button onClick={() => setFilter('broken')} className={`p-3 rounded-lg border text-center transition-colors ${filter === 'broken' ? 'border-red-400 bg-red-50 dark:bg-red-950/30' : 'border-border hover:border-red-300'}`}>
+          <div className="text-xl font-bold text-red-600">{broken}</div>
+          <div className="text-[10px] text-muted-foreground">Broken (3+ fails)</div>
+        </button>
+        <button onClick={() => setFilter('attention')} className={`p-3 rounded-lg border text-center transition-colors ${filter === 'attention' ? 'border-orange-400 bg-orange-50 dark:bg-orange-950/30' : 'border-border hover:border-orange-300'}`}>
+          <div className="text-xl font-bold text-orange-600">{needsAttention}</div>
+          <div className="text-[10px] text-muted-foreground">Needs Attention</div>
+        </button>
+        <button onClick={() => setFilter('healthy')} className={`p-3 rounded-lg border text-center transition-colors ${filter === 'healthy' ? 'border-green-400 bg-green-50 dark:bg-green-950/30' : 'border-border hover:border-green-300'}`}>
+          <div className="text-xl font-bold text-success">{healthy}</div>
+          <div className="text-[10px] text-muted-foreground">Healthy</div>
+        </button>
+      </div>
+
+      {/* Filter pills */}
+      <div className="flex gap-2">
+        {['all', 'broken', 'attention', 'healthy'].map(f => (
+          <button key={f} onClick={() => setFilter(f)}
+            className={`px-3 py-1 text-xs rounded-full border transition-colors ${filter === f ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-foreground'}`}>
+            {f === 'all' ? 'All' : f === 'broken' ? '🔴 Broken' : f === 'attention' ? '🟡 Needs Attention' : '🟢 Healthy'}
+          </button>
+        ))}
+      </div>
+
+      {/* Monitor health rows */}
+      {filtered.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground text-sm">No monitors match this filter.</div>
+      ) : (
+        <Card className="overflow-hidden">
+          {filtered.map(m => {
+            const isBroken = (m.fail_count || 0) >= 3;
+            const isNegative = m.health_score < 0;
+            const scoreColor = isBroken ? 'text-red-600' : isNegative ? 'text-orange-500' : 'text-success';
+            const ScoreIcon = isBroken ? TrendingDown : isNegative ? Minus : TrendingUp;
+
+            return (
+              <div key={m.id} className={`px-4 py-3 border-b border-border last:border-0 ${isBroken ? 'bg-red-50/30 dark:bg-red-950/10' : ''}`}>
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="font-medium text-sm">{m.county_name || m.county_slug || 'Unknown'}</span>
+                      {m.state && <span className="text-[10px] text-muted-foreground">{m.state}</span>}
+                      {!m.active && <Badge className="text-[10px] bg-muted text-muted-foreground">Inactive</Badge>}
+                      {m.best_parser && (
+                        <Badge variant="outline" className="text-[10px]">
+                          parser: {m.best_parser}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3 text-success" />{m.success_count || 0}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <XCircle className="w-3 h-3 text-red-500" />{m.fail_count || 0}
+                      </span>
+                      {m.parse_rate !== null && (
+                        <span>parse rate: {m.parse_rate}%</span>
+                      )}
+                      {m.last_check_at && (
+                        <span>checked {new Date(m.last_check_at).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                    {m.last_error && (
+                      <div className="mt-1 text-[10px] text-red-500 truncate max-w-md">{m.last_error}</div>
+                    )}
+                    {m.notes && m.notes.startsWith('AI-recovered') && (
+                      <div className="mt-1 text-[10px] text-primary truncate max-w-md">✨ {m.notes}</div>
+                    )}
+                    {m.notes && m.notes.startsWith('Auto-healed') && (
+                      <div className="mt-1 text-[10px] text-success truncate max-w-md">🔧 {m.notes}</div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className={`flex items-center gap-1 font-bold text-sm ${scoreColor}`}>
+                      <ScoreIcon className="w-3.5 h-3.5" />
+                      {m.health_score}
+                    </div>
+                    {isBroken && (
+                      <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+                        disabled={retryingId === m.id}
+                        onClick={() => onRetry(m.id)}>
+                        {retryingId === m.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : 'Reset'}
+                      </Button>
+                    )}
+                    {m.active && (
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground"
+                        disabled={disablingId === m.id}
+                        onClick={() => onDisable(m.id)}>
+                        Disable
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+      )}
+    </div>
+  );
+}
 
 function MonitorForm({ monitor, onSave, onCancel, isSaving }) {
   const [form, setForm] = useState({ ...EMPTY_MONITOR, ...monitor });
