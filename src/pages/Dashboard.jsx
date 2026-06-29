@@ -34,6 +34,7 @@ import CountySurplusSummary from '@/components/dashboard/CountySurplusSummary';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import ReferralDashboardCard from '@/components/referrals/ReferralDashboardCard';
 import SuggestionRewardsCard from '@/components/referrals/SuggestionRewardsCard';
+import TopCountiesFeed from '@/components/dashboard/TopCountiesFeed';
 import { useQueryClient } from '@tanstack/react-query';
 
 const STATUS_TONE = {
@@ -210,6 +211,9 @@ export default function Dashboard() {
           </div>
           <CountyDifficultyMap />
         </div>
+
+        {/* Top Counties Feed */}
+        <TopCountiesFeed />
 
         {/* Pipeline + Live activity feed */}
         {claims.length > 0 && (

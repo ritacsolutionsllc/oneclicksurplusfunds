@@ -1,0 +1,66 @@
+{
+  "name": "CountyMetrics",
+  "type": "object",
+  "properties": {
+    "county_slug": {
+      "type": "string"
+    },
+    "county_name": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "new_leads_7d": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_volume_7d": {
+      "type": "number",
+      "default": 0
+    },
+    "avg_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "success_rate": {
+      "type": "number",
+      "default": 0,
+      "description": "0-1 fraction of successful ingestion runs"
+    },
+    "parse_rate": {
+      "type": "number",
+      "default": 0,
+      "description": "0-1 fraction of leads successfully parsed"
+    },
+    "rank_score": {
+      "type": "number",
+      "default": 0
+    },
+    "last_updated": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "county_slug"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
