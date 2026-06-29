@@ -49,6 +49,11 @@
       "type": "string",
       "format": "date"
     },
+    "claim_deadline": {
+      "type": "string",
+      "format": "date",
+      "description": "Parsed claim filing deadline"
+    },
     "source_type": {
       "type": "string"
     },
@@ -61,6 +66,19 @@
         "other"
       ],
       "default": "tax_sale"
+    },
+    "owner_type": {
+      "type": "string",
+      "enum": [
+        "individual",
+        "llc",
+        "trust",
+        "estate",
+        "corporation",
+        "unknown"
+      ],
+      "default": "unknown",
+      "description": "Type of property owner"
     },
     "status": {
       "type": "string",
@@ -78,6 +96,35 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 100
+    },
+    "tag": {
+      "type": "string",
+      "enum": [
+        "high_probability",
+        "high_value",
+        "fresh",
+        "easy_claim",
+        "standard"
+      ],
+      "default": "standard",
+      "description": "Smart lead tag based on scoring"
+    },
+    "confidence_score": {
+      "type": "number",
+      "description": "Parser confidence 0-1 (1=regex match, 0.7=AI extracted, 0.6=partial)"
+    },
+    "dedupe_hash": {
+      "type": "string",
+      "description": "Hash of parcel+county+amount for deduplication"
+    },
+    "source_url": {
+      "type": "string",
+      "description": "URL of the county page this lead was scraped from"
+    },
+    "scraped_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this lead was ingested"
     },
     "enriched": {
       "type": "boolean",

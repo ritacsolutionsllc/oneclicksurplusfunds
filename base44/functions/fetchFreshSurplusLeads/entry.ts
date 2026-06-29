@@ -274,15 +274,15 @@ Deno.serve(async (req) => {
           text = await res.text();
         }
 
-        // ── Step 4: Parse leads from response text ──────────────────────────
-        const parsed = parseLeadsFromText(text, monitor);
-        console.log(`Monitor ${monitor.id} (${monitor.county_name}): parsed ${parsed.length} candidates`);
+        // ── Step 4: Parse leads (regex → AI fallback if < 5 results) ──────
+        const { leads: parsed, confidence } = await adaptiveParse(text, monitor, base44);
+        console.log(`Monitor ${monitor.id} (${monitor.county_name}): parsed ${parsed.length} candidates (confidence ${confidence})`);
 
         // ── Step 5: Dedup + save ────────────────────────────────────────────
         for (const raw of parsed) {
           const hash = makeDedupeHash(raw.parcel_number, monitor.county_slug || monitor.county_name, raw.surplus_amount);
 
-          // Check for existing record with same hash
+          // Check for existing record with same dedupe hash
           const existing = await base44.asServiceRole.entities.SurplusLead.filter({
             county_slug: monitor.county_slug,
             parcel_number: raw.parcel_number,
@@ -293,15 +293,28 @@ Deno.serve(async (req) => {
             continue;
           }
 
+          // Detect owner type
+          const nameUpper = (raw.owner_name || '').toUpperCase();
+          const ownerType = nameUpper.includes('LLC') ? 'llc'
+            : nameUpper.includes('TRUST') ? 'trust'
+            : nameUpper.includes('ESTATE') ? 'estate'
+            : nameUpper.includes('INC') || nameUpper.includes('CORP') ? 'corporation'
+            : raw.owner_name ? 'individual' : 'unknown';
+
           const baseScore = scoreLead({ ...raw, state: monitor.state });
           const lead = {
             ...raw,
             county_slug: monitor.county_slug || '',
             county_name: monitor.county_name || '',
             state: monitor.state || '',
+            owner_type: ownerType,
             is_fresh: true,
             status: 'new',
+            source_url: monitor.monitor_url,
             source: monitor.monitor_url,
+            scraped_at: now.toISOString(),
+            dedupe_hash: hash,
+            confidence_score: confidence,
             score: baseScore,
             tag: tagLead({ ...raw, state: monitor.state }, baseScore),
           };
