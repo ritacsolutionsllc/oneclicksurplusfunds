@@ -10,6 +10,7 @@ import HomeHowItWorks from '@/components/landing/HomeHowItWorks';
 import HomeLearnPlaybooks from '@/components/landing/HomeLearnPlaybooks';
 import HomeWorkspaceShowcase from '@/components/landing/HomeWorkspaceShowcase';
 import HomePricingTeaser from '@/components/landing/HomePricingTeaser';
+import HomeProBenefits from '@/components/landing/HomeProBenefits';
 import HomeFeatureGrid from '@/components/landing/HomeFeatureGrid';
 import LandingFAQ from '@/components/landing/LandingFAQ';
 import HomeFinalCTA from '@/components/landing/HomeFinalCTA';
@@ -30,6 +31,7 @@ export default function Landing() {
         <HomeFeatureGrid />
         <HomeLearnPlaybooks />
         <HomeWorkspaceShowcase />
+        <HomeProBenefits />
         <HomePricingTeaser />
         <LandingFAQ />
         <HomeFinalCTA />
