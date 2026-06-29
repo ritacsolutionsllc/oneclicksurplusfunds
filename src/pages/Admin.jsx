@@ -6,7 +6,8 @@ import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Shield, Layers, Library, Activity, BarChart2 } from 'lucide-react';
+import { Shield, Layers, Library, Activity, BarChart2, TrendingUp } from 'lucide-react';
+import LeadInteractionAnalytics from '@/components/admin/LeadInteractionAnalytics';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
@@ -74,6 +75,7 @@ export default function Admin() {
             <TabsTrigger value="county-monitor">Source Monitor</TabsTrigger>
             <TabsTrigger value="seo-funnel">SEO Funnel</TabsTrigger>
             <TabsTrigger value="closers">Closers</TabsTrigger>
+            <TabsTrigger value="lead-analytics">Lead Analytics</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -210,6 +212,17 @@ export default function Admin() {
               </div>
               <p className="text-sm text-muted-foreground">Views, clicks, and conversions tracked across all public SEO pages. Ranked by estimated revenue.</p>
               <SeoFunnelPanel />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="lead-analytics">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-primary" />
+                <h2 className="text-lg font-semibold">Lead Interaction Analytics</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">Funnel, score-based conversion rates, position effectiveness, and auto-generated insights from LeadInteraction events.</p>
+              <LeadInteractionAnalytics />
             </div>
           </TabsContent>
 
