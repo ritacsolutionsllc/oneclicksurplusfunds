@@ -1,0 +1,96 @@
+{
+  "name": "LeadInteraction",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "FK to User.id"
+    },
+    "lead_id": {
+      "type": "string",
+      "description": "FK to SurplusLead.id (nullable for upgrade_click)"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "UUID generated per page session for funnel grouping"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "view",
+        "assist_open",
+        "upgrade_prompt",
+        "upgrade_click",
+        "contact_attempt"
+      ],
+      "description": "Funnel event type"
+    },
+    "context": {
+      "type": "string",
+      "enum": [
+        "fresh_leads",
+        "lead_finder"
+      ],
+      "description": "Which UI surface"
+    },
+    "plan": {
+      "type": "string",
+      "description": "Snapshot of user plan at event time"
+    },
+    "score": {
+      "type": "number",
+      "description": "lead.score at event time"
+    },
+    "probability": {
+      "type": "number",
+      "description": "lead.probability at event time"
+    },
+    "tag": {
+      "type": "string",
+      "description": "lead.tag at event time"
+    },
+    "position": {
+      "type": "integer",
+      "description": "0-based index of lead in sorted list"
+    },
+    "is_fresh": {
+      "type": "boolean",
+      "description": "Was lead marked is_fresh at event time"
+    },
+    "is_hot": {
+      "type": "boolean",
+      "description": "Was lead under 48h old (hot) at event time"
+    }
+  },
+  "required": [
+    "user_id",
+    "event_type"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
