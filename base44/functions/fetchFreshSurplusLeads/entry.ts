@@ -10,7 +10,14 @@ const FETCH_TIMEOUT_MS = 20000;
 
 function cleanName(s) {
   if (!s) return '';
-  return s.replace(/\s+/g, ' ').trim().replace(/[^A-Za-z\s,.'&\-]/g, '').slice(0, 200);
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[^A-Za-z\s,.'&\-]/g, '')
+    .slice(0, 200);
 }
 
 function normalizeAmount(val) {
@@ -30,7 +37,7 @@ function normalizeDate(val) {
 function normalizeLead(raw, source) {
   return {
     owner_name:    cleanName(raw.owner_name),
-    parcel_number: (raw.parcel_number || raw.parcel_id || '').trim().toUpperCase() || null,
+    parcel_number: (raw.parcel_number || raw.parcel_id || '').replace(/\s+/g, '').toUpperCase() || null,
     surplus_amount: normalizeAmount(raw.surplus_amount ?? raw.amount),
     sale_date:     normalizeDate(raw.sale_date),
     address:       (raw.address || '').trim().slice(0, 300),
@@ -123,7 +130,6 @@ function scoreLead(lead, confidence = 0.7, method = 'html') {
   else if (['NC', 'OH', 'TX', 'PA', 'NJ'].includes(lead.state)) s += 6;
   else s += 3;
 
-  // Confidence bonus/penalty
   if (confidence >= 0.85) s += 10;
   else if (confidence >= 0.7) s += 5;
   if (method === 'ai') s -= 10;
@@ -150,13 +156,69 @@ function ownerType(name) {
   return 'individual';
 }
 
+// ─── FETCH WITH RETRY ─────────────────────────────────────────────────────────
+
+async function fetchWithRetry(url, options, retries = 2) {
+  try {
+    return await fetch(url, options);
+  } catch (e) {
+    if (retries === 0) throw e;
+    await new Promise(r => setTimeout(r, 1000));
+    return fetchWithRetry(url, options, retries - 1);
+  }
+}
+
+// ─── PDF PARSER ───────────────────────────────────────────────────────────────
+
+async function parsePDF(buffer) {
+  try {
+    // Decode buffer to text — works for text-layer PDFs
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+
+    // Extract readable text segments from PDF stream
+    const segments = [];
+    const btRe = /BT([\s\S]*?)ET/g;
+    let m;
+    while ((m = btRe.exec(text)) !== null) {
+      const block = m[1];
+      const tjRe = /\(([^)]+)\)/g;
+      let tj;
+      while ((tj = tjRe.exec(block)) !== null) {
+        segments.push(tj[1].replace(/\\n/g, '\n').replace(/\\r/g, ''));
+      }
+    }
+
+    const fullText = segments.join(' ');
+    const leads = [];
+
+    // Primary: amount-anchored regex
+    const re = /([A-Z][A-Z\s,.'&\-]{4,60})\s+([\dA-Z\-]{4,25})?\s+\$?([\d,]+\.\d{2})(?:\s+([\d\/\-]+))?/gm;
+    let match;
+    while ((match = re.exec(fullText)) !== null) {
+      const amt = normalizeAmount(match[3]);
+      if (!amt || amt < MIN_AMOUNT) continue;
+      leads.push({
+        owner_name: match[1].trim(),
+        parcel_number: match[2] || '',
+        surplus_amount: amt,
+        sale_date: match[4] || null,
+        confidence: 0.85,
+      });
+    }
+
+    return leads;
+  } catch (err) {
+    console.warn('PDF parse failed:', err.message);
+    return [];
+  }
+}
+
 // ─── HTML PARSER ─────────────────────────────────────────────────────────────
 
 function parseHTML(html, monitor) {
   const leads = [];
   const $ = cheerio.load(html);
 
-  // Table-based extraction (most county pages)
   $('table tr').each((_, row) => {
     const cols = $(row).find('td');
     if (cols.length < 2) return;
@@ -165,7 +227,6 @@ function parseHTML(html, monitor) {
     const lastCol = $(cols[cols.length - 1]).text().trim();
     const amount = normalizeAmount(lastCol);
 
-    // Try parcel from 2nd or 3rd column
     let parcel = '';
     if (cols.length >= 3) parcel = $(cols[1]).text().trim();
 
@@ -174,7 +235,6 @@ function parseHTML(html, monitor) {
     }
   });
 
-  // Regex fallback on raw text
   if (leads.length < 3) {
     const text = $('body').text() || html;
     const re = /([A-Z][A-Z\s,.'&\-]{4,50})\s+([\dA-Z\-]{5,25})\s+\$?([\d,]+\.\d{2})(?:\s+([\d\/\-]+))?/gm;
@@ -194,7 +254,7 @@ function parseHTML(html, monitor) {
 
 // ─── AI FALLBACK PARSER ───────────────────────────────────────────────────────
 
-async function parseWithAI(text, monitor, base44) {
+async function parseWithAI(text, base44) {
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
     prompt: `Extract surplus funds or excess proceeds records from this government document.
 Return ONLY records that are explicitly present — never invent or guess data.
@@ -226,10 +286,20 @@ ${text.slice(0, 8000)}`,
     .map(l => ({ ...l, confidence: 0.65 }));
 }
 
-// ─── ADAPTIVE PARSER (best-parser-first + full fallback chain) ────────────────
+// ─── ADAPTIVE PARSER ─────────────────────────────────────────────────────────
 
-async function adaptiveParse(text, contentType, monitor, base44) {
-  // HTML/regex parser (has internal regex fallback for sparse tables)
+async function adaptiveParse(buffer, contentType, monitor, base44) {
+  // 1. PDF — try text-layer extraction first
+  if (contentType.includes('pdf')) {
+    const pdfLeads = await parsePDF(buffer);
+    if (pdfLeads.length >= 3) {
+      return { leads: pdfLeads, method: 'pdf', confidence: 0.85 };
+    }
+    // PDF but no text layer — fall through to AI with decoded text
+  }
+
+  // 2. HTML/text parsing
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
   if (!contentType.includes('pdf')) {
     const htmlLeads = parseHTML(text, monitor);
     if (htmlLeads.length >= 3) {
@@ -237,12 +307,14 @@ async function adaptiveParse(text, contentType, monitor, base44) {
     }
   }
 
-  // AI fallback — always last resort (costs credits)
+  // 3. AI fallback — always last resort
   try {
-    const aiLeads = await parseWithAI(text, monitor, base44);
-    if (aiLeads.length > 0) return { leads: aiLeads, method: 'ai', confidence: 0.65 };
+    const aiLeads = await parseWithAI(text, base44);
+    if (aiLeads.length > 0) {
+      return { leads: aiLeads, method: 'ai', confidence: 0.65 };
+    }
   } catch (err) {
-    console.warn(`AI parse failed for ${monitor.id}:`, err.message);
+    console.warn(`AI parse failed for monitor ${monitor.id}:`, err.message);
   }
 
   return { leads: [], method: 'none', confidence: 0 };
@@ -252,7 +324,7 @@ async function adaptiveParse(text, contentType, monitor, base44) {
 
 async function discoverPDFLinks(url) {
   try {
-    const res = await fetch(url, {
+    const res = await fetchWithRetry(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
       signal: AbortSignal.timeout(15000),
     });
@@ -269,8 +341,6 @@ async function discoverPDFLinks(url) {
     return [...new Set(links)].slice(0, 8);
   } catch (_) { return []; }
 }
-
-// ─── AI SOURCE DISCOVERY (only on 404-type failures after fail_count >= 3) ────
 
 async function aiDiscoverSource(base44, monitor) {
   try {
@@ -313,23 +383,37 @@ async function validateSourceUrl(url) {
   } catch (_) { return false; }
 }
 
-async function handleFailure(monitor, err, base44, now) {
+// ─── COOLDOWN CALCULATOR ──────────────────────────────────────────────────────
+
+function calcCooldown(failCount) {
+  if (failCount >= 6) return new Date(Date.now() + 7 * 86400000).toISOString();  // 7 days
+  if (failCount >= 3) return new Date(Date.now() + 3 * 86400000).toISOString();  // 3 days
+  return null;
+}
+
+// ─── FAILURE HANDLER ──────────────────────────────────────────────────────────
+
+async function handleFailure(monitor, err, base44, now, error_type) {
   const failCount = (monitor.fail_count || 0) + 1;
   const health = (monitor.success_count || 0) * 2 - failCount * 5;
   const shouldDisable = health < -10;
-  const is404 = err.message.includes('404') || err.message.includes('HTTP 4');
+  const cooldown_until = calcCooldown(failCount);
 
-  console.warn(`Monitor ${monitor.id} (${monitor.county_name}) failure #${failCount}: ${err.message}`);
+  console.warn(`Monitor ${monitor.id} (${monitor.county_name}) failure #${failCount} [${error_type || 'unknown'}]: ${err.message}`);
 
-  // Step 1: Try discovering alternate links on the same domain
+  // Step 1: Discover alternate links on the same page
   const links = await discoverPDFLinks(monitor.monitor_url);
   for (const link of links) {
     try {
       const test = await fetch(link, { signal: AbortSignal.timeout(8000) });
       if (test.ok) {
         await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-          monitor_url: link, fail_count: 0,
-          last_check_status: 'partial_success', last_check_at: now.toISOString(),
+          monitor_url: link,
+          fail_count: 0,
+          cooldown_until: null,
+          error_type: null,
+          last_check_status: 'partial_success',
+          last_check_at: now.toISOString(),
           notes: `Auto-healed ${now.toISOString().split('T')[0]} → ${link}`,
         });
         console.log(`Self-healed ${monitor.county_name} → ${link}`);
@@ -338,8 +422,8 @@ async function handleFailure(monitor, err, base44, now) {
     } catch (_) {}
   }
 
-  // Step 2: AI source discovery — only on 404-type errors after 3+ failures
-  if (is404 && failCount >= 3 && monitor.county_name && monitor.state) {
+  // Step 2: AI source discovery — on 404 errors after 3+ failures
+  if (error_type === '404' && failCount >= 3 && monitor.county_name && monitor.state) {
     console.log(`Triggering AI source discovery for ${monitor.county_name} (fail #${failCount})`);
     const discovered = await aiDiscoverSource(base44, monitor);
     if (discovered?.url) {
@@ -348,6 +432,8 @@ async function handleFailure(monitor, err, base44, now) {
         await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
           monitor_url: discovered.url,
           fail_count: 0,
+          cooldown_until: null,
+          error_type: null,
           last_check_status: 'partial_success',
           last_check_at: now.toISOString(),
           health_score: health,
@@ -356,24 +442,24 @@ async function handleFailure(monitor, err, base44, now) {
         });
         console.log(`AI-recovered ${monitor.county_name} → ${discovered.url}`);
         return;
-      } else {
-        console.warn(`AI discovery returned invalid URL for ${monitor.county_name}: ${discovered.url}`);
       }
     }
   }
 
-  // Step 3: Record failure
+  // Step 3: Record failure with cooldown
   await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
     fail_count: failCount,
     last_check_status: 'failed',
     last_check_at: now.toISOString(),
     health_score: health,
+    cooldown_until,
+    error_type: error_type || 'unknown',
     active: shouldDisable ? false : monitor.active,
     last_error: err.message.slice(0, 500),
   });
 }
 
-// ─── BOUNDED CONCURRENCY POOL ─────────────────────────────────────────────────
+// ─── CONCURRENCY POOL ─────────────────────────────────────────────────────────
 
 async function runWithLimit(tasks, limit) {
   const results = [];
@@ -393,40 +479,46 @@ async function runWithLimit(tasks, limit) {
 // ─── SOURCE PROCESSOR ─────────────────────────────────────────────────────────
 
 async function processSource(base44, monitor, now) {
+  let error_type = null;
+
   try {
-    const res = await fetch(monitor.monitor_url, {
+    const res = await fetchWithRetry(monitor.monitor_url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
+
+    // Classify HTTP errors
+    if (res.status === 404) error_type = '404';
+    else if (res.status >= 500) error_type = 'server_error';
+    else if (!res.ok) error_type = `http_${res.status}`;
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const contentType = res.headers.get('content-type') || '';
 
-    // Skip binary PDFs — we can't parse them without pdf-parse
-    if (contentType.includes('application/pdf')) {
-      await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-        last_check_status: 'partial_success',
-        last_check_at: now.toISOString(),
-        notes: 'PDF binary — skipped (html scrape only)',
-      });
-      return { created: 0, skipped: 0 };
+    // Read as buffer — works for both HTML and PDF
+    const buffer = await res.arrayBuffer();
+
+    // Change detection (text-only for HTML)
+    if (!contentType.includes('pdf')) {
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+      const contentHash = hashContent(text);
+      if (contentHash === monitor.content_hash) {
+        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
+          last_check_status: 'success',
+          last_check_at: now.toISOString(),
+        });
+        return { created: 0, skipped: 0 };
+      }
     }
 
-    const text = await res.text();
+    // Track parse attempt
+    const parseAttempts = (monitor.parse_attempts || 0) + 1;
 
-    // Change detection — skip if content unchanged
-    const contentHash = hashContent(text);
-    if (contentHash === monitor.content_hash) {
-      await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-        last_check_status: 'success', last_check_at: now.toISOString(),
-      });
-      return { created: 0, skipped: 0 };
-    }
-
-    const { leads: rawLeads, method, confidence } = await adaptiveParse(text, contentType, monitor, base44);
+    const { leads: rawLeads, method, confidence } = await adaptiveParse(buffer, contentType, monitor, base44);
 
     if (rawLeads.length === 0) {
+      error_type = method === 'none' ? 'empty_response' : 'parse_failure';
       throw new Error(`No leads extracted (method: ${method})`);
     }
 
@@ -439,13 +531,10 @@ async function processSource(base44, monitor, now) {
       if (!isValidLead(lead)) continue;
 
       const dedupe_hash = makeHash(lead);
-
-      // Fast dedupe check before insert
-      const existing = await base44.asServiceRole.entities.SurplusLead.filter({ dedupe_hash });
-      if (existing.length > 0) { dupes++; continue; }
-
       const score = scoreLead(lead, confidence, method);
       const probability = predictML(lead, confidence, method);
+
+      // Try-insert only — no pre-check needed (DB unique constraint handles dupes)
       try {
         await base44.asServiceRole.entities.SurplusLead.create({
           ...lead,
@@ -462,43 +551,44 @@ async function processSource(base44, monitor, now) {
           tag:                tagLead(lead, score),
         });
         created++;
-      } catch (e) {
-        // Concurrent duplicate — safe ignore
-        if (!e.message?.toLowerCase().includes('duplicate') && !e.message?.toLowerCase().includes('unique')) {
-          console.warn(`Insert error (${lead.owner_name}):`, e.message);
-        }
+      } catch (_) {
         dupes++;
       }
     }
 
-    // Mark monitor success — track parse stats and best parser
-    const successCount = (monitor.success_count || 0) + 1;
-    const parseAttempts = (monitor.parse_attempts || 0) + 1;
-    const parseSuccess = (monitor.parse_success || 0) + (rawLeads.length > 0 ? 1 : 0);
+    // Mark monitor success
+    const text = !contentType.includes('pdf')
+      ? new TextDecoder('utf-8', { fatal: false }).decode(buffer)
+      : null;
+
     await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-      last_check_status: 'success',
-      last_check_at:     now.toISOString(),
-      last_success_at:   now.toISOString(),
-      fail_count:        0,
-      success_count:     successCount,
-      content_hash:      contentHash,
-      health_score:      successCount * 2,
-      last_error:        '',
-      parse_attempts:    parseAttempts,
-      parse_success:     parseSuccess,
-      best_parser:       method !== 'none' ? method : (monitor.best_parser || null),
+      last_check_status:  'success',
+      last_check_at:      now.toISOString(),
+      last_success_at:    now.toISOString(),
+      fail_count:         0,
+      success_count:      (monitor.success_count || 0) + 1,
+      content_hash:       text ? hashContent(text) : monitor.content_hash,
+      health_score:       ((monitor.success_count || 0) + 1) * 2,
+      last_error:         '',
+      cooldown_until:     null,
+      error_type:         null,
+      parse_attempts:     parseAttempts,
+      parse_success:      (monitor.parse_success || 0) + 1,
+      best_parser:        method !== 'none' ? method : (monitor.best_parser || null),
     });
 
     return { created, dupes };
 
   } catch (err) {
     console.error(`Monitor ${monitor.id} (${monitor.county_name}):`, err.message);
+
     // Track parse attempt even on failure
     const parseAttempts = (monitor.parse_attempts || 0) + 1;
     await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
       parse_attempts: parseAttempts,
     }).catch(() => {});
-    await handleFailure(monitor, err, base44, now).catch(() => {});
+
+    await handleFailure(monitor, err, base44, now, error_type).catch(() => {});
     return { created: 0, error: err.message };
   }
 }
@@ -524,14 +614,13 @@ Deno.serve(async (req) => {
       console.log(`Cycled ${toExpire.length} stale leads`);
     }
 
-    // 2. Pull active monitors — skip ones in cooldown (fail_count >= 3 checked within last 3 days)
+    // 2. Pull active monitors — skip ones in explicit cooldown
     const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true });
     const monitors = allMonitors.filter(m => {
-      if (!m.last_check_at || (m.fail_count || 0) < 3) return true;
-      const lastCheck = new Date(m.last_check_at).getTime();
-      const cooldownHours = m.fail_count >= 6 ? 168 : 72; // 7 days vs 3 days
-      return Date.now() - lastCheck > cooldownHours * 3600000;
+      if (!m.cooldown_until) return true;
+      return Date.now() > new Date(m.cooldown_until).getTime();
     });
+
     console.log(`Processing ${monitors.length}/${allMonitors.length} monitors (${allMonitors.length - monitors.length} in cooldown, concurrency: ${CONCURRENCY})`);
 
     // 3. Run with bounded concurrency
@@ -540,9 +629,9 @@ Deno.serve(async (req) => {
       CONCURRENCY
     );
 
-    const created = results.reduce((s, r) => s + (r?.created || 0), 0);
-    const dupes   = results.reduce((s, r) => s + (r?.dupes || 0), 0);
-    const errors  = results.filter(r => r?.error).length;
+    const created  = results.reduce((s, r) => s + (r?.created || 0), 0);
+    const dupes    = results.reduce((s, r) => s + (r?.dupes || 0), 0);
+    const errors   = results.filter(r => r?.error).length;
     const duration_ms = Date.now() - runStart;
 
     console.log(`Done in ${duration_ms}ms — created: ${created}, dupes: ${dupes}, errors: ${errors}`);

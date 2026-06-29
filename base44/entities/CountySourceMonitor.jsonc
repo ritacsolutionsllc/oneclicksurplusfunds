@@ -99,6 +99,42 @@
       "maxLength": 500,
       "description": "Last error message for debugging"
     },
+    "error_type": {
+      "type": "string",
+      "enum": [
+        "404",
+        "server_error",
+        "http_error",
+        "empty_response",
+        "parse_failure",
+        "unknown"
+      ],
+      "description": "Classified error type from last failure"
+    },
+    "cooldown_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Skip this monitor until this timestamp (explicit cooldown)"
+    },
+    "parse_attempts": {
+      "type": "integer",
+      "default": 0,
+      "description": "Total parse attempts"
+    },
+    "parse_success": {
+      "type": "integer",
+      "default": 0,
+      "description": "Successful parse runs (raw leads > 0)"
+    },
+    "best_parser": {
+      "type": "string",
+      "enum": [
+        "html",
+        "pdf",
+        "ai"
+      ],
+      "description": "Best-performing parser method for this source"
+    },
     "notes": {
       "type": "string",
       "maxLength": 1000
