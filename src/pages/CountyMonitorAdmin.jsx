@@ -74,6 +74,30 @@ export default function CountyMonitorAdmin() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['county_change_events_all'] }),
   });
 
+  const markAllReviewed = useMutation({
+    mutationFn: () => Promise.all(
+      changeEvents.filter(e => !e.reviewed).map(e =>
+        base44.entities.CountyChangeEvent.update(e.id, { reviewed: true, reviewed_by: user?.email, reviewed_at: new Date().toISOString() })
+      )
+    ),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_change_events_all'] }); toast.success('All events marked reviewed'); },
+  });
+
+  const dismissDupeTasks = useMutation({
+    mutationFn: () => {
+      // Group by county+type, keep first open, dismiss exact-duplicate summaries
+      const seen = new Set();
+      const toDismiss = [];
+      for (const t of reviewTasks.filter(t => t.status === 'open')) {
+        const key = `${t.county_name}|${t.task_type}|${t.summary}`;
+        if (seen.has(key)) { toDismiss.push(t.id); }
+        else seen.add(key);
+      }
+      return Promise.all(toDismiss.map(id => base44.entities.CountyReviewTask.update(id, { status: 'dismissed' })));
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_review_tasks_all'] }); toast.success('Duplicate tasks dismissed'); },
+  });
+
   const runMonitor = async (monitorId) => {
     setRunningId(monitorId);
     try {
@@ -198,6 +222,14 @@ export default function CountyMonitorAdmin() {
 
         {/* ── Change Events ── */}
         <TabsContent value="changes" className="mt-4 space-y-3">
+          {changeEvents.filter(e => !e.reviewed).length > 1 && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => markAllReviewed.mutate()} disabled={markAllReviewed.isPending}>
+                <CheckCircle className="w-3.5 h-3.5 mr-1.5" />
+                {markAllReviewed.isPending ? 'Marking…' : `Mark all ${changeEvents.filter(e => !e.reviewed).length} reviewed`}
+              </Button>
+            </div>
+          )}
           {changeEvents.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground text-sm">No change events yet. Run a monitor to start detection.</div>
           ) : changeEvents.map(ev => (
@@ -227,6 +259,26 @@ export default function CountyMonitorAdmin() {
 
         {/* ── Review Tasks ── */}
         <TabsContent value="tasks" className="mt-4 space-y-3">
+          {(() => {
+            const seen = new Set();
+            let dupeCount = 0;
+            reviewTasks.filter(t => t.status === 'open').forEach(t => {
+              const key = `${t.county_name}|${t.task_type}|${t.summary}`;
+              if (seen.has(key)) dupeCount++;
+              else seen.add(key);
+            });
+            return dupeCount > 0 ? (
+              <div className="flex items-center justify-between p-3 rounded-lg bg-warning-soft border border-warning-soft">
+                <span className="text-sm text-warning font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5" />
+                  {dupeCount} duplicate tasks detected (same county + type)
+                </span>
+                <Button size="sm" variant="outline" onClick={() => dismissDupeTasks.mutate()} disabled={dismissDupeTasks.isPending}>
+                  {dismissDupeTasks.isPending ? 'Dismissing…' : 'Dismiss duplicates'}
+                </Button>
+              </div>
+            ) : null;
+          })()}
           {reviewTasks.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground text-sm">No review tasks yet.</div>
           ) : reviewTasks.map(task => (

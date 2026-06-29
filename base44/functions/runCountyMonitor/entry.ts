@@ -231,8 +231,18 @@ Deno.serve(async (req) => {
             });
           }
 
-          // Auto-create review tasks
+          // Auto-create review tasks — deduplicated: skip if an open task of same county+type exists
+          const existingTasks = await base44.asServiceRole.entities.CountyReviewTask.filter({
+            county_slug: monitor.county_slug,
+            status: 'open',
+          });
+          const existingTypeSet = new Set(existingTasks.map(t => t.task_type));
+
           for (const taskType of taskTypes) {
+            if (existingTypeSet.has(taskType)) {
+              console.log(`Skipping duplicate task ${taskType} for ${monitor.county_name} — already open`);
+              continue;
+            }
             await base44.asServiceRole.entities.CountyReviewTask.create({
               county_slug: monitor.county_slug,
               county_name: monitor.county_name,

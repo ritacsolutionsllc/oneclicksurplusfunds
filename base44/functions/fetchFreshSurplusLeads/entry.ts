@@ -442,9 +442,15 @@ Deno.serve(async (req) => {
       console.log(`Cycled ${toExpire.length} stale leads`);
     }
 
-    // 2. Pull active monitors
-    const monitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true });
-    console.log(`Processing ${monitors.length} active monitors (concurrency: ${CONCURRENCY})`);
+    // 2. Pull active monitors — skip ones in cooldown (fail_count >= 3 checked within last 3 days)
+    const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true });
+    const monitors = allMonitors.filter(m => {
+      if (!m.last_check_at || (m.fail_count || 0) < 3) return true;
+      const lastCheck = new Date(m.last_check_at).getTime();
+      const cooldownHours = m.fail_count >= 6 ? 168 : 72; // 7 days vs 3 days
+      return Date.now() - lastCheck > cooldownHours * 3600000;
+    });
+    console.log(`Processing ${monitors.length}/${allMonitors.length} monitors (${allMonitors.length - monitors.length} in cooldown, concurrency: ${CONCURRENCY})`);
 
     // 3. Run with bounded concurrency
     const results = await runWithLimit(
