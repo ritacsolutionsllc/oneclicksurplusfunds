@@ -33,26 +33,60 @@ function cleanName(s) {
   return s.replace(/\s+/g, ' ').trim().replace(/[^A-Za-z\s,.'&-]/g, '');
 }
 
-/** Score lead: 0–100 */
+/** Investor-grade lead scoring: 0–100 */
 function scoreLead(lead) {
   let score = 0;
-  const amt = lead.surplus_amount || 0;
-  score += amt >= 25000 ? 30 : amt >= 10000 ? 20 : amt >= 3000 ? 10 : 5;
 
+  // 1. Amount (0–40 pts) — biggest driver for investors
+  const amt = lead.surplus_amount || 0;
+  if (amt > 100000) score += 40;
+  else if (amt > 50000) score += 30;
+  else if (amt > 25000) score += 20;
+  else if (amt > 10000) score += 12;
+  else score += 5;
+
+  // 2. Recency (0–25 pts)
   if (lead.sale_date) {
-    const daysSince = (Date.now() - new Date(lead.sale_date).getTime()) / 86400000;
-    score += daysSince <= 30 ? 25 : daysSince <= 90 ? 15 : daysSince <= 180 ? 8 : 3;
+    const daysOld = (Date.now() - new Date(lead.sale_date).getTime()) / 86400000;
+    if (daysOld <= 30) score += 25;
+    else if (daysOld <= 90) score += 15;
+    else if (daysOld <= 180) score += 8;
+    else score += 3;
   }
 
-  if (lead.owner_name && lead.owner_name.length > 3) score += 10;
-  if (lead.parcel_number) score += 10;
-  if (lead.address) score += 5;
+  // 3. Ownership clarity (0–15 pts) — individuals > LLCs > unknowns
+  if (lead.owner_name) {
+    const name = lead.owner_name.toUpperCase();
+    if (!name.includes('LLC') && !name.includes('INC') && !name.includes('CORP') && !name.includes('TRUST')) score += 15;
+    else score += 5;
+  }
 
-  // Boost easy states
-  const easyStates = ['CA', 'TX', 'FL', 'GA', 'AZ'];
-  if (easyStates.includes(lead.state)) score += 10;
+  // 4. Data completeness (0–10 pts)
+  if (lead.parcel_number) score += 5;
+  if (lead.address) score += 3;
+  if (lead.sale_date) score += 2;
+
+  // 5. State difficulty bonus (0–10 pts) — FL/GA best for surplus
+  const topStates = ['FL', 'GA', 'CA', 'AZ'];
+  const goodStates = ['NC', 'OH', 'TX', 'PA', 'NJ'];
+  if (topStates.includes(lead.state)) score += 10;
+  else if (goodStates.includes(lead.state)) score += 6;
+  else score += 3;
 
   return Math.min(100, score);
+}
+
+/** Smart tag based on score + lead attributes */
+function tagLead(lead, score) {
+  const amt = lead.surplus_amount || 0;
+  const daysOld = lead.sale_date
+    ? (Date.now() - new Date(lead.sale_date).getTime()) / 86400000
+    : 999;
+  if (score >= 80) return 'high_probability';
+  if (amt >= 50000) return 'high_value';
+  if (daysOld <= 30) return 'fresh';
+  if (['FL', 'GA'].includes(lead.state)) return 'easy_claim';
+  return 'standard';
 }
 
 /**
@@ -206,6 +240,7 @@ Deno.serve(async (req) => {
             continue;
           }
 
+          const baseScore = scoreLead({ ...raw, state: monitor.state });
           const lead = {
             ...raw,
             county_slug: monitor.county_slug || '',
@@ -214,7 +249,8 @@ Deno.serve(async (req) => {
             is_fresh: true,
             status: 'new',
             source: monitor.monitor_url,
-            score: scoreLead({ ...raw, state: monitor.state }),
+            score: baseScore,
+            tag: tagLead({ ...raw, state: monitor.state }, baseScore),
           };
 
           await base44.asServiceRole.entities.SurplusLead.create(lead);
