@@ -17,6 +17,7 @@ import IntegrationsPanel from '@/components/admin/IntegrationsPanel';
 import CountyFormsEditor from '@/components/admin/CountyFormsEditor';
 import CountyImporter from '@/components/admin/CountyImporter';
 import SeoFunnelPanel from '@/components/admin/SeoFunnelPanel';
+import CloserPerformancePanel from '@/components/admin/CloserPerformancePanel';
 import LifetimeProWidget from '@/components/admin/LifetimeProWidget';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -72,6 +73,7 @@ export default function Admin() {
             <TabsTrigger value="form-library">Form Library</TabsTrigger>
             <TabsTrigger value="county-monitor">Source Monitor</TabsTrigger>
             <TabsTrigger value="seo-funnel">SEO Funnel</TabsTrigger>
+            <TabsTrigger value="closers">Closers</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -208,6 +210,16 @@ export default function Admin() {
               </div>
               <p className="text-sm text-muted-foreground">Views, clicks, and conversions tracked across all public SEO pages. Ranked by estimated revenue.</p>
               <SeoFunnelPanel />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="closers">
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-lg font-semibold">Closer Performance</h2>
+                <p className="text-sm text-muted-foreground mt-1">Aggregated from contact logs and paid claims. Assign leads to track per-closer metrics.</p>
+              </div>
+              <CloserPerformancePanel />
             </div>
           </TabsContent>
         </Tabs>
