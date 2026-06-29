@@ -12,15 +12,13 @@ const PRICE_TO_PLAN = {
   'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
 };
 
-// Pre-created Stripe coupons — never create coupons dynamically per request.
-// Create these once in the Stripe dashboard and paste the coupon IDs here.
+// Pre-created Stripe coupon IDs (preferred — avoids clutter).
+// If not set, coupons are created dynamically as a fallback.
 const DISCOUNT_COUPON_IDS = {
-  'JULY4PRO':  Deno.env.get('COUPON_JULY4PRO')  || '',   // $50 off lifetime
-  'EARLYBIRD': Deno.env.get('COUPON_EARLYBIRD')  || '',   // $30 off lifetime
+  'JULY4PRO':  { static_id: '', amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off' },
+  'EARLYBIRD': { static_id: '', amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off' },
 };
-
-// Referral discount: 50% off for 3 months — pre-create in Stripe and set env var.
-const REFERRAL_COUPON_ID = Deno.env.get('COUPON_REFERRAL') || '';
+const REFERRAL_COUPON_ID = ''; // Set to a pre-created Stripe coupon ID to avoid dynamic creation
 
 Deno.serve(async (req) => {
   try {
@@ -55,17 +53,27 @@ Deno.serve(async (req) => {
     const normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
     const normalizedDiscountCode = String(discount_code || '').trim().toUpperCase();
 
-    // Discount code — lifetime plans only, use pre-created coupons
+    // Discount code — lifetime plans only
     if (normalizedDiscountCode && isLifetime) {
-      const mapped = DISCOUNT_COUPON_IDS[normalizedDiscountCode];
-      if (mapped) {
-        couponId = mapped;
+      const dc = DISCOUNT_COUPON_IDS[normalizedDiscountCode];
+      if (dc) {
+        if (dc.static_id) {
+          // Use pre-created coupon (preferred)
+          couponId = dc.static_id;
+        } else if (dc.amount_off > 0) {
+          // Fallback: create dynamically
+          const coupon = await stripe.coupons.create({
+            amount_off: dc.amount_off, currency: dc.currency, duration: 'once', name: dc.name,
+            metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), discount_code: normalizedDiscountCode }
+          });
+          couponId = coupon.id;
+        }
         console.log(`Discount code ${normalizedDiscountCode} → coupon ${couponId}`);
       }
     }
 
-    // Referral discount — pro plans only, use pre-created referral coupon
-    if (!couponId && isProPlan && normalizedReferralCode && checkoutEmail && REFERRAL_COUPON_ID) {
+    // Referral discount — pro plans only
+    if (!couponId && isProPlan && normalizedReferralCode && checkoutEmail) {
       const [codeRecords, existingDiscount] = await Promise.all([
         base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' }),
         base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, discount_applied: true }),
@@ -75,7 +83,16 @@ Deno.serve(async (req) => {
       if (codeRecord && codeRecord.user_email !== checkoutEmail && existingDiscount.length === 0) {
         const referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, referral_code: normalizedReferralCode });
         referralId = referrals[0]?.id || null;
-        couponId = REFERRAL_COUPON_ID;
+        if (REFERRAL_COUPON_ID) {
+          couponId = REFERRAL_COUPON_ID;
+        } else {
+          const coupon = await stripe.coupons.create({
+            percent_off: 50, duration: 'repeating', duration_in_months: 3,
+            name: `OneClick referral ${normalizedReferralCode}`,
+            metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), referral_code: normalizedReferralCode, referred_email: checkoutEmail }
+          });
+          couponId = coupon.id;
+        }
         console.log(`Referral ${normalizedReferralCode} applied → coupon ${couponId}`);
       }
     }
