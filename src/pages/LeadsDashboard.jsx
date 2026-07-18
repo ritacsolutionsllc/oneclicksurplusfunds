@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, formatCurrency, maskOwnerName, maskAmountAsRange, FREE_COUNTY_SLUGS } from '@/lib/plan';
+import { isPro, isAgency, formatCurrency, maskOwnerName, maskAmountAsRange, FREE_COUNTY_SLUGS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import LeadConversionChart from '@/components/dashboard/LeadConversionChart';
+import LeadsBulkBar from '@/components/leads/LeadsBulkBar';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Search, TrendingUp, Zap, ArrowRight, RefreshCw, Loader2, Filter, Star, Clock, DollarSign } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -27,11 +29,12 @@ const STAGES = ['new', 'in_research', 'contacted', 'claimed', 'paid', 'dead'];
 
 export default function LeadsDashboard() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = isPro(user?.plan) || isAgency(user?.plan) || user?.role === 'admin';
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeStage, setActiveStage] = useState('all');
   const [isIngesting, setIsIngesting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['surplus_leads'],
@@ -88,6 +91,54 @@ export default function LeadsDashboard() {
     mutationFn: ({ id, status }) => base44.entities.SurplusLead.update(id, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['surplus_leads'] }),
     onError: () => toast.error('Could not update lead status'),
+  });
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  };
+
+  const allVisibleSelected = visibleLeads.length > 0 && visibleLeads.every((l) => selectedIds.includes(l.id));
+  const toggleSelectAll = () => {
+    setSelectedIds(allVisibleSelected ? [] : visibleLeads.map((l) => l.id));
+  };
+
+  const bulkIgnoreMutation = useMutation({
+    mutationFn: (ids) => base44.entities.SurplusLead.bulkUpdate(ids.map((id) => ({ id, status: 'dead' }))),
+    onSuccess: (_d, ids) => {
+      qc.invalidateQueries({ queryKey: ['surplus_leads'] });
+      setSelectedIds([]);
+      toast.success(`${ids.length} lead${ids.length === 1 ? '' : 's'} marked as ignored`);
+    },
+    onError: () => toast.error('Could not update leads'),
+  });
+
+  const bulkMoveMutation = useMutation({
+    mutationFn: async (ids) => {
+      const selected = leads.filter((l) => ids.includes(l.id));
+      await base44.entities.Claim.bulkCreate(selected.map((l) => ({
+        county_name: l.county_name || countyBySlug[l.county_slug]?.name || 'Unknown County',
+        county_slug: l.county_slug || null,
+        state: l.state || null,
+        owner_name: l.owner_name || 'Unknown Owner',
+        property_addr: l.property_addr || l.address || null,
+        parcel_id: l.parcel_id || l.parcel_number || null,
+        amount: l.surplus_amount ?? l.amount ?? null,
+        sale_date: l.sale_date || null,
+        deadline_date: l.claim_deadline || l.deadline_date || null,
+        status: 'open',
+        user_id: user?.email,
+        lead_id: l.id,
+      })));
+      await base44.entities.SurplusLead.bulkUpdate(ids.map((id) => ({ id, status: 'claimed' })));
+      return ids.length;
+    },
+    onSuccess: (n) => {
+      qc.invalidateQueries({ queryKey: ['surplus_leads'] });
+      qc.invalidateQueries({ queryKey: ['claims'] });
+      setSelectedIds([]);
+      toast.success(`${n} claim${n === 1 ? '' : 's'} created in your workspace`);
+    },
+    onError: () => toast.error('Could not move leads to workspace'),
   });
 
   const handleIngest = async () => {
@@ -158,6 +209,14 @@ export default function LeadsDashboard() {
         <Card className="overflow-hidden">
           <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 bg-muted/30 flex-wrap">
             <div className="flex items-center gap-2 flex-1 min-w-0">
+              {userIsPro && (
+                <Checkbox
+                  checked={allVisibleSelected}
+                  onCheckedChange={toggleSelectAll}
+                  aria-label="Select all visible leads"
+                  className="flex-shrink-0"
+                />
+              )}
               <Filter className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <Input
                 placeholder="Search by owner, county, state…"
@@ -198,7 +257,15 @@ export default function LeadsDashboard() {
                 const ageHours = (Date.now() - new Date(lead.created_date || lead.scraped_at).getTime()) / 3600000;
                 const isHot = ageHours < 48;
                 return (
-                  <div key={lead.id} className="px-5 py-4 hover:bg-muted/30 transition-colors flex items-center gap-4 flex-wrap">
+                  <div key={lead.id} className={`px-5 py-4 hover:bg-muted/30 transition-colors flex items-center gap-4 flex-wrap ${selectedIds.includes(lead.id) ? 'bg-primary/5' : ''}`}>
+                    {userIsPro && (
+                      <Checkbox
+                        checked={selectedIds.includes(lead.id)}
+                        onCheckedChange={() => toggleSelect(lead.id)}
+                        aria-label={`Select ${lead.owner_name || 'lead'}`}
+                        className="flex-shrink-0"
+                      />
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium truncate">
@@ -248,6 +315,14 @@ export default function LeadsDashboard() {
             </div>
           )}
         </Card>
+
+        <LeadsBulkBar
+          count={selectedIds.length}
+          onMoveToWorkspace={() => bulkMoveMutation.mutate(selectedIds)}
+          onIgnore={() => bulkIgnoreMutation.mutate(selectedIds)}
+          onClear={() => setSelectedIds([])}
+          isBusy={bulkMoveMutation.isPending || bulkIgnoreMutation.isPending}
+        />
 
         <div className="flex justify-center">
           <Link to="/leads" className="text-sm text-primary hover:underline flex items-center gap-1">
