@@ -15,8 +15,8 @@ const PRICE_TO_PLAN = {
 // Pre-created Stripe coupon IDs (preferred — avoids clutter).
 // If not set, coupons are created dynamically as a fallback.
 const DISCOUNT_COUPON_IDS = {
-  'JULY4PRO':  { static_id: '', amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off' },
-  'EARLYBIRD': { static_id: '', amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off' },
+  'JULY4PRO':  { static_id: '', amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off', expires: '2026-07-05T07:00:00Z' },
+  'EARLYBIRD': { static_id: '', amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off', expires: '2026-08-01T07:00:00Z' },
 };
 const REFERRAL_COUPON_ID = ''; // Set to a pre-created Stripe coupon ID to avoid dynamic creation
 
@@ -56,7 +56,9 @@ Deno.serve(async (req) => {
     // Discount code — lifetime plans only
     if (normalizedDiscountCode && isLifetime) {
       const dc = DISCOUNT_COUPON_IDS[normalizedDiscountCode];
-      if (dc) {
+      if (dc && dc.expires && Date.now() > new Date(dc.expires).getTime()) {
+        console.log(`Discount code ${normalizedDiscountCode} expired — skipping`);
+      } else if (dc) {
         if (dc.static_id) {
           // Use pre-created coupon (preferred)
           couponId = dc.static_id;

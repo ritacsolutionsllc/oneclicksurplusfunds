@@ -37,9 +37,9 @@ const NAV = [
   { to: '/submission-ops', label: 'Submission Ops', icon: Package, proOnly: true },
   // --- Knowledgebase section ---
   { section: 'Knowledgebase' },
-  { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/playbooks', label: 'County Playbook Guides', icon: Map },
-  { to: '/learn/certification', label: 'Certification', icon: Award },
+  { to: '/learn', label: 'Learn', icon: GraduationCap, proOnly: true },
+  { to: '/playbooks', label: 'County Playbook Guides', icon: Map, proOnly: true },
+  { to: '/learn/certification', label: 'Certification', icon: Award, proOnly: true },
   { to: '/library', label: 'Personal Document Database', icon: Library },
   { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },
   { to: '/templates', label: 'Templates', icon: FileText },

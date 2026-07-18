@@ -11,6 +11,9 @@ import { base44 } from "@/api/base44Client";
 const CHECKOUT_URL = "https://superagent-b2d614b7.base44.app/functions/createStripeCheckout";
 
 // One-time lifetime launch prices (Stripe)
+// Lifetime launch offer hard-expires after July 4, 2026 (Pacific)
+const LIFETIME_OFFER_ACTIVE = Date.now() < new Date('2026-07-05T07:00:00Z').getTime();
+
 const LIFETIME_PRICE_IDS = {
   lifetime_pro: "price_1ThF5oGjV1Qo4p4LTSgY7bU4",
   lifetime_agency: "price_1ThF5oGjV1Qo4p4L0N1CrZKI",
@@ -155,6 +158,11 @@ export default function Pricing() {
   const [showLifetime, setShowLifetime] = useState(false);
 
   async function handleLifetimeCheckout(planKey) {
+    if (!LIFETIME_OFFER_ACTIVE) {
+      alert("The lifetime launch offer has ended.");
+      setShowLifetime(false);
+      return;
+    }
     if (window.self !== window.top) {
       alert("Checkout works only from the published app. Please open this site in a new tab.");
       return;
@@ -252,7 +260,7 @@ export default function Pricing() {
         </section>
 
         {/* Lifetime vs Subscription toggle */}
-        {!showLifetime && (
+        {LIFETIME_OFFER_ACTIVE && !showLifetime && (
           <section className="px-5 lg:px-10 pb-6 text-center">
             <button
               onClick={() => setShowLifetime(true)}

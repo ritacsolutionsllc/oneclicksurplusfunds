@@ -303,7 +303,7 @@ export default function Workspace() {
           <div className="border border-accent/40 bg-accent/10 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-accent-foreground mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <div className="font-medium">You've hit the free limit of {max} active claims.</div>
+              <div className="font-medium">You've hit your plan's limit of {max} active claims.</div>
               <div className="text-sm text-muted-foreground mt-1">Close a claim to open another, or upgrade to Pro for unlimited claims plus full agreements, contact logs, and exports.</div>
             </div>
             <Link to="/upgrade"><Button size="sm">Upgrade</Button></Link>

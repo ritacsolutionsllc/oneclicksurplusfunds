@@ -25,9 +25,9 @@ export default function Reports() {
   const handleDownloadPDF = async () => {
     setDownloading(true);
     try {
-      const response = await base44.functions.invoke('generateWeeklyReport', {});
+      const response = await base44.functions.invoke('generateWeeklyReport', {}, { responseType: 'blob' });
       // Response is binary PDF — need to trigger download via blob
-      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

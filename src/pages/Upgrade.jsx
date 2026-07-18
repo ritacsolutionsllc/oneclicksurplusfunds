@@ -18,7 +18,7 @@ const STARTER_FEATURES = [
   'Access to real surplus leads (limited)',
   'Basic filters & county search',
   'Claim templates & forms',
-  'Up to 5 active claims',
+  'Up to 20 active claims',
   'CSV export',
   'Beginner workflow guidance',
 ];
