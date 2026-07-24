@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Shield, Layers, Library, Activity, BarChart2, TrendingUp } from 'lucide-react';
 import LeadInteractionAnalytics from '@/components/admin/LeadInteractionAnalytics';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import PlanStats from '@/components/admin/PlanStats';
 import FeedbackInbox from '@/components/admin/FeedbackInbox';
@@ -24,7 +24,15 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 export default function Admin() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { data: me } = useCurrentUser();
+
+  // Admin role guard — redirect non-admins away
+  useEffect(() => {
+    if (me && me.role !== 'admin') {
+      navigate('/login', { replace: true });
+    }
+  }, [me, navigate]);
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['all_users'],
