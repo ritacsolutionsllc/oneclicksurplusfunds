@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/contact',
   '/trust',
   '/signup',
+  '/portal',
   '/knowledge-base',
   '/glossary',
   '/tools/calculator',

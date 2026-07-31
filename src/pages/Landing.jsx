@@ -15,6 +15,8 @@ import HomeFeatureGrid from '@/components/landing/HomeFeatureGrid';
 import LandingFAQ from '@/components/landing/LandingFAQ';
 import HomeFinalCTA from '@/components/landing/HomeFinalCTA';
 import LaunchSpecialBanner from '@/components/landing/LaunchSpecialBanner';
+import HomeValueProps from '@/components/landing/HomeValueProps';
+import HomeReplacesStack from '@/components/landing/HomeReplacesStack';
 
 export default function Landing() {
   return (
@@ -24,11 +26,13 @@ export default function Landing() {
       <main className="flex-1">
         <LaunchSpecialBanner />
         <HomeHero />
+        <HomeValueProps />
         <HomeTrustStrip />
         <HomeWhyDifferent />
         <HomePillars />
         <HomeHowItWorks />
         <HomeFeatureGrid />
+        <HomeReplacesStack />
         <HomeLearnPlaybooks />
         <HomeWorkspaceShowcase />
         <HomeProBenefits />

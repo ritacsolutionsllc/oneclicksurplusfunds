@@ -9,20 +9,29 @@ const BRAND = 'OneClickSurplusFunds';
 // app/internal and gets a noindex robots tag + generic title.
 const PUBLIC_META = {
   '/': {
-    title: `Surplus Funds Recovery Software for Agents & Teams | ${BRAND}`,
-    description: 'The AI-first operating system for surplus funds recovery. Find tax sale overage leads, verify claimability, contact owners, generate claim packets, and track recoveries in one platform.',
+    title: 'OneClickSurplusFunds — AI-Powered Surplus Funds Recovery CRM & Leads',
+    description: 'Find, contact, and close surplus funds cases faster. Skip-traced tax sale and foreclosure leads, AI research assistant, claimant portal, and CRM in one platform.',
   },
   '/how-it-works': {
-    title: `How Surplus Funds Recovery Works — From Lead to Payout | ${BRAND}`,
-    description: 'See how excess proceeds claims work end to end: find leads, research and verify owners, run outreach, generate county-specific claim packets, and track submissions to payout.',
+    title: `How It Works — From Lead to Payout in One Platform | ${BRAND}`,
+    description: 'See how OneClickSurplusFunds finds surplus funds leads, skip-traces claimants, generates claim packets, and tracks every case to payout. Built for recovery specialists.',
   },
   '/pricing': {
-    title: `Surplus Funds Software Pricing — Starter, Pro & Agency Plans | ${BRAND}`,
-    description: 'Transparent pricing for surplus funds recovery software. Compare Starter, Pro, and Agency plans: lead discovery, skip tracing, claim packet generation, and submission tracking.',
+    title: `Pricing — Surplus Funds Recovery Software Plans | ${BRAND}`,
+    description: 'Simple pricing for solo operators and recovery teams. Leads, CRM, AI research, and claim packet generator included. No contracts. See plans and start free.',
   },
   '/states': {
-    title: `Surplus Funds by State — Excess Proceeds Directory | ${BRAND}`,
-    description: 'Browse surplus funds and tax sale overages rules by state: who can claim, typical filing offices, deadlines, and county variations. Links to county-level claim guidance.',
+    title: 'Surplus Funds by State — Claim Deadlines, Statutes & County Directory',
+    description: 'Surplus funds recovery rules, claim deadlines, and county contact info for all 50 states. Find where excess proceeds are held and how to file a claim in your state.',
+  },
+  '/leads': {
+    title: 'Fresh Surplus Funds Leads — Tax Sale & Foreclosure Overages Nationwide',
+    description: 'Skip-traced surplus funds leads updated daily. Search by state, county, and overage amount. Tax sale overages, foreclosure excess proceeds, and mortgage surplus.',
+    noindex: true, // authenticated app route — meta shown in tab/social, never indexed
+  },
+  '/portal': {
+    title: "Claimant Portal — Check If You're Owed Surplus Funds After Foreclosure",
+    description: "Free portal for homeowners. Check if you're owed surplus funds from a tax sale or foreclosure, understand your rights, and connect with a licensed recovery specialist.",
   },
   '/about': {
     title: `About ${BRAND} — Built for Surplus Recovery Operators`,
@@ -57,16 +66,16 @@ const PUBLIC_META = {
     description: 'Set a new password for your OneClickSurplusFunds account.',
   },
   '/glossary': {
-    title: `Surplus Funds Glossary — Excess Proceeds & Overages Terms | ${BRAND}`,
-    description: 'Plain-English definitions of surplus funds, excess proceeds, tax sale overages, claim packets, assignment agreements, skip tracing, and more.',
+    title: 'Surplus Funds Glossary — Terms Every Recovery Specialist Should Know',
+    description: 'Plain-English definitions for surplus funds, excess proceeds, tax overages, skip tracing, redemption periods, and every term used in the recovery industry.',
   },
   '/knowledge-base': {
     title: `Surplus Funds Knowledge Base — Guides & How-Tos | ${BRAND}`,
     description: 'Educational guides on surplus funds recovery: claim lifecycles, documentation, state and county rules, owner outreach, agreements, and submission workflows.',
   },
   '/tools/calculator': {
-    title: `Surplus Funds Calculator — Estimate Excess Proceeds | ${BRAND}`,
-    description: 'Free surplus funds calculator: estimate excess proceeds from a tax sale or foreclosure and see what a recovery could be worth before you file a claim.',
+    title: 'Surplus Funds Calculator — Estimate Overage on a Tax Sale or Foreclosure',
+    description: 'Free calculator. Enter sale price, liens, and fees to estimate the surplus available to the former owner. Built for recovery agents and homeowners.',
   },
   '/tools/payoff': {
     title: `Payoff Calculator — Estimate Surplus After Liens | ${BRAND}`,
@@ -98,13 +107,12 @@ const PUBLIC_PREFIXES = [
   {
     prefix: '/surplus-funds/',
     meta: (slug) => ({
-      title: `${slugToName(slug)} Surplus Funds — How to Claim Excess Proceeds | ${BRAND}`,
-      description: `How surplus funds and excess proceeds claims work in ${slugToName(slug)}: who can claim, filing offices, deadlines, and county-by-county guidance.`,
+      title: `${slugToName(slug)} Surplus Funds Recovery — Deadlines, Statutes & Counties`,
+      description: `How to claim surplus funds in ${slugToName(slug)}. Claim deadlines, relevant statutes, county-by-county contact info, and current excess proceeds available.`,
     }),
   },
   // Tokenized public utility pages — reachable but not indexable
   { prefix: '/sign/', meta: () => ({ title: `Sign Agreement | ${BRAND}`, description: 'Review and sign your agreement securely.', noindex: true }) },
-  { prefix: '/portal', meta: () => ({ title: `Claim Status Portal | ${BRAND}`, description: 'Check the status of your surplus funds claim.', noindex: true }) },
 ];
 
 function slugToName(slug) {
@@ -135,7 +143,10 @@ function upsertCanonical(href) {
 }
 
 function resolveMeta(pathname) {
-  if (PUBLIC_META[pathname]) return { ...PUBLIC_META[pathname], indexable: true };
+  if (PUBLIC_META[pathname]) {
+    const m = PUBLIC_META[pathname];
+    return { ...m, indexable: !m.noindex };
+  }
   for (const { prefix, meta } of PUBLIC_PREFIXES) {
     if (pathname.startsWith(prefix)) {
       const slug = pathname.slice(prefix.length).split('/')[0];

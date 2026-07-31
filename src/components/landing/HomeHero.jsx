@@ -22,18 +22,13 @@ export default function HomeHero() {
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.04] text-foreground mb-5">
-            Surplus funds recovery software{' '}
-            <span className="text-primary">for agents, teams, and claimants.</span>
+            Find surplus funds. Reach claimants.{' '}
+            <span className="text-primary">Close cases.</span> All in one platform.
           </h1>
 
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-5 leading-relaxed">
-            Find leads, verify claimability, contact owners, generate claim packets, and track recoveries in one AI-powered platform.
+          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-7 leading-relaxed">
+            OneClickSurplusFunds is the AI-native CRM built for tax sale and foreclosure surplus recovery — skip-traced leads, research automation, packet generation, and a claimant portal, in one login.
           </p>
-
-          <div className="flex flex-col gap-1.5 mb-7">
-            <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>💰</span> Most claims pay $5,000 – $25,000</span>
-            <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>⚡</span> New leads added daily across 50+ counties</span>
-          </div>
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-6">
             {isAuthed ? (
@@ -45,7 +40,7 @@ export default function HomeHero() {
             ) : (
               <Link to="/signup">
                 <Button size="lg" className="h-12 px-6 text-base shadow-sm">
-                  Start Free Trial <ArrowRight className="w-5 h-5 ml-2" />
+                  Start free — no card required <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
             )}
@@ -56,13 +51,10 @@ export default function HomeHero() {
             </Link>
           </div>
 
-          <div className="flex flex-wrap justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {['No experience needed', 'No credit card to start', 'Cancel anytime'].map((t) => (
-              <span key={t} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-success" /> {t}
-              </span>
-            ))}
-          </div>
+          <p className="text-sm text-muted-foreground max-w-xl mx-auto lg:mx-0 flex items-start gap-1.5 justify-center lg:justify-start">
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+            <span>Built for solo recovery agents, small teams, and firms. We are technology only — we never file claims or compete for your deals.</span>
+          </p>
         </div>
 
         {/* Product preview */}
