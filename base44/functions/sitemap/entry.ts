@@ -13,6 +13,13 @@ const PUBLIC_PATHS = [
   '/contact',
   '/trust',
   '/signup',
+  '/knowledge-base',
+  '/glossary',
+  '/tools/calculator',
+  '/tools/payoff',
+  '/top-surplus-leads-today',
+  '/best-surplus-counties',
+  '/outreach-scripts',
 ];
 
 Deno.serve(async (_req) => {

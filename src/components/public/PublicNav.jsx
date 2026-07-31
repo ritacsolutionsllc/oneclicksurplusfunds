@@ -7,13 +7,11 @@ import { Menu, X, LayoutDashboard, ArrowRight, LogIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
-  { to: '/', label: 'Home' },
   { to: '/how-it-works', label: 'How It Works' },
+  { to: '/states', label: 'State Directory' },
   { to: '/pricing', label: 'Pricing' },
-  { to: '/learn', label: 'Learn' },
-  { to: '/playbooks', label: 'Playbooks' },
-  { to: '/trust', label: 'Trust' },
-  { to: '/knowledge-base', label: 'Help Center' },
+  { to: '/knowledge-base', label: 'Knowledge Base' },
+  { to: '/glossary', label: 'Glossary' },
 ];
 
 export default function PublicNav() {

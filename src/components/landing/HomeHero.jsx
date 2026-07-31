@@ -22,18 +22,18 @@ export default function HomeHero() {
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.04] text-foreground mb-5">
-            Recover Surplus Funds.{' '}
-            <span className="text-primary">Get Paid.</span>
+            Surplus funds recovery software{' '}
+            <span className="text-primary">for agents, teams, and claimants.</span>
           </h1>
 
-          <div className="flex flex-col gap-1.5 mb-5">
+          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-5 leading-relaxed">
+            Find leads, verify claimability, contact owners, generate claim packets, and track recoveries in one AI-powered platform.
+          </p>
+
+          <div className="flex flex-col gap-1.5 mb-7">
             <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>💰</span> Most claims pay $5,000 – $25,000</span>
             <span className="text-base text-foreground/90 font-medium flex items-center gap-2"><span>⚡</span> New leads added daily across 50+ counties</span>
           </div>
-
-          <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-7 leading-relaxed">
-            We find the leads, show you exactly what to do, and help you close the deal.
-          </p>
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-3 mb-6">
             {isAuthed ? (
@@ -45,7 +45,7 @@ export default function HomeHero() {
             ) : (
               <Link to="/signup">
                 <Button size="lg" className="h-12 px-6 text-base shadow-sm">
-                  Start Free <ArrowRight className="w-5 h-5 ml-2" />
+                  Start Free Trial <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
             )}

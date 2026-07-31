@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { ThemeProvider } from 'next-themes';
 import AppLayout from '@/components/layout/AppLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import RouteSeo from '@/components/seo/RouteSeo';
 import PlanGate from '@/components/PlanGate';
 import { Navigate } from 'react-router-dom';
 
@@ -222,6 +223,7 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
+            <RouteSeo />
             <AuthenticatedApp />
           </Router>
           <Toaster />

@@ -45,6 +45,11 @@
     "note": {
       "type": "string",
       "maxLength": 2000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes about this rollback record"
     }
   },
   "required": [
