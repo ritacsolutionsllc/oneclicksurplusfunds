@@ -60,6 +60,11 @@
     "is_hot": {
       "type": "boolean",
       "description": "Was lead under 48h old (hot) at event time"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional notes about this lead interaction event"
     }
   },
   "required": [
