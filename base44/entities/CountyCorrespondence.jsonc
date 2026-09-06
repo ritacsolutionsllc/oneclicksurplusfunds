@@ -85,11 +85,7 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.staff_owner": "{{user.email}}"
         },
         {
           "user_condition": {

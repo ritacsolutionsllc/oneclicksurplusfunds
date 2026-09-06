@@ -150,11 +150,10 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.sender_email": "{{user.email}}"
+        },
+        {
+          "data.recipient_email": "{{user.email}}"
         },
         {
           "user_condition": {

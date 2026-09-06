@@ -94,13 +94,6 @@
           "data.actor_email": "{{user.email}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
           "user_condition": {
             "role": "admin"
           }

@@ -195,42 +195,42 @@
         },
         {
           "user_condition": {
-            "plan": "starter_monthly"
+            "data.plan": "starter_monthly"
           }
         },
         {
           "user_condition": {
-            "plan": "starter_annual"
+            "data.plan": "starter_annual"
           }
         },
         {
           "user_condition": {
-            "plan": "pro_monthly"
+            "data.plan": "pro_monthly"
           }
         },
         {
           "user_condition": {
-            "plan": "pro_annual"
+            "data.plan": "pro_annual"
           }
         },
         {
           "user_condition": {
-            "plan": "agency_monthly"
+            "data.plan": "agency_monthly"
           }
         },
         {
           "user_condition": {
-            "plan": "agency_annual"
+            "data.plan": "agency_annual"
           }
         },
         {
           "user_condition": {
-            "plan": "lifetime_pro"
+            "data.plan": "lifetime_pro"
           }
         },
         {
           "user_condition": {
-            "plan": "lifetime_agency"
+            "data.plan": "lifetime_agency"
           }
         }
       ]

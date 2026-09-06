@@ -192,11 +192,7 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.sent_by_user": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -211,11 +207,7 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.sent_by_user": "{{user.email}}"
         },
         {
           "user_condition": {

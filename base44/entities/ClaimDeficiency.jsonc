@@ -83,11 +83,7 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.assigned_to": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -102,11 +98,7 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
+          "data.assigned_to": "{{user.email}}"
         },
         {
           "user_condition": {
@@ -119,13 +111,6 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
         },
         {
           "user_condition": {

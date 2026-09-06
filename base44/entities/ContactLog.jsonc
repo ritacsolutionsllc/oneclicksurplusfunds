@@ -58,18 +58,7 @@
     "read": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -81,18 +70,7 @@
     "update": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -104,18 +82,7 @@
     "delete": {
       "$or": [
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {

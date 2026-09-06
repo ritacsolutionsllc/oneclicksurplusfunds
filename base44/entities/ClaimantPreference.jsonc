@@ -56,20 +56,6 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
@@ -82,20 +68,6 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
@@ -106,20 +78,6 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.claim_id": {
-            "$in": [
-              "{{user.claims.id}}"
-            ]
-          }
-        },
-        {
-          "data.claimant_id": {
-            "$in": [
-              "{{user.claimants.id}}"
-            ]
-          }
         },
         {
           "user_condition": {
