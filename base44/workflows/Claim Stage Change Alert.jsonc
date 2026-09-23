@@ -1,0 +1,37 @@
+{
+  "name": "Claim Stage Change Alert",
+  "description": "Emails the claim owner whenever a claim moves to a new pipeline stage.",
+  "trigger": {
+    "condition": "${ (.trigger.changed_fields | index(\"claim_stage\") != null) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Claim"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "claim_stage_change_alert",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendStageChangeAlert",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "sendStageChangeAlert"
+  }
+}
