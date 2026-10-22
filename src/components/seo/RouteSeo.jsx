@@ -9,8 +9,8 @@ const BRAND = 'OneClickSurplusFunds';
 // app/internal and gets a noindex robots tag + generic title.
 const PUBLIC_META = {
   '/': {
-    title: 'OneClickSurplusFunds — AI-Powered Surplus Funds Recovery CRM & Leads',
-    description: 'Find, contact, and close surplus funds cases faster. Skip-traced tax sale and foreclosure leads, AI research assistant, claimant portal, and CRM in one platform.',
+    title: 'OneClick Surplus Funds | Find Unclaimed Property & Surplus Funds',
+    description: 'OneClick Surplus Funds — find unclaimed property and surplus funds owed to you or your business, with guided claim tracking and document support.',
   },
   '/how-it-works': {
     title: `How It Works — From Lead to Payout in One Platform | ${BRAND}`,
