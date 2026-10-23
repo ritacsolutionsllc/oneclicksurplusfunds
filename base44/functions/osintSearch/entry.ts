@@ -10,6 +10,25 @@ const ENDPOINTS = {
   email: '/ReverseEmailSearch',
 };
 
+// Enformion requires a galaxy-search-type header matching the endpoint.
+// Reverse endpoints return a different response shape than PersonSearch.
+const GALAXY_SEARCH_TYPE = {
+  person: 'Person',
+  address: 'ReverseAddress',
+  phone: 'ReversePhone',
+  email: 'ReverseEmail',
+};
+
+// Case-insensitive field getter — Enformion uses camelCase for PersonSearch
+// responses and PascalCase for reverse (phone/email/address) responses.
+function pick(obj, ...keys) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return undefined;
+}
+
 function getDailyQuota(plan) {
   if (!plan || plan === 'free') return 2;
   if (plan.startsWith('starter_')) return 10;
@@ -82,55 +101,103 @@ function buildEnformionPayload(type, input) {
   return {};
 }
 
+function buildName(nameObj, rec) {
+  if (nameObj && typeof nameObj === 'object') {
+    const parts = [pick(nameObj, 'firstName', 'FirstName'), pick(nameObj, 'middleName', 'MiddleName'), pick(nameObj, 'lastName', 'LastName')].filter(Boolean);
+    if (parts.length) return parts.join(' ').trim();
+  }
+  return pick(rec, 'fullName', 'FullName') || 'Unknown';
+}
+
+function mapAddress(a) {
+  return {
+    line1: pick(a, 'fullAddress', 'FullAddress') || [pick(a, 'houseNumber', 'HouseNumber'), pick(a, 'streetPreDirection', 'StreetPreDirection'), pick(a, 'streetName', 'StreetName'), pick(a, 'streetPostDirection', 'StreetPostDirection'), pick(a, 'streetType', 'StreetType')].filter(Boolean).join(' '),
+    city: pick(a, 'city', 'City'),
+    state: pick(a, 'state', 'State'),
+    postalCode: pick(a, 'zip', 'Zip', 'postalCode'),
+    type: pick(a, 'isCurrent', 'IsCurrent') ? 'current' : 'past',
+    first_reported: pick(a, 'firstReportedDate', 'FirstReportedDate'),
+    last_reported: pick(a, 'lastReportedDate', 'LastReportedDate'),
+  };
+}
+
+// PersonSearch response: one name per record (camelCase).
+function mapPersonRecord(p) {
+  const addresses = (pick(p, 'addresses', 'Addresses') || []).slice(0, 5).map(mapAddress);
+  const phones = (pick(p, 'phoneNumbers', 'PhoneNumbers') || []).slice(0, 5).map((ph) => ({
+    type: 'phone',
+    value: pick(ph, 'phoneNumber', 'PhoneNumber'),
+    line_type: pick(ph, 'phoneType', 'PhoneType', 'type'),
+    is_connected: pick(ph, 'isConnected', 'IsConnected'),
+  }));
+  const emails = (pick(p, 'emailAddresses', 'EmailAddresses') || []).slice(0, 5).map((e) => ({
+    type: 'email',
+    value: pick(e, 'emailAddress', 'EmailAddress') || (typeof e === 'string' ? e : undefined),
+  }));
+  const dob = pick(p, 'dob', 'Dob', 'dateOfBirth', 'DateOfBirth');
+  const age = pick(p, 'age', 'Age');
+  const ageRange = pick(p, 'ageRange', 'AgeRange');
+  return {
+    provider_id: pick(p, 'tahoeId', 'TahoeId', 'akaId', 'AkaId', 'id', 'Id', 'recordId', 'RecordId'),
+    name: buildName(pick(p, 'name', 'Name'), p),
+    age_range: ageRange ? `${pick(ageRange, 'start', 'Start')}-${pick(ageRange, 'end', 'End')}` : age ? String(age) : null,
+    dob: dob || null,
+    city: addresses[0]?.city,
+    state: addresses[0]?.state,
+    addresses,
+    phones,
+    emails,
+    relatives: (pick(p, 'relativesSummary', 'relatives', 'Relatives') || []).slice(0, 5).map((r) => pick(r, 'name', 'Name', 'fullName', 'FullName') || (typeof r === 'string' ? r : '')).filter(Boolean),
+    confidence: addresses.length > 0 && (phones.length > 0 || emails.length > 0) ? 'high' : addresses.length > 0 ? 'medium' : 'low',
+  };
+}
+
+// Reverse phone/email/address response: a record holding Names[] (multiple people),
+// Addresses[], and a PhoneNumber/Email contact (PascalCase). Emit one result per name.
+function mapReverseRecord(rec) {
+  const addresses = (pick(rec, 'Addresses', 'addresses') || []).slice(0, 5).map(mapAddress);
+  const phoneVal = pick(rec, 'PhoneNumber', 'phoneNumber', 'Phone');
+  const emailVal = pick(rec, 'Email', 'emailAddress', 'EmailAddress');
+  const phoneType = pick(rec, 'PhoneType', 'phoneType');
+  const recordId = pick(rec, 'RecordId', 'recordId', 'Id', 'id');
+  const phones = phoneVal ? [{ type: 'phone', value: phoneVal, line_type: phoneType, is_connected: pick(rec, 'IsConnected', 'isConnected') }] : [];
+  const emails = emailVal ? [{ type: 'email', value: emailVal }] : [];
+  const confidence = addresses.length > 0 ? 'high' : (phoneVal || emailVal) ? 'medium' : 'low';
+
+  const names = pick(rec, 'Names', 'names');
+  const nameObjs = Array.isArray(names) ? names : (names ? [names] : []);
+  const out = [];
+  if (nameObjs.length === 0) {
+    out.push({ provider_id: recordId, name: pick(rec, 'FullName', 'fullName') || 'Unknown', age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
+  } else {
+    for (const n of nameObjs) {
+      out.push({ provider_id: recordId, name: buildName(n, rec), age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
+      if (out.length >= 10) break;
+    }
+  }
+  return out;
+}
+
 function normalizeEnformionResults(type, json) {
-  const persons = json?.persons || json?.person || [];
-  const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
-
-  return list.slice(0, 10).map((p) => {
-    const name = p?.name?.firstName
-      ? `${p.name.firstName || ''} ${p.name.middleName || ''} ${p.name.lastName || ''}`.replace(/\s+/g, ' ').trim()
-      : p?.fullName || 'Unknown';
-
-    const addresses = (p?.addresses || []).slice(0, 5).map((a) => ({
-      line1: a?.fullAddress || [a?.houseNumber, a?.streetName, a?.streetType].filter(Boolean).join(' '),
-      city: a?.city,
-      state: a?.state,
-      postalCode: a?.zip,
-      type: a?.isCurrent ? 'current' : 'past',
-      first_reported: a?.firstReportedDate,
-      last_reported: a?.lastReportedDate,
-    }));
-
-    const phones = (p?.phoneNumbers || []).slice(0, 5).map((ph) => ({
-      type: 'phone',
-      value: ph?.phoneNumber || ph?.PhoneNumber,
-      line_type: ph?.phoneType || ph?.type,
-      is_connected: ph?.isConnected,
-    }));
-
-    const emails = (p?.emailAddresses || []).slice(0, 5).map((e) => ({
-      type: 'email',
-      value: e?.emailAddress || e?.EmailAddress || e,
-    }));
-
-    const dob = p?.dob || p?.dateOfBirth;
-    const age = p?.age || p?.ageRange?.start;
-
-    return {
-      provider_id: p?.tahoeId || p?.akaId || p?.id,
-      name,
-      age_range: p?.ageRange ? `${p.ageRange.start}-${p.ageRange.end}` : age ? String(age) : null,
-      dob: dob || null,
-      city: addresses[0]?.city,
-      state: addresses[0]?.state,
-      addresses,
-      phones,
-      emails,
-      relatives: (p?.relativesSummary || p?.relatives || []).slice(0, 5).map((r) => r?.name || r?.fullName || r).filter(Boolean),
-      confidence: addresses.length > 0 && (phones.length > 0 || emails.length > 0) ? 'high'
-        : addresses.length > 0 ? 'medium' : 'low',
-    };
-  });
+  // PersonSearch returns { persons: [...] } (one name per record).
+  const persons = pick(json, 'persons', 'person');
+  if (persons) {
+    const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
+    return list.slice(0, 10).map(mapPersonRecord);
+  }
+  // Reverse searches return a single record or array of records with Names[]/Addresses[].
+  const recs = Array.isArray(json) ? json : (json ? [json] : []);
+  const out = [];
+  for (const rec of recs) {
+    if (!rec || typeof rec !== 'object') continue;
+    if (pick(rec, 'name', 'Name') && !pick(rec, 'Names', 'names')) {
+      out.push(mapPersonRecord(rec));
+    } else {
+      out.push(...mapReverseRecord(rec));
+    }
+    if (out.length >= 10) break;
+  }
+  return out.slice(0, 10);
 }
 
 Deno.serve(async (req) => {
@@ -229,7 +296,7 @@ Deno.serve(async (req) => {
         'Accept': 'application/json',
         'galaxy-ap-name': apName,
         'galaxy-ap-password': apPassword,
-        'galaxy-search-type': search_type === 'person' ? 'Person' : 'DevAPIContactID',
+        'galaxy-search-type': GALAXY_SEARCH_TYPE[search_type] || 'Person',
       },
       body: JSON.stringify(payload),
     });
