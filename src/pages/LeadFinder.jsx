@@ -68,8 +68,11 @@ export default function LeadFinder() {
   });
 
   const { data: allLeads = [], isLoading } = useQuery({
-    queryKey: ['surplus_leads'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 1000),
+    queryKey: ['shared_surplus_leads'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200 });
+      return res.data.items || [];
+    },
   });
 
   const countyBySlug = useMemo(() => {
@@ -161,14 +164,14 @@ export default function LeadFinder() {
     onSuccess: (n, newStatus) => {
       toast.success(`Updated ${n} lead${n === 1 ? '' : 's'} to "${newStatus.replace('_', ' ')}"`);
       setSelectedIds(new Set());
-      queryClient.invalidateQueries({ queryKey: ['surplus_leads'] });
+      queryClient.invalidateQueries({ queryKey: ['shared_surplus_leads'] });
     },
     onError: () => toast.error('Could not update some leads. Please try again.'),
   });
 
   const handleRefresh = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['surplus_leads'] }),
+      queryClient.invalidateQueries({ queryKey: ['shared_surplus_leads'] }),
       queryClient.invalidateQueries({ queryKey: ['counties'] }),
     ]);
   };

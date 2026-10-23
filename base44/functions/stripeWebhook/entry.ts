@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
 
+// Webhook secret. The owner must confirm this env var is set:
+//   STRIPE_WEBHOOK_SECRET
 const PRICE_TO_PLAN = {
   'price_1TZfvfGjV1Qo4p4LRYkolVHt': 'starter_weekly',
   'price_1TZfvfGjV1Qo4p4L3RqM9vVV': 'starter_monthly',
@@ -64,21 +66,42 @@ async function markReferralDiscount(base44, metadata, customerId, subscriptionId
   }
 }
 
-Deno.serve(async (req) => {
+export default async function (req) {
+  // ── FIX 1: STRICT signature verification ──
+  // 1. Read raw body + signature header.
+  const signature = req.headers.get('stripe-signature');
+  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+
+  if (!signature) {
+    return Response.json({ error: 'Missing Stripe signature' }, { status: 400 });
+  }
+  if (!webhookSecret) {
+    console.error('STRIPE_WEBHOOK_SECRET is not set — cannot verify webhook');
+    return Response.json({ error: 'Webhook secret not configured' }, { status: 500 });
+  }
+
+  let rawBody;
+  try {
+    rawBody = await req.text();
+  } catch (_) {
+    return Response.json({ error: 'Missing Stripe signature' }, { status: 400 });
+  }
+
+  // 2. Verify with the Stripe SDK. Any failure → 400 invalid signature.
+  let event;
   try {
     const base44 = createClientFromRequest(req);
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    const signature = req.headers.get('stripe-signature');
-    const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-    const body = await req.text();
+    event = await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret);
+    // 3. event.id / event.type / event.data.object come ONLY from the verified event.
 
-    let event;
-    if (webhookSecret && signature) {
-      event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret);
-    } else {
-      event = JSON.parse(body);
+    // Skip the merchant's Base44 self-test charge — not a customer order.
+    const isTestCheckout = event.data?.object?.metadata?.base44_test_checkout === 'true';
+    if (isTestCheckout) {
+      return Response.json({ received: true, test: true });
     }
 
+    // 4. Idempotency: reject replays by the real event id.
     const existingEvent = await base44.asServiceRole.entities.BillingEvent.filter({ stripe_event_id: event.id });
     if (existingEvent.length > 0) {
       return Response.json({ received: true, duplicate: true });
@@ -105,7 +128,6 @@ Deno.serve(async (req) => {
         });
         if (isLifetime) {
           if (!updated) console.error(`Lifetime purchase (${plan}) — no user found for ${email}; needs manual fulfillment.`);
-          // Record the lifetime purchase so it shows in billing
           const existing = await base44.asServiceRole.entities.Subscription.filter({ stripe_subscription_id: `lifetime_${session.id}` });
           if (existing.length === 0) {
             await base44.asServiceRole.entities.Subscription.create({
@@ -145,6 +167,7 @@ Deno.serve(async (req) => {
         const invoice = event.data.object;
         const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
         if (subscriptionId) {
+          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
           const email = sub.metadata?.user_email || invoice.customer_email;
           const priceId = sub.items?.data?.[0]?.price?.id;
@@ -158,6 +181,7 @@ Deno.serve(async (req) => {
         const invoice = event.data.object;
         const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
         if (subscriptionId) {
+          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
           const email = sub.metadata?.user_email || invoice.customer_email;
           await updateUserPlan(base44, email, { stripe_subscription_status: 'payment_failed' });
@@ -182,7 +206,13 @@ Deno.serve(async (req) => {
 
     return Response.json({ received: true });
   } catch (error) {
+    // constructEventAsync throws on signature mismatch — return 400 invalid signature.
+    const msg = String(error?.message || error);
+    if (/signature|no signatures|tamper|invalid/i.test(msg)) {
+      console.error('Stripe signature verification failed:', msg);
+      return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
+    }
     console.error('stripeWebhook error:', error);
-    return Response.json({ error: error.message }, { status: 400 });
+    return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

@@ -41,7 +41,7 @@ export default function Admin() {
   });
 
   const updatePlan = useMutation({
-    mutationFn: ({ id, plan }) => base44.entities.User.update(id, { plan }),
+    mutationFn: ({ id, plan }) => base44.functions.invoke('setUserPlan', { user_id: id, plan }).then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['all_users'] });
       toast.success('Plan updated');
