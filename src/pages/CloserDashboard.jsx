@@ -37,7 +37,10 @@ export default function CloserDashboard() {
 
   const { data: hotLeads = [] } = useQuery({
     queryKey: ['hot_leads_closer'],
-    queryFn: () => base44.entities.SurplusLead.filter({ is_fresh: true }, '-score', 30),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: { is_fresh: true }, sort: '-score', limit: 30 });
+      return res.data.items || [];
+    },
   });
 
   const stats = useMemo(() => {

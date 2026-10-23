@@ -15,7 +15,10 @@ const STEPS = [
 export default function ConversionMetrics({ claims = [] }) {
   const { data: leads = [] } = useQuery({
     queryKey: ['conversion_leads'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200 });
+      return res.data.items || [];
+    },
   });
 
   const { data: activities = [] } = useQuery({

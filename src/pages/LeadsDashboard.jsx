@@ -38,7 +38,10 @@ export default function LeadsDashboard() {
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['surplus_leads'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 500),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 500 });
+      return res.data.items || [];
+    },
     enabled: !!user,
   });
 

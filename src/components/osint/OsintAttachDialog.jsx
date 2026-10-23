@@ -34,7 +34,10 @@ export default function OsintAttachDialog({ open, onOpenChange, result, onSubmit
 
   const { data: leads = [] } = useQuery({
     queryKey: ['osint_attach_leads'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 50),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 50 });
+      return res.data.items || [];
+    },
     enabled: open && targetType === 'lead',
   });
   const { data: claims = [] } = useQuery({

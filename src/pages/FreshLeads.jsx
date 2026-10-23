@@ -31,7 +31,10 @@ export default function FreshLeads() {
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['fresh_leads'],
-    queryFn: () => base44.entities.SurplusLead.filter({ is_fresh: true }, '-created_date', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: { is_fresh: true }, sort: '-created_date', limit: 200 });
+      return res.data.items || [];
+    },
   });
 
   const fresh = useMemo(() => {

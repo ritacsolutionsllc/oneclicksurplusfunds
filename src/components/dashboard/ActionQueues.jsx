@@ -48,7 +48,10 @@ export default function ActionQueues({ claims = [], user }) {
 
   const { data: leads = [] } = useQuery({
     queryKey: ['dashboard_leads', user?.email],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 100),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 100 });
+      return res.data.items || [];
+    },
     enabled: !!user,
   });
 

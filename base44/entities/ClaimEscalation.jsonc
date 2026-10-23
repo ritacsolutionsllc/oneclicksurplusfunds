@@ -2,6 +2,10 @@
   "name": "ClaimEscalation",
   "type": "object",
   "properties": {
+    "team_id": {
+      "type": "string",
+      "description": "Tenant/team workspace id (backfilled to created_by_id; system records = 'system')"
+    },
     "claim_id": {
       "type": "string"
     },
@@ -96,6 +100,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.team_id": "{{user.data.team_id}}"
+        },
+        {
           "data.assigned_to": "{{user.email}}"
         },
         {
@@ -111,6 +118,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.team_id": "{{user.data.team_id}}"
+        },
+        {
           "data.assigned_to": "{{user.email}}"
         },
         {
@@ -124,6 +134,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.team_id": "{{user.data.team_id}}"
         },
         {
           "user_condition": {

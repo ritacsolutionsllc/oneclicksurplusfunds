@@ -36,7 +36,10 @@ export default function OsintSearchForm({ onSearch, isLoading, defaultLink }) {
   });
   const { data: leads = [] } = useQuery({
     queryKey: ['leads', 'for-osint'],
-    queryFn: () => base44.entities.SurplusLead.list('-created_date', 100),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 100 });
+      return res.data.items || [];
+    },
     enabled: linkType === 'lead',
   });
 

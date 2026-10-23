@@ -14,7 +14,10 @@ export default function OnboardingFunnel({ onComplete }) {
 
   const { data: leads = [] } = useQuery({
     queryKey: ['onboarding_leads'],
-    queryFn: () => base44.entities.SurplusLead.filter({ is_fresh: true }, '-score', 20),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: { is_fresh: true }, sort: '-score', limit: 20 });
+      return res.data.items || [];
+    },
   });
 
   const topLeads = leads.filter(l => l.surplus_amount > 0).slice(0, 3);

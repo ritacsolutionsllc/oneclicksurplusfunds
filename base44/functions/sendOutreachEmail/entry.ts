@@ -58,6 +58,7 @@ Deno.serve(async (req) => {
     // Log activity
     await base44.entities.Activity.create({
       claim_id,
+      team_id: user.team_id || user.email,
       activity_type: 'email',
       summary: `Sent email to ${to_email}: ${subject.slice(0, 80)}`,
       body: message.slice(0, 4000),

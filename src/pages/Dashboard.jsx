@@ -73,7 +73,10 @@ export default function Dashboard() {
 
   const { data: surplusLeads = [] } = useQuery({
     queryKey: ['surplus_leads_for_map', user?.email],
-    queryFn: () => base44.entities.SurplusLead.list('-surplus_amount', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-surplus_amount', limit: 200 });
+      return res.data.items || [];
+    },
     enabled: !!user && userIsPro,
   });
 

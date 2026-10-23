@@ -2,6 +2,10 @@
   "name": "MailingEvent",
   "type": "object",
   "properties": {
+    "team_id": {
+      "type": "string",
+      "description": "Tenant/team workspace id (backfilled to created_by_id; system records = 'system')"
+    },
     "submission_packet_id": {
       "type": "string"
     },
@@ -94,6 +98,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.team_id": "{{user.data.team_id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -106,6 +113,9 @@
           "created_by_id": "{{user.id}}"
         },
         {
+          "data.team_id": "{{user.data.team_id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -116,6 +126,9 @@
       "$or": [
         {
           "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.team_id": "{{user.data.team_id}}"
         },
         {
           "user_condition": {

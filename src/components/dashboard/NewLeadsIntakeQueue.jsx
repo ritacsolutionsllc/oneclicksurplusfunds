@@ -13,7 +13,8 @@ export default function NewLeadsIntakeQueue({ userIsPro }) {
 
   const fetchLeads = async () => {
     try {
-      const data = await base44.entities.SurplusLead.filter({ status: 'new', is_fresh: true }, '-created_date', 8);
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: { status: 'new', is_fresh: true }, sort: '-created_date', limit: 8 });
+      const data = res.data.items || [];
       setLeads(data);
     } catch (_) {}
     setLoading(false);

@@ -19,7 +19,10 @@ import {
 export default function CountySurplusChart({ counties = [] }) {
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['surplus_leads_for_playbooks'],
-    queryFn: () => base44.entities.SurplusLead.list('-surplus_amount', 1000),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-surplus_amount', limit: 200 });
+      return res.data.items || [];
+    },
   });
 
   const data = useMemo(() => {
