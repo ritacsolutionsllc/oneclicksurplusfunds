@@ -80,6 +80,7 @@ import BestSurplusCounties from '@/pages/BestSurplusCounties';
 import OutreachScripts from '@/pages/OutreachScripts';
 import CloserDashboard from '@/pages/CloserDashboard';
 import LeadsDashboard from '@/pages/LeadsDashboard';
+import PropertyLookup from '@/pages/PropertyLookup';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -184,6 +185,8 @@ const AuthenticatedApp = () => {
           {/* OSINT / Research Lab (Pro+) — /osint redirects to /research */}
           <Route path="/osint" element={<Navigate to="/research" replace />} />
           <Route path="/research" element={<PlanGate requiredTier="pro" feature="OSINT Lab"><ResearchLab /></PlanGate>} />
+          {/* Property & Owner Lookup (Pro+) — dedicated public-records OSINT tool */}
+          <Route path="/property-search" element={<PlanGate requiredTier="pro" feature="Property & Owner Lookup"><PropertyLookup /></PlanGate>} />
 
           {/* Enrichment (Pro+) */}
           <Route path="/enrichment" element={<PlanGate requiredTier="pro" feature="Lead Enrichment"><Enrichment /></PlanGate>} />

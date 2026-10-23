@@ -69,11 +69,21 @@ export default function StateSurplusPage() {
   const seoTitle = `${displayName} Surplus Funds List (2026) — Excess Proceeds by County`;
   const seoDesc = `Find surplus funds and excess proceeds in ${displayName}. Browse all counties, updated daily from official sources.`;
 
+  const faqItems = [
+    { q: `What are surplus funds in ${displayName}?`, a: `Surplus funds (excess proceeds) in ${displayName} are leftover money after a tax sale or foreclosure pays off all debts. The former property owner or their heirs may claim these funds within the state's deadline window.` },
+    { q: `How long do I have to claim in ${displayName}?`, a: `Deadlines vary by county in ${displayName}. Most counties allow 1–5 years from the sale date. Always verify the specific deadline with the county office.` },
+    { q: 'Who can be a surplus funds recovery agent?', a: 'Requirements vary by state. Most states allow any person with a signed agreement from the claimant to file on their behalf, while some require licensing or attorney involvement.' },
+  ];
+  const faqSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqItems.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
+  const breadcrumbSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "State Directory", "item": "https://oneclicksurplusfunds.com/states" }, { "@type": "ListItem", "position": 2, "name": `${displayName} Surplus Funds`, "item": `https://oneclicksurplusfunds.com/surplus-funds/${slug}` }] });
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <title>{seoTitle}</title>
       <meta name="description" content={seoDesc} />
       <meta property="og:title" content={seoTitle} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqSchema }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbSchema }} />
 
       <PublicNav />
 
@@ -170,11 +180,7 @@ export default function StateSurplusPage() {
           <section>
             <h2 className="text-xl font-semibold mb-4">Frequently Asked Questions</h2>
             <div className="space-y-3">
-              {[
-                { q: `What are surplus funds in ${displayName}?`, a: `Surplus funds (excess proceeds) in ${displayName} are leftover money after a tax sale or foreclosure pays off all debts. The former property owner or their heirs may claim these funds within the state's deadline window.` },
-                { q: `How long do I have to claim in ${displayName}?`, a: `Deadlines vary by county in ${displayName}. Most counties allow 1–5 years from the sale date. Always verify the specific deadline with the county office.` },
-                { q: 'Who can be a surplus funds recovery agent?', a: 'Requirements vary by state. Most states allow any person with a signed agreement from the claimant to file on their behalf, while some require licensing or attorney involvement.' },
-              ].map(faq => (
+              {faqItems.map(faq => (
                 <Card key={faq.q} className="p-4">
                   <h3 className="font-medium text-sm mb-1">{faq.q}</h3>
                   <p className="text-sm text-muted-foreground">{faq.a}</p>

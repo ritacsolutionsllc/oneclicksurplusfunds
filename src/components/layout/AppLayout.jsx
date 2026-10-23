@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp, Landmark } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
@@ -27,6 +27,7 @@ const NAV = [
   // --- Research section ---
   { section: 'Research' },
   { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
+  { to: '/property-search', label: 'Property & Owner Lookup', icon: Landmark, proOnly: true },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint, proOnly: true },
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
   { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake, proOnly: true },

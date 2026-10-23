@@ -93,23 +93,24 @@ const PUBLIC_META = {
     title: `Owner Outreach Scripts for Surplus Funds Recovery | ${BRAND}`,
     description: 'Proven call, letter, and email scripts for contacting property owners about surplus funds and excess proceeds claims — organized by funnel stage.',
   },
+  '/property-search': {
+    title: `Property & Owner Lookup | ${BRAND}`,
+    description: 'Verify property ownership and pull public assessor records by address or parcel ID before filing a surplus funds claim.',
+    noindex: true, // Pro tool — not for search indexing
+  },
 };
 
 // Public dynamic route prefixes → templated metadata from the slug
 const PUBLIC_PREFIXES = [
+  // /county/:slug serves the same CountySurplusPage as /surplus-funds/:slug, so
+  // canonicalize county content under /surplus-funds/:slug to avoid duplicates.
   {
     prefix: '/county/',
-    meta: (slug) => ({
-      title: `${slugToName(slug)} Surplus Funds & Excess Proceeds | ${BRAND}`,
-      description: `Surplus funds and tax sale overages in ${slugToName(slug)}: current claimable amounts, filing process, deadlines, and claim forms.`,
-    }),
+    meta: (slug) => ({ ...geoMeta(slug), canonical: `${SITE}/surplus-funds/${slug}` }),
   },
   {
     prefix: '/surplus-funds/',
-    meta: (slug) => ({
-      title: `${slugToName(slug)} Surplus Funds Recovery — Deadlines, Statutes & Counties`,
-      description: `How to claim surplus funds in ${slugToName(slug)}. Claim deadlines, relevant statutes, county-by-county contact info, and current excess proceeds available.`,
-    }),
+    meta: (slug) => geoMeta(slug),
   },
   // Tokenized public utility pages — reachable but not indexable
   { prefix: '/sign/', meta: () => ({ title: `Sign Agreement | ${BRAND}`, description: 'Review and sign your agreement securely.', noindex: true }) },
@@ -120,6 +121,30 @@ function slugToName(slug) {
     .split('-')
     .map((w) => (w.length === 2 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ');
+}
+
+function titleCaseWords(s) {
+  return (s || '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// "miami-dade-fl" → county (ends with 2-letter state); "california" → state.
+// County slugs get "{County} County, {ST}" titles; state slugs get the full state name.
+function geoMeta(slug) {
+  const m = (slug || '').match(/^(.+)-([a-z]{2})$/i);
+  if (m) {
+    const countyName = titleCaseWords(m[1]);
+    const stateCode = m[2].toUpperCase();
+    const place = `${countyName} County, ${stateCode}`;
+    return {
+      title: `${place} Surplus Funds & Excess Proceeds (2026) | ${BRAND}`,
+      description: `Find unclaimed surplus funds and tax sale overages in ${place}. Current claimable amounts, filing deadlines, claim forms, and how to recover excess proceeds in ${countyName} County.`,
+    };
+  }
+  const stateName = titleCaseWords(slug);
+  return {
+    title: `${stateName} Surplus Funds Recovery — Excess Proceeds by County (2026) | ${BRAND}`,
+    description: `How to claim surplus funds in ${stateName}. Browse every county, claim deadlines, relevant statutes, county contact info, and current excess proceeds from tax sales and foreclosures.`,
+  };
 }
 
 function upsertMeta(attr, key, content) {
@@ -175,7 +200,7 @@ export default function RouteSeo() {
     upsertMeta('name', 'twitter:title', meta.title);
     upsertMeta('name', 'twitter:description', meta.description);
     upsertMeta('name', 'robots', meta.indexable ? 'index, follow' : 'noindex, nofollow');
-    upsertCanonical(SITE + pathname);
+    upsertCanonical(meta.canonical || (SITE + pathname));
   }, [pathname]);
 
   return null;
