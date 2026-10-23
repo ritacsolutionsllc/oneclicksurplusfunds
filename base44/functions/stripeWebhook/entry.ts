@@ -1,8 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
 
-// Webhook secret. The owner must confirm this env var is set:
-//   STRIPE_WEBHOOK_SECRET
 const PRICE_TO_PLAN = {
   'price_1TZfvfGjV1Qo4p4LRYkolVHt': 'starter_weekly',
   'price_1TZfvfGjV1Qo4p4L3RqM9vVV': 'starter_monthly',
@@ -42,7 +40,7 @@ async function upsertSubscription(base44, email, sub, plan) {
     status: sub.status,
     current_period_end: toIso(sub.current_period_end),
     discount_active: !!sub.discount,
-    discount_coupon_id: sub.discount?.coupon?.id
+    discount_coupon_id: sub.discount?.coupon?.id,
   };
   if (existing[0]) await base44.asServiceRole.entities.Subscription.update(existing[0].id, payload);
   else await base44.asServiceRole.entities.Subscription.create(payload);
@@ -55,65 +53,90 @@ async function markReferralDiscount(base44, metadata, customerId, subscriptionId
   const email = metadata.user_email;
   let referrals = [];
   if (referralId) referrals = await base44.asServiceRole.entities.Referral.filter({ id: referralId });
-  if (referrals.length === 0 && email && code) referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: email, referral_code: code });
+  if (referrals.length === 0 && email && code) {
+    referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: email, referral_code: code });
+  }
   if (referrals[0]) {
     await base44.asServiceRole.entities.Referral.update(referrals[0].id, {
       discount_applied: true,
       discount_coupon_id: metadata.referral_coupon_id,
       stripe_customer_id: customerId,
-      stripe_subscription_id: subscriptionId
+      stripe_subscription_id: subscriptionId,
     });
   }
 }
 
 export default async function (req) {
-  // ── FIX 1: STRICT signature verification ──
-  // 1. Read raw body + signature header.
-  const signature = req.headers.get('stripe-signature');
-  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-
-  if (!signature) {
+  // ── STEP 1: signature header MUST exist. No body parsing or entity access before this. ──
+  const sig = req.headers.get('stripe-signature');
+  if (!sig) {
     return Response.json({ error: 'Missing Stripe signature' }, { status: 400 });
   }
+
+  const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
   if (!webhookSecret) {
     console.error('STRIPE_WEBHOOK_SECRET is not set — cannot verify webhook');
     return Response.json({ error: 'Webhook secret not configured' }, { status: 500 });
   }
 
+  // ── STEP 2: read RAW body, then verify. Any verification failure → 400 invalid signature. ──
   let rawBody;
   try {
     rawBody = await req.text();
   } catch (_) {
-    return Response.json({ error: 'Missing Stripe signature' }, { status: 400 });
+    return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
   }
 
-  // 2. Verify with the Stripe SDK. Any failure → 400 invalid signature.
   let event;
   try {
-    const base44 = createClientFromRequest(req);
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    event = await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret);
-    // 3. event.id / event.type / event.data.object come ONLY from the verified event.
+    event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret);
+  } catch (err) {
+    console.error('Stripe signature verification failed:', String(err?.message || err));
+    return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
+  }
 
-    // Skip the merchant's Base44 self-test charge — not a customer order.
-    const isTestCheckout = event.data?.object?.metadata?.base44_test_checkout === 'true';
-    if (isTestCheckout) {
-      return Response.json({ received: true, test: true });
+  // ── STEP 3: use ONLY event.id, event.type, event.data.object from the VERIFIED event. ──
+  const base44 = createClientFromRequest(req);
+
+  // Skip the merchant's Base44 self-test charge — not a customer order.
+  if (event.data?.object?.metadata?.base44_test_checkout === 'true') {
+    return Response.json({ received: true, test: true });
+  }
+
+  // ── STEP 4: idempotency — replay protection by the real verified event id. ──
+  try {
+    const existing = await base44.asServiceRole.entities.BillingEvent.filter({ stripe_event_id: event.id });
+    if (existing && existing.length > 0) {
+      return Response.json({ duplicate: true });
     }
+  } catch (e) {
+    console.error('Idempotency check failed:', String(e?.message || e));
+    return Response.json({ error: 'Idempotency check failed' }, { status: 500 });
+  }
 
-    // 4. Idempotency: reject replays by the real event id.
-    const existingEvent = await base44.asServiceRole.entities.BillingEvent.filter({ stripe_event_id: event.id });
-    if (existingEvent.length > 0) {
-      return Response.json({ received: true, duplicate: true });
-    }
+  // ── STEP 5: process only known event types; ignore others. ──
+  const knownTypes = [
+    'checkout.session.completed',
+    'customer.subscription.created',
+    'customer.subscription.updated',
+    'customer.subscription.deleted',
+    'invoice.paid',
+    'invoice.payment_failed',
+  ];
+  if (!knownTypes.includes(event.type)) {
+    return Response.json({ ignored: true });
+  }
 
-    const billingEvent = await base44.asServiceRole.entities.BillingEvent.create({
-      stripe_event_id: event.id,
-      event_type: event.type,
-      status: 'received',
-      payload_summary: { object_id: event.data?.object?.id, object: event.data?.object?.object }
-    });
+  // Persist the verified event for audit BEFORE mutating plans.
+  const billingEvent = await base44.asServiceRole.entities.BillingEvent.create({
+    stripe_event_id: event.id,
+    event_type: event.type,
+    status: 'received',
+    payload_summary: { object_id: event.data?.object?.id, object: event.data?.object?.object },
+  });
 
+  try {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object;
@@ -124,11 +147,13 @@ export default async function (req) {
           plan,
           stripe_customer_id: session.customer,
           stripe_subscription_id: session.subscription || '',
-          stripe_subscription_status: isLifetime ? 'lifetime' : 'checkout_completed'
+          stripe_subscription_status: isLifetime ? 'lifetime' : 'checkout_completed',
         });
         if (isLifetime) {
           if (!updated) console.error(`Lifetime purchase (${plan}) — no user found for ${email}; needs manual fulfillment.`);
-          const existing = await base44.asServiceRole.entities.Subscription.filter({ stripe_subscription_id: `lifetime_${session.id}` });
+          const existing = await base44.asServiceRole.entities.Subscription.filter({
+            stripe_subscription_id: `lifetime_${session.id}`,
+          });
           if (existing.length === 0) {
             await base44.asServiceRole.entities.Subscription.create({
               user_email: email || '',
@@ -136,7 +161,7 @@ export default async function (req) {
               stripe_subscription_id: `lifetime_${session.id}`,
               plan_name: plan,
               status: 'lifetime',
-              description: 'One-time lifetime purchase via Stripe checkout'
+              description: 'One-time lifetime purchase via Stripe checkout',
             });
           }
         }
@@ -150,13 +175,18 @@ export default async function (req) {
         const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
         const email = sub.metadata?.user_email;
         await upsertSubscription(base44, email, sub, plan);
-        await markReferralDiscount(base44, sub.metadata, typeof sub.customer === 'string' ? sub.customer : sub.customer?.id, sub.id);
+        await markReferralDiscount(
+          base44,
+          sub.metadata,
+          typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
+          sub.id,
+        );
         if (sub.status === 'active' || sub.status === 'trialing') {
           await updateUserPlan(base44, email, {
             plan,
             stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
             stripe_subscription_id: sub.id,
-            stripe_subscription_status: sub.status
+            stripe_subscription_status: sub.status,
           });
         } else if (sub.status === 'incomplete' || sub.status === 'past_due') {
           await updateUserPlan(base44, email, { stripe_subscription_status: sub.status });
@@ -165,7 +195,8 @@ export default async function (req) {
       }
       case 'invoice.paid': {
         const invoice = event.data.object;
-        const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
+        const subscriptionId =
+          typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
         if (subscriptionId) {
           const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
@@ -179,7 +210,8 @@ export default async function (req) {
       }
       case 'invoice.payment_failed': {
         const invoice = event.data.object;
-        const subscriptionId = typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
+        const subscriptionId =
+          typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
         if (subscriptionId) {
           const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
@@ -195,24 +227,19 @@ export default async function (req) {
         await updateUserPlan(base44, email, { plan: 'free', stripe_subscription_status: 'deleted' });
         break;
       }
-      default:
-        console.log(`Unhandled event: ${event.type}`);
     }
 
     await base44.asServiceRole.entities.BillingEvent.update(billingEvent.id, {
       status: 'processed',
-      processed_at: new Date().toISOString()
+      processed_at: new Date().toISOString(),
     });
-
     return Response.json({ received: true });
   } catch (error) {
-    // constructEventAsync throws on signature mismatch — return 400 invalid signature.
-    const msg = String(error?.message || error);
-    if (/signature|no signatures|tamper|invalid/i.test(msg)) {
-      console.error('Stripe signature verification failed:', msg);
-      return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
-    }
-    console.error('stripeWebhook error:', error);
+    console.error('stripeWebhook processing error:', error);
+    await base44.asServiceRole.entities.BillingEvent.update(billingEvent.id, {
+      status: 'failed',
+      processed_at: new Date().toISOString(),
+    }).catch(() => {});
     return Response.json({ error: error.message }, { status: 500 });
   }
 }
