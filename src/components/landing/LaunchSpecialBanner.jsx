@@ -2,8 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle } from 'lucide-react';
+import { isLifetimeOfferActive } from '@/lib/offers';
 
 export default function LaunchSpecialBanner() {
+  // Do not show a "Limited Time Offer" after it has ended: checkout already refuses it,
+  // so the banner was a dead end and false urgency above the hero.
+  if (!isLifetimeOfferActive()) return null;
   return (
     <section className="relative overflow-hidden px-5 lg:px-10 py-12 lg:py-16 bg-gradient-to-b from-accent/12 to-transparent border-b border-accent/20">
       <div className="absolute inset-0 opacity-30 pointer-events-none">
