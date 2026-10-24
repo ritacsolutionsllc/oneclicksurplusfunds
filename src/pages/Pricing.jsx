@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { trackEvent, trackEventOnce, EVENTS } from "@/lib/analytics";
+import { isLifetimeOfferActive } from "@/lib/offers";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,7 +14,7 @@ const CHECKOUT_URL = "https://superagent-b2d614b7.base44.app/functions/createStr
 
 // One-time lifetime launch prices (Stripe)
 // Lifetime launch offer hard-expires after July 4, 2026 (Pacific)
-const LIFETIME_OFFER_ACTIVE = Date.now() < new Date('2026-07-05T07:00:00Z').getTime();
+const LIFETIME_OFFER_ACTIVE = isLifetimeOfferActive();
 
 const LIFETIME_PRICE_IDS = {
   lifetime_pro: "price_1ThF5oGjV1Qo4p4LTSgY7bU4",
@@ -157,6 +159,10 @@ export default function Pricing() {
   const [loading, setLoading] = useState(null);
   const [showLifetime, setShowLifetime] = useState(false);
 
+  useEffect(() => {
+    trackEventOnce("pricing", EVENTS.PRICING_VIEWED, { page: "pricing" });
+  }, []);
+
   async function handleLifetimeCheckout(planKey) {
     if (!LIFETIME_OFFER_ACTIVE) {
       alert("The lifetime launch offer has ended.");
@@ -168,6 +174,7 @@ export default function Pricing() {
       return;
     }
     setLoading(planKey);
+    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing_lifetime" });
     try {
       const response = await base44.functions.invoke("createCheckoutSession", {
         price_id: LIFETIME_PRICE_IDS[planKey],
@@ -175,8 +182,12 @@ export default function Pricing() {
         cancel_url: window.location.href,
       });
       if (response.data?.url) window.location.href = response.data.url;
-      else alert("Could not start checkout. Please try again.");
+      else {
+        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing_lifetime" });
+        alert("Could not start checkout. Please try again.");
+      }
     } catch {
+      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing_lifetime" });
       alert("Error starting checkout. Please try again.");
     } finally {
       setLoading(null);
@@ -190,6 +201,8 @@ export default function Pricing() {
       return;
     }
     setLoading(planKey);
+    trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: "choose_plan", plan: planKey, location: "pricing" });
+    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing" });
     try {
       const res = await fetch(CHECKOUT_URL, {
         method: "POST",
@@ -204,8 +217,12 @@ export default function Pricing() {
       });
       const data = await res.json();
       if (data.url) window.location.href = data.url;
-      else alert("Could not start checkout. Please try again.");
+      else {
+        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: String(res.status) });
+        alert("Could not start checkout. Please try again.");
+      }
     } catch {
+      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing" });
       alert("Error starting checkout. Please try again.");
     } finally {
       setLoading(null);

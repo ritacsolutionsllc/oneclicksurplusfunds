@@ -31,4 +31,21 @@ export const EVENTS = {
   LEAD_FILTER_APPLIED: 'lead_filter_applied',
   LEAD_QUICK_FILTER_CLICKED: 'lead_quick_filter_clicked',
   LEAD_SEARCH_QUERY: 'lead_search_query',
+  // Acquisition -> paid funnel (shared taxonomy across the portfolio; docs/analytics-events.md)
+  LANDING_VIEW: 'landing_view',
+  PRIMARY_CTA_CLICK: 'primary_cta_click',
+  SIGNUP_STARTED: 'signup_started',
+  PRICING_VIEWED: 'pricing_viewed',
+  CHECKOUT_STARTED: 'checkout_started',
+  CHECKOUT_FAILED: 'checkout_failed',
+  PURCHASE_COMPLETED: 'purchase_completed',
+  CRITICAL_ERROR: 'critical_error',
 };
+
+const fired = new Set();
+/** Fire an event at most once per page load (landing/pricing views, purchase confirmation). */
+export function trackEventOnce(key, eventName, properties = {}) {
+  if (fired.has(key)) return;
+  fired.add(key);
+  trackEvent(eventName, properties);
+}

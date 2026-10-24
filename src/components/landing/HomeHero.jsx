@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { trackEvent, EVENTS } from '@/lib/analytics';
 import { ArrowRight, PlayCircle, Search, Briefcase, GraduationCap, TrendingUp, CheckCircle2, LayoutDashboard } from 'lucide-react';
 
 export default function HomeHero() {
@@ -38,7 +39,13 @@ export default function HomeHero() {
                 </Button>
               </Link>
             ) : (
-              <Link to="/signup">
+              <Link
+                to="/signup"
+                onClick={() => {
+                  trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: 'start_free', location: 'hero' });
+                  trackEvent(EVENTS.SIGNUP_STARTED, { source: 'hero' });
+                }}
+              >
                 <Button size="lg" className="h-12 px-6 text-base shadow-sm">
                   Start free — no card required <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
