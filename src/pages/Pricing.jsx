@@ -14,11 +14,6 @@ import { base44 } from "@/api/base44Client";
 // Lifetime launch offer hard-expires after July 4, 2026 (Pacific)
 const LIFETIME_OFFER_ACTIVE = isLifetimeOfferActive();
 
-const LIFETIME_PRICE_IDS = {
-  lifetime_pro: "price_1ThF5oGjV1Qo4p4LTSgY7bU4",
-  lifetime_agency: "price_1ThF5oGjV1Qo4p4L0N1CrZKI",
-};
-
 const PLANS = [
   {
     name: "Free",
