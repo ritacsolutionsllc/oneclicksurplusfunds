@@ -62,8 +62,7 @@ export default function Upgrade() {
       alert('Checkout only works from the published app. Please open this app in a new tab.');
       return;
     }
-    const priceId = PLAN_PRICING[planKey]?.stripe_price_id;
-    if (!priceId) return;
+    if (!PLAN_PRICING[planKey]) return;
     const emailForCheckout = user?.email || checkoutEmail.trim().toLowerCase();
     if (!emailForCheckout) {
       toast.error('Please enter your email to start checkout.');
@@ -73,7 +72,7 @@ export default function Upgrade() {
     try {
       const referralCode = localStorage.getItem('oneclick_referral_code');
       const res = await base44.functions.invoke('createCheckoutSession', {
-        price_id: priceId,
+        plan: planKey,
         user_email: emailForCheckout,
         referral_code: referralCode,
         discount_code: appliedDiscount?.code || null,

@@ -12,6 +12,22 @@ const PRICE_TO_PLAN = {
   'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
 };
 
+// Subscription catalog — the ONLY source of truth for what a subscription costs. Amounts are
+// in cents and must match /pricing (src/pages/Pricing.jsx) and PLAN_PRICING in src/lib/plan.js.
+// Charged via inline price_data, so the browser can never choose the amount. Annual = ~20% off.
+const SUBSCRIPTION_CATALOG = {
+  starter_monthly: { tier: 'Starter', amount: 2900,   interval: 'month', trial_days: 7 },
+  starter_annual:  { tier: 'Starter', amount: 27800,  interval: 'year',  trial_days: 7 },
+  pro_monthly:     { tier: 'Pro',     amount: 9900,   interval: 'month', trial_days: 7 },
+  pro_annual:      { tier: 'Pro',     amount: 95000,  interval: 'year',  trial_days: 7 },
+  agency_monthly:  { tier: 'Agency',  amount: 24900,  interval: 'month', trial_days: 7 },
+  agency_annual:   { tier: 'Agency',  amount: 239000, interval: 'year',  trial_days: 7 },
+};
+const LIFETIME_PLAN_TO_PRICE = {
+  lifetime_pro: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4',
+  lifetime_agency: 'price_1ThF5oGjV1Qo4p4L0N1CrZKI',
+};
+
 // Pre-created Stripe coupon IDs (preferred — avoids clutter).
 // If not set, coupons are created dynamically as a fallback.
 const DISCOUNT_COUPON_IDS = {
@@ -28,13 +44,14 @@ Deno.serve(async (req) => {
     let authUser = null;
     try { authUser = await base44.auth.me(); } catch (_) {}
 
-    const { price_id, user_email, success_url, cancel_url, referral_code, discount_code } = await req.json();
+    const { plan: requestedPlan, price_id: requestedPriceId, user_email, success_url, cancel_url, referral_code, discount_code } = await req.json();
 
-    if (!price_id || !PRICE_TO_PLAN[price_id]) {
-      return Response.json({ error: 'Invalid price_id' }, { status: 400 });
+    // Accept a plan key (preferred) or a legacy price_id; legacy subscription price IDs are
+    // mapped to their plan key and charged at the current catalog amount.
+    const plan = typeof requestedPlan === 'string' ? requestedPlan : PRICE_TO_PLAN[requestedPriceId];
+    if (!plan || (!SUBSCRIPTION_CATALOG[plan] && !LIFETIME_PLAN_TO_PRICE[plan])) {
+      return Response.json({ error: 'Invalid plan' }, { status: 400 });
     }
-
-    const plan = PRICE_TO_PLAN[price_id];
     const isLifetime = plan.startsWith('lifetime_');
     const isProPlan = plan.startsWith('pro_');
 
@@ -45,7 +62,7 @@ Deno.serve(async (req) => {
       : (isLifetime ? String(user_email || '').trim().toLowerCase() : null);
 
     if (!checkoutEmail && !isLifetime) {
-      return Response.json({ error: 'Email is required to start checkout.' }, { status: 400 });
+      return Response.json({ error: 'Sign in to start checkout.', code: 'AUTH_REQUIRED' }, { status: 401 });
     }
 
     let couponId = null;
@@ -110,12 +127,24 @@ Deno.serve(async (req) => {
     };
 
     // Idempotency key: prevents duplicate sessions on retries
-    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${price_id}-${Date.now()}`;
+    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${plan}-${Date.now()}`;
+    const sub = SUBSCRIPTION_CATALOG[plan];
+    const lineItem = isLifetime
+      ? { price: LIFETIME_PLAN_TO_PRICE[plan], quantity: 1 }
+      : {
+          quantity: 1,
+          price_data: {
+            currency: 'usd',
+            unit_amount: sub.amount,
+            recurring: { interval: sub.interval },
+            product_data: { name: `OneClick Surplus Funds — ${sub.tier}`, metadata: { plan } },
+          },
+        };
 
     const session = await stripe.checkout.sessions.create(
       {
         mode: isLifetime ? 'payment' : 'subscription',
-        line_items: [{ price: price_id, quantity: 1 }],
+        line_items: [lineItem],
         ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
         success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
         cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
@@ -124,7 +153,7 @@ Deno.serve(async (req) => {
         metadata,
         ...(isLifetime
           ? { payment_intent_data: { metadata } }
-          : { subscription_data: { metadata } }),
+          : { subscription_data: { metadata, ...(sub.trial_days ? { trial_period_days: sub.trial_days } : {}) } }),
       },
       { idempotencyKey }
     );
@@ -132,6 +161,6 @@ Deno.serve(async (req) => {
     return Response.json({ url: session.url, referral_discount_applied: !!couponId });
   } catch (error) {
     console.error('createCheckoutSession error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Could not start checkout' }, { status: 500 });
   }
 });

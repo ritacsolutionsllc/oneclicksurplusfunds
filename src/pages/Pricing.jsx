@@ -10,8 +10,6 @@ import AppFooter from "@/components/layout/AppFooter";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
 import { base44 } from "@/api/base44Client";
 
-const CHECKOUT_URL = "https://superagent-b2d614b7.base44.app/functions/createStripeCheckout";
-
 // One-time lifetime launch prices (Stripe)
 // Lifetime launch offer hard-expires after July 4, 2026 (Pacific)
 const LIFETIME_OFFER_ACTIVE = isLifetimeOfferActive();
@@ -177,7 +175,7 @@ export default function Pricing() {
     trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing_lifetime" });
     try {
       const response = await base44.functions.invoke("createCheckoutSession", {
-        price_id: LIFETIME_PRICE_IDS[planKey],
+        plan: planKey,
         success_url: window.location.origin + "/?checkout=success",
         cancel_url: window.location.href,
       });
@@ -204,25 +202,27 @@ export default function Pricing() {
     trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: "choose_plan", plan: planKey, location: "pricing" });
     trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing" });
     try {
-      const res = await fetch(CHECKOUT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          app: "surplusfunds",
-          plan: planKey,
-          success_url: window.location.origin + "/?checkout=success",
-          cancel_url: window.location.href,
-        }),
+      // This app's own checkout: amounts come from the server-side catalog and this app's
+      // stripeWebhook grants the plan (metadata.plan).
+      const res = await base44.functions.invoke("createCheckoutSession", {
+        plan: planKey,
+        referral_code: (() => { try { return localStorage.getItem("oneclick_referral_code"); } catch { return null; } })(),
+        success_url: window.location.origin + "/?checkout=success",
+        cancel_url: window.location.href,
       });
-      const data = await res.json();
-      if (data.url) window.location.href = data.url;
+      if (res.data?.url) window.location.href = res.data.url;
       else {
-        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: String(res.status) });
+        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: "no_url" });
         alert("Could not start checkout. Please try again.");
       }
-    } catch {
-      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing" });
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401) {
+        // Subscriptions are tied to an account: sign in, then come back to pricing.
+        base44.auth.redirectToLogin(window.location.href);
+        return;
+      }
+      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: String(status || "error") });
       alert("Error starting checkout. Please try again.");
     } finally {
       setLoading(null);

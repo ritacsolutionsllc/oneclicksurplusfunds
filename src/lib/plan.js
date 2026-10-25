@@ -19,13 +19,16 @@ export const PLAN_LABELS = {
   lifetime_agency: 'Agency · Lifetime',
 };
 
-// Stripe price IDs (live mode — SettlementClaim product)
+// Display prices. Charged amounts live in base44/functions/createCheckoutSession (SUBSCRIPTION_CATALOG)
+// and must match these and /pricing. Subscriptions are charged via inline price_data.
 export const PLAN_PRICING = {
-  starter_monthly: { price: 9.99, interval: 'month', label: 'Monthly', tier: 'starter', stripe_price_id: 'price_1Tcjv2GjV1Qo4p4LKt36Qo1F' },
-  starter_annual: { price: 95.90, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LJPH9Zydf' },
-  pro_monthly: { price: 19.99, interval: 'month', label: 'Monthly', tier: 'pro', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LWHmc6FdI' },
-  pro_annual: { price: 191.90, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%', stripe_price_id: 'price_1Tcjv3GjV1Qo4p4LQqQ8i6Cg' },
-  // Lifetime launch specials (one-time payments)
+  starter_monthly: { price: 29, interval: 'month', label: 'Monthly', tier: 'starter' },
+  starter_annual: { price: 278, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%' },
+  pro_monthly: { price: 99, interval: 'month', label: 'Monthly', tier: 'pro' },
+  pro_annual: { price: 950, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%' },
+  agency_monthly: { price: 249, interval: 'month', label: 'Monthly', tier: 'agency' },
+  agency_annual: { price: 2390, interval: 'year', label: 'Annual', tier: 'agency', savings: '20%' },
+  // Lifetime launch specials (one-time payments; offer expired 2026-07-05)
   lifetime_pro: { price: 149, interval: 'once', label: 'Lifetime', tier: 'pro', stripe_price_id: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4' },
   lifetime_agency: { price: 249, interval: 'once', label: 'Lifetime', tier: 'agency', stripe_price_id: 'price_1ThF5oGjV1Qo4p4L0N1CrZKI' },
 };
