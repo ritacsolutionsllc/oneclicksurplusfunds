@@ -86,6 +86,8 @@ import OutreachScripts from '@/pages/OutreachScripts';
 import CloserDashboard from '@/pages/CloserDashboard';
 import LeadsDashboard from '@/pages/LeadsDashboard';
 import PropertyLookup from '@/pages/PropertyLookup';
+import SurplusBook from '@/pages/SurplusBook';
+import BookThankYou from '@/pages/BookThankYou';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -132,6 +134,9 @@ const AuthenticatedApp = () => {
       <Route path="/portal" element={<ClaimantPortal />} />
       {/* Public claimant acquisition page — parcel ID surplus lookup */}
       <Route path="/find-funds" element={<ClaimantLookup />} />
+      {/* Book sales funnel */}
+      <Route path="/book" element={<SurplusBook />} />
+      <Route path="/book/thank-you" element={<BookThankYou />} />
       {/* Agent connection instructions (MCP) */}
       <Route path="/connect" element={<Connect />} />
 

@@ -17,7 +17,8 @@ import { toast } from 'sonner';
 import RecoverySpeedChart from '@/components/reports/RecoverySpeedChart';
 import PayoutForecast from '@/components/reports/PayoutForecast';
 import CountyPerformanceView from '@/components/reports/CountyPerformanceView';
-import { Map } from 'lucide-react';
+import { Map, CalendarDays } from 'lucide-react';
+import CountyMonthlySurplus from '@/components/reports/CountyMonthlySurplus';
 
 export default function Reports() {
   const [downloading, setDownloading] = useState(false);
@@ -98,6 +99,9 @@ export default function Reports() {
               <TabsTrigger value="counties">
                 <Map className="w-3.5 h-3.5 mr-1.5" />County Performance
               </TabsTrigger>
+              <TabsTrigger value="surplus-month">
+                <CalendarDays className="w-3.5 h-3.5 mr-1.5" />Surplus by Month
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="performance" className="space-y-6">
@@ -119,6 +123,10 @@ export default function Reports() {
 
             <TabsContent value="counties">
               <CountyPerformanceView claims={claims} />
+            </TabsContent>
+
+            <TabsContent value="surplus-month">
+              <CountyMonthlySurplus claims={claims} />
             </TabsContent>
           </Tabs>
         )}

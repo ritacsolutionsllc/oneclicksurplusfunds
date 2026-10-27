@@ -98,6 +98,15 @@ const PUBLIC_META = {
     description: 'Verify property ownership and pull public assessor records by address or parcel ID before filing a surplus funds claim.',
     noindex: true, // Pro tool — not for search indexing
   },
+  '/book': {
+    title: 'Surplus Funds Secrets | Find and Recover Unclaimed Money',
+    description: 'Learn how to locate, research, and recover surplus funds with our complete step-by-step guide. Download instantly and start today.',
+  },
+  '/book/thank-you': {
+    title: `Your Download | ${BRAND}`,
+    description: 'Download your copy of Surplus Funds Secrets.',
+    noindex: true,
+  },
   '/find-funds': {
     title: `Check If You're Owed Surplus Funds — Free Parcel Lookup | ${BRAND}`,
     description: 'Enter your parcel ID to instantly check for pending surplus funds from a tax sale or foreclosure. Free, secure, no obligation. See your eligible amount and claim deadline.',

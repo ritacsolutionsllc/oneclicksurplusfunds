@@ -1,0 +1,60 @@
+{
+  "name": "BookLead",
+  "type": "object",
+  "description": "Email/CRM leads captured from the Surplus Funds Secrets book landing page",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the lead was captured, e.g. book_free_chapter"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "lead",
+        "purchased"
+      ],
+      "default": "lead"
+    },
+    "purchased_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "stripe_session_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
