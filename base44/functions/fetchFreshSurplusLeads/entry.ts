@@ -5,6 +5,13 @@ import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
 const CONCURRENCY = 5;
 const MIN_AMOUNT = 1000;
 const FETCH_TIMEOUT_MS = 20000;
+// Unattended (scheduler) runs may start at most once per window, so an unauthenticated
+// caller can never make scraping run more often than the schedule (or burn LLM credits).
+const MIN_SCHEDULED_INTERVAL_MS = 5 * 3600e3;
+// A run still marked "running" after this long is treated as crashed and does not block.
+const STALE_RUN_MS = 2 * 3600e3;
+// Identifying, honest User-Agent; set SCRAPER_CONTACT_URL to a page/email for site operators.
+const USER_AGENT = `SurplusBot/1.1 (+${Deno.env.get('SCRAPER_CONTACT_URL') || 'county public-records collection'})`;
 
 // ─── NORMALIZATION ────────────────────────────────────────────────────────────
 
@@ -325,7 +332,7 @@ async function adaptiveParse(buffer, contentType, monitor, base44) {
 async function discoverPDFLinks(url) {
   try {
     const res = await fetchWithRetry(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
+      headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) return [];
@@ -375,7 +382,7 @@ async function validateSourceUrl(url) {
     const res = await fetch(url, {
       method: 'HEAD',
       signal: AbortSignal.timeout(10000),
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
+      headers: { 'User-Agent': USER_AGENT },
     });
     if (!res.ok) return false;
     const type = (res.headers.get('content-type') || '').toLowerCase();
@@ -405,7 +412,8 @@ async function handleFailure(monitor, err, base44, now, error_type) {
   const links = await discoverPDFLinks(monitor.monitor_url);
   for (const link of links) {
     try {
-      const test = await fetch(link, { signal: AbortSignal.timeout(8000) });
+      if (!(await isAllowedByRobots(link))) continue;
+      const test = await fetch(link, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000) });
       if (test.ok) {
         await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
           monitor_url: link,
@@ -476,14 +484,57 @@ async function runWithLimit(tasks, limit) {
   return results;
 }
 
+// ─── ROBOTS.TXT ──────────────────────────────────────────────────────────────
+// Honors Disallow rules for `*` and `SurplusBot`. Cached per host for the run.
+// If robots.txt is missing/unreachable, fetching is allowed (standard behavior).
+const robotsCache = new Map();
+let robotsBlocked = 0;
+
+async function isAllowedByRobots(rawUrl) {
+  let u;
+  try { u = new URL(rawUrl); } catch (_) { return false; }
+  if (!robotsCache.has(u.host)) {
+    robotsCache.set(u.host, (async () => {
+      try {
+        const res = await fetch(`${u.protocol}//${u.host}/robots.txt`, {
+          headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return [];
+        const rules = [];
+        let applies = false;
+        for (const line of (await res.text()).split(/\r?\n/)) {
+          const [k, ...rest] = line.split('#')[0].split(':');
+          const key = (k || '').trim().toLowerCase();
+          const val = rest.join(':').trim();
+          if (key === 'user-agent') applies = val === '*' || val.toLowerCase().includes('surplusbot');
+          else if (applies && key === 'disallow' && val) rules.push(val);
+        }
+        return rules;
+      } catch (_) { return []; }
+    })());
+  }
+  const rules = await robotsCache.get(u.host);
+  const path = u.pathname + u.search;
+  const blocked = rules.some((r) => path.startsWith(r.replace(/\*.*$/, '')));
+  if (blocked) robotsBlocked++;
+  return !blocked;
+}
+
 // ─── SOURCE PROCESSOR ─────────────────────────────────────────────────────────
 
 async function processSource(base44, monitor, now) {
   let error_type = null;
 
   try {
+    if (!(await isAllowedByRobots(monitor.monitor_url))) {
+      await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
+        last_check_status: 'failed', last_check_at: now.toISOString(),
+        error_type: 'robots_disallowed', last_error: 'Disallowed by robots.txt — not fetched',
+      }).catch(() => {});
+      return { created: 0, error: 'robots_disallowed' };
+    }
     const res = await fetchWithRetry(monitor.monitor_url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SurplusBot/1.0)' },
+      headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
@@ -612,6 +663,28 @@ Deno.serve(async (req) => {
     const now = new Date();
     const runStart = Date.now();
 
+    // ── Access control + run lock ────────────────────────────────────────────
+    // Signed-in callers must be admins. Calls with no user token (the workflow
+    // scheduler) are allowed, but at most once per MIN_SCHEDULED_INTERVAL_MS, and
+    // never while another run is in progress.
+    let user = null;
+    try { user = await base44.auth.me(); } catch (_) { /* scheduler: no user token */ }
+    if (user && user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const trigger = user ? 'admin' : 'scheduled';
+
+    const svc = base44.asServiceRole;
+    const recent = await svc.entities.IngestionRun.list('-started_at', 10);
+    const running = recent.find((r) => r.status === 'running' && Date.now() - Date.parse(r.started_at) < STALE_RUN_MS);
+    if (running) return Response.json({ skipped: true, reason: 'run_in_progress', run_id: running.id }, { status: 409 });
+    if (trigger === 'scheduled') {
+      const last = recent.find((r) => r.status !== 'skipped');
+      if (last && Date.now() - Date.parse(last.started_at) < MIN_SCHEDULED_INTERVAL_MS) {
+        return Response.json({ skipped: true, reason: 'too_soon', last_started_at: last.started_at }, { status: 429 });
+      }
+    }
+    const run = await svc.entities.IngestionRun.create({ status: 'running', trigger, started_at: now.toISOString() });
+    try {
+
     // 1. Cycle stale fresh leads → available
     const oneWeekAgo = new Date(now.getTime() - 7 * 86400000);
     const freshLeads = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
@@ -648,7 +721,11 @@ Deno.serve(async (req) => {
     const errors   = results.filter(r => r?.error).length;
     const duration_ms = Date.now() - runStart;
 
-    console.log(`Done in ${duration_ms}ms — created: ${created}, dupes: ${dupes}, errors: ${errors}`);
+    console.log(`Done in ${duration_ms}ms — created: ${created}, dupes: ${dupes}, errors: ${errors}, robots_blocked: ${robotsBlocked}`);
+    await svc.entities.IngestionRun.update(run.id, {
+      status: 'completed', finished_at: new Date().toISOString(), monitors_processed: monitors.length,
+      leads_created: created, dupes, errors, robots_blocked: robotsBlocked, duration_ms,
+    }).catch((e) => console.warn('IngestionRun update failed', e.message));
 
     return Response.json({
       success: true,
@@ -657,11 +734,20 @@ Deno.serve(async (req) => {
       dupes,
       errors,
       monitors_processed: monitors.length,
+      robots_blocked: robotsBlocked,
       duration_ms,
+      run_id: run.id,
     });
+    } catch (runError) {
+      await svc.entities.IngestionRun.update(run.id, {
+        status: 'failed', finished_at: new Date().toISOString(),
+        duration_ms: Date.now() - runStart, error_message: String(runError?.message || runError).slice(0, 1000),
+      }).catch(() => {});
+      throw runError;
+    }
 
   } catch (error) {
     console.error('Fatal ingestion error:', error.message);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Ingestion failed' }, { status: 500 });
   }
 });

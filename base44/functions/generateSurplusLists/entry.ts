@@ -72,12 +72,9 @@ Deno.serve(async (req) => {
     }
 
     // 3. Trigger a fresh ingestion run to pull leads for these counties now
-    let ingestionResult = null;
-    try {
-      ingestionResult = await base44.asServiceRole.functions.invoke('fetchFreshSurplusLeads', {});
-    } catch (err) {
-      console.warn('[generateSurplusLists] Ingestion invoke error:', err.message);
-    }
+    // Ingestion itself runs on the "Auto Ingest Fresh Leads" schedule (every 6h); the reset
+    // monitors above are picked up on its next run. Not invoked here, to avoid overlapping runs.
+    const ingestionResult = null;
 
     const summary = {
       success: true,
