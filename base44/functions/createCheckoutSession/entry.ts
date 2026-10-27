@@ -36,6 +36,21 @@ const DISCOUNT_COUPON_IDS = {
 };
 const REFERRAL_COUPON_ID = ''; // Set to a pre-created Stripe coupon ID to avoid dynamic creation
 
+// Redirect targets must be on this app's own domains (no open redirect through Stripe).
+const ALLOWED_HOSTS = ['oneclicksurplusfunds.com', 'www.oneclicksurplusfunds.com', 'oneclicksurplusfunds.base44.app'];
+function isAllowedHost(h) {
+  return ALLOWED_HOSTS.includes(h) || h.endsWith('.base44.app') || h === 'base44.com' || h.endsWith('.base44.com');
+}
+function safeUrl(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' && isAllowedHost(u.hostname) ? u.toString() : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -127,7 +142,8 @@ Deno.serve(async (req) => {
     };
 
     // Idempotency key: prevents duplicate sessions on retries
-    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${plan}-${Date.now()}`;
+    // Same caller + plan + coupon within a 5-minute window reuses one session (dedupes double-clicks/retries).
+    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${plan}-${couponId || 'none'}-${Math.floor(Date.now() / 300000)}`;
     const sub = SUBSCRIPTION_CATALOG[plan];
     const lineItem = isLifetime
       ? { price: LIFETIME_PLAN_TO_PRICE[plan], quantity: 1 }
@@ -146,8 +162,8 @@ Deno.serve(async (req) => {
         mode: isLifetime ? 'payment' : 'subscription',
         line_items: [lineItem],
         ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
-        success_url: success_url || `${new URL(req.url).origin}/upgrade?status=success`,
-        cancel_url: cancel_url || `${new URL(req.url).origin}/upgrade?status=cancelled`,
+        success_url: safeUrl(success_url, 'https://oneclicksurplusfunds.com/upgrade?status=success'),
+        cancel_url: safeUrl(cancel_url, 'https://oneclicksurplusfunds.com/upgrade?status=cancelled'),
         ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
         expires_at: Math.floor(Date.now() / 1000) + 1800, // 30-minute session expiry
         metadata,
