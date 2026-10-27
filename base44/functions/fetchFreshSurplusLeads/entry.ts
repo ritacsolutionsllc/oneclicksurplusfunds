@@ -628,6 +628,15 @@ async function processSource(base44, monitor, now) {
   let error_type = null;
 
   try {
+    // Counties that rename the file each update: resolve the newest document first.
+    if (monitor.url_template) {
+      const resolved = await resolveTemplateUrl(monitor);
+      if (!resolved) { error_type = '404'; throw new Error('No current document matched url_template'); }
+      if (resolved !== monitor.monitor_url) {
+        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, { monitor_url: resolved }).catch(() => {});
+        monitor = { ...monitor, monitor_url: resolved };
+      }
+    }
     if (!(await isAllowedByRobots(monitor.monitor_url))) {
       await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
         last_check_status: 'failed', last_check_at: now.toISOString(),
@@ -678,55 +687,66 @@ async function processSource(base44, monitor, now) {
     console.log(`Monitor ${monitor.id} (${monitor.county_name}): ${rawLeads.length} candidates via ${method}`);
 
     let created = 0, dupes = 0, insertErrors = 0;
-    // Explicit de-duplication: entities have no unique constraint, so check the hash
-    // against this run and the database before inserting.
-    const seenHashes = new Set();
 
+    // De-duplication: load this county's existing hashes once (entities have no unique
+    // constraint), then de-dupe in memory — one query per 5,000 leads instead of one per row.
+    const knownHashes = new Set();
+    for (let skip = 0; ; skip += 5000) {
+      const page = await base44.asServiceRole.entities.SurplusLead.filter({ county_slug: monitor.county_slug }, '-created_date', 5000, skip);
+      page.forEach((l) => l.dedupe_hash && knownHashes.add(l.dedupe_hash));
+      if (page.length < 5000) break;
+    }
+
+    const toInsert = [];
+    let remaining = 0;
     for (const raw of rawLeads) {
       const lead = normalizeLead(raw, monitor);
-      if (!isValidLead(lead)) continue;
-
+      if (!isValidLead(lead) || !lead.surplus_amount) continue;
       const dedupe_hash = makeHash(lead);
+      if (knownHashes.has(dedupe_hash)) { dupes++; continue; }
+      knownHashes.add(dedupe_hash);
+      if (toInsert.length >= MAX_NEW_LEADS_PER_MONITOR_RUN) { remaining++; continue; }
       const score = scoreLead(lead, confidence, method);
-      const probability = predictML(lead, confidence, method);
+      toInsert.push({
+        owner_name:       lead.owner_name,
+        surplus_amount:   lead.surplus_amount,
+        parcel_number:    lead.parcel_number || null,
+        sale_date:        lead.sale_date || null,
+        address:          lead.address || null,
+        county_slug:      lead.county_slug,
+        county_name:      lead.county_name,
+        state:            lead.state,
+        owner_type:       ownerType(lead.owner_name),
+        is_fresh:         true,
+        status:           'new',
+        source_url:       monitor.monitor_url,
+        source:           monitor.monitor_url,
+        scraped_at:       now.toISOString(),
+        dedupe_hash,
+        confidence_score: confidence,
+        score,
+        probability:      predictML(lead, confidence, method),
+        tag:              tagLead(lead, score),
+      });
+    }
 
-      // isValidLead already guards surplus_amount > MIN_AMOUNT, but be explicit
-      // to avoid any spread-related null slipping past schema validation.
-      if (!lead.surplus_amount) continue;
-
-      if (seenHashes.has(dedupe_hash)) { dupes++; continue; }
-      seenHashes.add(dedupe_hash);
-      const existing = await base44.asServiceRole.entities.SurplusLead.filter({ dedupe_hash }, '-created_date', 1).catch(() => []);
-      if (existing.length) { dupes++; continue; }
-
+    for (let i = 0; i < toInsert.length; i += INSERT_BATCH) {
+      const batch = toInsert.slice(i, i + INSERT_BATCH);
       try {
-        await base44.asServiceRole.entities.SurplusLead.create({
-          owner_name:         lead.owner_name,
-          surplus_amount:     lead.surplus_amount,
-          parcel_number:      lead.parcel_number || null,
-          sale_date:          lead.sale_date || null,
-          address:            lead.address || null,
-          county_slug:        lead.county_slug,
-          county_name:        lead.county_name,
-          state:              lead.state,
-          owner_type:         ownerType(lead.owner_name),
-          is_fresh:           true,
-          status:             'new',
-          source_url:         monitor.monitor_url,
-          source:             monitor.monitor_url,
-          scraped_at:         now.toISOString(),
-          dedupe_hash,
-          confidence_score:   confidence,
-          score,
-          probability,
-          tag:                tagLead(lead, score),
-        });
-        created++;
-      } catch (insertErr) {
-        insertErrors++;
-        if (insertErrors <= 3) console.warn(`Lead insert failed (${monitor.county_name}): ${String(insertErr?.message || insertErr).slice(0, 300)}`);
+        await base44.asServiceRole.entities.SurplusLead.bulkCreate(batch);
+        created += batch.length;
+      } catch (batchErr) {
+        // Fall back to row-by-row so one bad row doesn't drop the whole batch.
+        for (const row of batch) {
+          try { await base44.asServiceRole.entities.SurplusLead.create(row); created++; }
+          catch (insertErr) {
+            insertErrors++;
+            if (insertErrors <= 3) console.warn(`Lead insert failed (${monitor.county_name}): ${String(insertErr?.message || insertErr).slice(0, 300)}`);
+          }
+        }
       }
     }
+    if (remaining) console.log(`Monitor ${monitor.id} (${monitor.county_name}): ${remaining} new rows deferred to the next run`);
 
     // Mark monitor success
     const text = !contentType.includes('pdf')
@@ -739,7 +759,8 @@ async function processSource(base44, monitor, now) {
       last_success_at:    now.toISOString(),
       fail_count:         0,
       success_count:      (monitor.success_count || 0) + 1,
-      content_hash:       contentHash,
+      // Leave the hash unset while rows are deferred, so the next run continues this document.
+      content_hash:       remaining ? (monitor.content_hash || null) : contentHash,
       health_score:       ((monitor.success_count || 0) + 1) * 2,
       last_error:         '',
       cooldown_until:     null,
@@ -750,7 +771,7 @@ async function processSource(base44, monitor, now) {
     });
 
     if (insertErrors) console.warn(`Monitor ${monitor.id}: ${insertErrors} lead inserts failed`);
-    return { created, dupes, insert_errors: insertErrors };
+    return { created, dupes, insert_errors: insertErrors, deferred: remaining };
 
   } catch (err) {
     console.error(`Monitor ${monitor.id} (${monitor.county_name}):`, err.message);
