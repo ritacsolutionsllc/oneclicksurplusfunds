@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
+import { extractText, getDocumentProxy } from 'npm:unpdf@0.12.1';
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const CONCURRENCY = 5;
@@ -261,69 +262,96 @@ function parseHTML(html, monitor) {
 
 // ─── AI FALLBACK PARSER ───────────────────────────────────────────────────────
 
+// Extract rows with the LLM over the FULL text in chunks (earlier versions only read the
+// first 8,000 characters). Every row is kept only if its amount and owner name actually
+// appear in the chunk it came from, so hallucinated rows are dropped.
+const AI_CHUNK_CHARS = 6000;
+const AI_MAX_CHUNKS = 15;
+
+function amountAppearsIn(amount, haystack) {
+  const fixed = Number(amount).toFixed(2);                       // 18265.70
+  const withCommas = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const plain = haystack.replace(/[$\s]/g, '');
+  return plain.includes(withCommas.replace(/\s/g, '')) || plain.replace(/,/g, '').includes(fixed);
+}
+
+function nameAppearsIn(name, haystack) {
+  const hay = haystack.toLowerCase();
+  const words = String(name || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 3);
+  return words.length > 0 && words.some((w) => hay.includes(w));
+}
+
 async function parseWithAI(text, base44) {
-  const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-    prompt: `Extract surplus funds or excess proceeds records from this government document.
-Return ONLY records that are explicitly present — never invent or guess data.
-Each record needs at minimum: owner name + dollar amount.
+  const out = [];
+  const clean = text.replace(/[^\x09\x0A\x0D\x20-\x7E]/g, ' ').replace(/[ \t]{2,}/g, ' ');
+  for (let i = 0, n = 0; i < clean.length && n < AI_MAX_CHUNKS; i += AI_CHUNK_CHARS, n++) {
+    const chunk = clean.slice(i, i + AI_CHUNK_CHARS + 300); // small overlap so rows aren't cut
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: `This is part of an official county list of unclaimed tax-sale surplus funds / excess proceeds.
+Extract one record per listed property/case. Rules:
+- owner_name = the FORMER property owner / defendant / "formerly in the name of" party. NEVER the buyer, bidder, payor, or the county/plaintiff (in "County vs. X", the owner is X).
+- surplus_amount = the remaining unclaimed balance/excess amount for that row (not the bid or taxes). Skip rows whose remaining balance is 0 or fully claimed.
+- parcel_number = parcel/PIN/account/case number if shown. sale_date = the sale or deposit date if shown.
+- Return ONLY rows explicitly present in the text. Never invent, merge, or guess values.
 
 TEXT:
-${text.slice(0, 8000)}`,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        leads: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              owner_name:    { type: 'string' },
-              parcel_number: { type: 'string' },
-              surplus_amount:{ type: 'number' },
-              sale_date:     { type: 'string' },
-              address:       { type: 'string' },
-            }
-          }
-        }
-      }
+${chunk}`,
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          leads: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                owner_name: { type: 'string' }, parcel_number: { type: 'string' },
+                surplus_amount: { type: 'number' }, sale_date: { type: 'string' }, address: { type: 'string' },
+              },
+            },
+          },
+        },
+      },
+    });
+    for (const l of result?.leads || []) {
+      if (!l?.owner_name || !(l.surplus_amount > 0)) continue;
+      if (!amountAppearsIn(l.surplus_amount, chunk) || !nameAppearsIn(l.owner_name, chunk)) continue;
+      out.push({ ...l, confidence: 0.75 });
     }
-  });
-  return (result?.leads || [])
-    .filter(l => l.owner_name && l.surplus_amount > 0)
-    .map(l => ({ ...l, confidence: 0.65 }));
+  }
+  return out;
+}
+
+async function pdfToText(buffer) {
+  const pdf = await getDocumentProxy(new Uint8Array(buffer));
+  const { text } = await extractText(pdf, { mergePages: true });
+  return Array.isArray(text) ? text.join('\n') : String(text || '');
 }
 
 // ─── ADAPTIVE PARSER ─────────────────────────────────────────────────────────
 
 async function adaptiveParse(buffer, contentType, monitor, base44) {
-  // 1. PDF — try text-layer extraction first
-  if (contentType.includes('pdf')) {
-    const pdfLeads = await parsePDF(buffer);
-    if (pdfLeads.length >= 3) {
-      return { leads: pdfLeads, method: 'pdf', confidence: 0.85 };
-    }
-    // PDF but no text layer — fall through to AI with decoded text
+  const isPdf = contentType.includes('pdf') || new TextDecoder().decode(new Uint8Array(buffer).slice(0, 5)) === '%PDF-';
+
+  if (isPdf) {
+    // Real text extraction (handles compressed streams); scanned PDFs yield no text.
+    let text = '';
+    try { text = await pdfToText(buffer); } catch (err) { console.warn(`PDF text extraction failed for ${monitor.id}:`, err.message); }
+    if (text.trim().length < 50) return { leads: [], method: 'none', confidence: 0 };
+    const leads = await parseWithAI(text, base44);
+    return leads.length ? { leads, method: 'ai', confidence: 0.75 } : { leads: [], method: 'none', confidence: 0 };
   }
 
-  // 2. HTML/text parsing
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-  if (!contentType.includes('pdf')) {
-    const htmlLeads = parseHTML(text, monitor);
-    if (htmlLeads.length >= 3) {
-      return { leads: htmlLeads, method: 'html', confidence: 0.85 };
-    }
-  }
-
-  // 3. AI fallback — always last resort
+  // HTML: simple table parser first, verified AI extraction as fallback.
+  const html = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+  const htmlLeads = parseHTML(html, monitor);
+  if (htmlLeads.length >= 3) return { leads: htmlLeads, method: 'html', confidence: 0.85 };
   try {
+    const text = cheerio.load(html)('body').text() || html;
     const aiLeads = await parseWithAI(text, base44);
-    if (aiLeads.length > 0) {
-      return { leads: aiLeads, method: 'ai', confidence: 0.65 };
-    }
+    if (aiLeads.length > 0) return { leads: aiLeads, method: 'ai', confidence: 0.75 };
   } catch (err) {
     console.warn(`AI parse failed for monitor ${monitor.id}:`, err.message);
   }
-
   return { leads: [], method: 'none', confidence: 0 };
 }
 
@@ -538,10 +566,10 @@ async function processSource(base44, monitor, now) {
     // Read as buffer — works for both HTML and PDF
     const buffer = await res.arrayBuffer();
 
-    // Change detection (text-only for HTML)
-    if (!contentType.includes('pdf')) {
-      const text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-      const contentHash = hashContent(text);
+    // Change detection on the raw bytes (HTML and PDF): unchanged documents are not re-parsed,
+    // so AI extraction only runs when a county actually updates its list.
+    const contentHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), (b) => b.toString(16).padStart(2, '0')).join('');
+    {
       if (contentHash === monitor.content_hash) {
         await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
           last_check_status: 'success',
