@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
 import { extractText, getDocumentProxy } from 'npm:unpdf@0.12.1';
+import ExcelJS from 'npm:exceljs@4.4.0';
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const CONCURRENCY = 5;
@@ -9,6 +10,11 @@ const FETCH_TIMEOUT_MS = 20000;
 // Unattended (scheduler) runs may start at most once per window, so an unauthenticated
 // caller can never make scraping run more often than the schedule (or burn LLM credits).
 const MIN_SCHEDULED_INTERVAL_MS = 5 * 3600e3;
+// Large official lists (thousands of rows) are processed across runs: at most this many
+// new leads are inserted per monitor per run; the document is only marked processed
+// (content_hash saved) once every row has been handled.
+const MAX_NEW_LEADS_PER_MONITOR_RUN = 600;
+const INSERT_BATCH = 100;
 // A run still marked "running" after this long is treated as crashed and does not block.
 const STALE_RUN_MS = 2 * 3600e3;
 // Identifying, honest User-Agent; set SCRAPER_CONTACT_URL to a page/email for site operators.
@@ -330,6 +336,11 @@ async function pdfToText(buffer) {
 // ─── ADAPTIVE PARSER ─────────────────────────────────────────────────────────
 
 async function adaptiveParse(buffer, contentType, monitor, base44) {
+  const profile = parseProfile(monitor);
+  if (profile?.format === 'xlsx' || /spreadsheetml|ms-excel/.test(contentType)) {
+    if (!profile) return { leads: [], method: 'none', confidence: 0 }; // never guess spreadsheet columns
+    return { leads: await parseSpreadsheet(buffer, profile), method: 'sheet', confidence: 0.95 };
+  }
   const isPdf = contentType.includes('pdf') || new TextDecoder().decode(new Uint8Array(buffer).slice(0, 5)) === '%PDF-';
 
   if (isPdf) {
@@ -490,6 +501,81 @@ async function runWithLimit(tasks, limit) {
   }
   await Promise.all(executing);
   return results;
+}
+
+// ─── URL TEMPLATES (counties that rename the file every update) ───────────────
+// monitor.url_template tokens: {MM} {M} {DD} {YY} {YYYY} {Month} {Mon}. The first day of
+// the current month and the previous 3 months are tried, newest first; the first URL that
+// returns a document wins. Multiple templates may be separated by " || ".
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function expandTemplate(tpl, d) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return tpl
+    .replaceAll('{MM}', mm).replaceAll('{M}', String(d.getMonth() + 1))
+    .replaceAll('{DD}', String(d.getDate()).padStart(2, '0'))
+    .replaceAll('{YYYY}', String(d.getFullYear())).replaceAll('{YY}', String(d.getFullYear()).slice(-2))
+    .replaceAll('{Month}', MONTHS[d.getMonth()]).replaceAll('{Mon}', MONTHS[d.getMonth()].slice(0, 3));
+}
+
+async function resolveTemplateUrl(monitor) {
+  const templates = String(monitor.url_template || '').split('||').map((t) => t.trim()).filter(Boolean);
+  if (!templates.length) return null;
+  const now = new Date();
+  for (let back = 0; back <= 3; back++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    for (const tpl of templates) {
+      const url = expandTemplate(tpl, d);
+      try {
+        if (!(await isAllowedByRobots(url))) continue;
+        const res = await fetch(url, { method: 'HEAD', headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10000) });
+        const type = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && !type.includes('html')) return url;
+      } catch (_) { /* try next candidate */ }
+    }
+  }
+  return null;
+}
+
+// ─── SPREADSHEET PARSER (deterministic, per-county column profile) ──────────────
+// monitor.extraction_profile (JSON): { "format":"xlsx", "sheet":"Foreclosure", "amount":"Deposit",
+//   "owner":["Defendant/Last","Defendant/First"], "owner_format":"last_first",
+//   "case":"Case Number", "date":"Disp Date", "address":"Situs" }
+function parseProfile(monitor) {
+  try { return monitor.extraction_profile ? JSON.parse(monitor.extraction_profile) : null; } catch (_) { return null; }
+}
+
+async function parseSpreadsheet(buffer, profile) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const ws = profile.sheet ? wb.getWorksheet(profile.sheet) : wb.worksheets[0];
+  if (!ws) throw new Error(`Sheet not found: ${profile.sheet || '(first)'}`);
+  const cellVal = (c) => {
+    const v = c?.value;
+    if (v == null) return '';
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    if (typeof v === 'object') return v.result ?? v.text ?? (v.richText ? v.richText.map((t) => t.text).join('') : '');
+    return v;
+  };
+  let header = null;
+  const out = [];
+  ws.eachRow((row) => {
+    const vals = row.values.slice(1).map((_, i) => cellVal(row.getCell(i + 1)));
+    if (!header) { if (vals.map(String).includes(profile.amount)) header = vals.map(String); return; }
+    const rec = Object.fromEntries(header.map((h, i) => [h, vals[i]]));
+    const parts = (profile.owner || []).map((f) => String(rec[f] || '').trim()).filter(Boolean);
+    const owner = profile.owner_format === 'last_first' && parts.length > 1 ? `${parts[0]}, ${parts.slice(1).join(' ')}` : parts.join(' ');
+    out.push({
+      owner_name: owner,
+      surplus_amount: Number(String(rec[profile.amount] ?? '').replace(/[$,\s]/g, '')),
+      parcel_number: profile.case ? String(rec[profile.case] || '') : '',
+      sale_date: profile.date ? rec[profile.date] || null : null,
+      address: profile.address ? String(rec[profile.address] || '') : '',
+      confidence: 0.95,
+    });
+  });
+  if (!header) throw new Error(`Header row with "${profile.amount}" not found`);
+  return out;
 }
 
 // ─── ROBOTS.TXT ──────────────────────────────────────────────────────────────
