@@ -35,7 +35,7 @@ export default function CountyMonitorAdmin() {
   // Hooks always first
   const { data: monitors = [], isLoading: monitorsLoading } = useQuery({
     queryKey: ['county_source_monitors'],
-    queryFn: () => base44.entities.CountySourceMonitor.list('-created_date', 100),
+    queryFn: () => base44.entities.CountySourceMonitor.list('-created_date', 500),
   });
 
   const { data: changeEvents = [] } = useQuery({
@@ -63,6 +63,17 @@ export default function CountyMonitorAdmin() {
   const deleteMonitor = useMutation({
     mutationFn: (id) => base44.entities.CountySourceMonitor.delete(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['county_source_monitors'] }); toast.success('Monitor deleted'); },
+  });
+
+  // Self-heal only PROPOSES replacement URLs; an admin must confirm each one is official.
+  const reviewCandidate = useMutation({
+    mutationFn: ({ m, approve }) => base44.entities.CountySourceMonitor.update(m.id, approve
+      ? { monitor_url: m.candidate_url, candidate_url: null, authority: 'official', verified_at: new Date().toISOString(),
+          verification_source: m.candidate_url, active: true, fail_count: 0, error_type: null, last_error: '', cooldown_until: null,
+          notes: `Candidate approved by ${user?.email || 'admin'} ${new Date().toISOString().slice(0, 10)}` }
+      : { candidate_url: null, notes: `Candidate rejected by ${user?.email || 'admin'} ${new Date().toISOString().slice(0, 10)}: ${m.candidate_url}` }),
+    onSuccess: (_, { approve }) => { qc.invalidateQueries({ queryKey: ['county_source_monitors'] }); toast.success(approve ? 'Candidate approved — monitor updated' : 'Candidate rejected'); },
+    onError: () => toast.error('Could not update monitor'),
   });
 
   const updateTask = useMutation({
@@ -132,6 +143,7 @@ export default function CountyMonitorAdmin() {
   if (user && user.role !== 'admin') return <Navigate to="/dashboard" replace />;
 
   const openTasks = reviewTasks.filter(t => t.status === 'open');
+  const candidates = monitors.filter(m => m.candidate_url);
   const criticalEvents = changeEvents.filter(e => !e.reviewed && ['critical', 'high'].includes(e.drift_severity));
 
   return (
@@ -179,7 +191,40 @@ export default function CountyMonitorAdmin() {
           <TabsTrigger value="health"><BarChart2 className="w-3.5 h-3.5 mr-1.5" />Health</TabsTrigger>
           <TabsTrigger value="changes"><AlertTriangle className="w-3.5 h-3.5 mr-1.5" />Changes ({changeEvents.filter(e => !e.reviewed).length})</TabsTrigger>
           <TabsTrigger value="tasks"><Shield className="w-3.5 h-3.5 mr-1.5" />Tasks ({openTasks.length})</TabsTrigger>
+          <TabsTrigger value="candidates"><FileSearch className="w-3.5 h-3.5 mr-1.5" />URL review ({candidates.length})</TabsTrigger>
         </TabsList>
+
+        {/* ── Candidate URL review ── */}
+        <TabsContent value="candidates" className="mt-4 space-y-3">
+          <p className="text-sm text-muted-foreground">
+            When a source breaks, the scraper proposes a replacement URL but never switches on its own. Open each link and approve it
+            only if it is the county's own official surplus/excess funds list.
+          </p>
+          {candidates.length === 0 && (
+            <Card className="p-8 text-center text-sm text-muted-foreground">No proposed URLs waiting for review.</Card>
+          )}
+          {candidates.map(m => (
+            <Card key={m.id} className="p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="font-medium">{m.county_name}, {m.state}</p>
+                <Badge variant="outline">{m.error_type || m.last_check_status || 'needs review'}</Badge>
+              </div>
+              <div className="text-xs space-y-1 break-all">
+                <p><span className="text-muted-foreground">Current: </span><a href={m.monitor_url} target="_blank" rel="noopener noreferrer" className="underline">{m.monitor_url}</a></p>
+                <p><span className="text-muted-foreground">Proposed: </span><a href={m.candidate_url} target="_blank" rel="noopener noreferrer" className="underline text-primary">{m.candidate_url}</a></p>
+                {m.last_error && <p className="text-muted-foreground">Last error: {m.last_error}</p>}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={reviewCandidate.isPending} onClick={() => reviewCandidate.mutate({ m, approve: true })}>
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" />Approve as official
+                </Button>
+                <Button size="sm" variant="outline" disabled={reviewCandidate.isPending} onClick={() => reviewCandidate.mutate({ m, approve: false })}>
+                  <XCircle className="w-3.5 h-3.5 mr-1" />Reject
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </TabsContent>
 
         {/* ── Monitors ── */}
         <TabsContent value="monitors" className="mt-4 space-y-4">
