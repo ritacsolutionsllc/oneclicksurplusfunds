@@ -701,6 +701,12 @@ Deno.serve(async (req) => {
     const recent = await svc.entities.IngestionRun.list('-started_at', 10);
     const running = recent.find((r) => r.status === 'running' && Date.now() - Date.parse(r.started_at) < STALE_RUN_MS);
     if (running) return Response.json({ skipped: true, reason: 'run_in_progress', run_id: running.id }, { status: 409 });
+    // Close out runs that crashed without finishing, so the ledger never shows them as running forever.
+    for (const stale of recent.filter((r) => r.status === 'running')) {
+      await svc.entities.IngestionRun.update(stale.id, {
+        status: 'failed', finished_at: now.toISOString(), error_message: 'Run did not finish (crashed or timed out)',
+      }).catch(() => {});
+    }
     if (trigger === 'scheduled') {
       const last = recent.find((r) => r.status !== 'skipped');
       if (last && Date.now() - Date.parse(last.started_at) < MIN_SCHEDULED_INTERVAL_MS) {
@@ -708,6 +714,9 @@ Deno.serve(async (req) => {
       }
     }
     const run = await svc.entities.IngestionRun.create({ status: 'running', trigger, started_at: now.toISOString() });
+    // Per-run state: module scope survives between warm invocations, so reset it here.
+    robotsCache.clear();
+    robotsBlocked = 0;
     try {
 
     // 1. Cycle stale fresh leads → available
@@ -745,12 +754,13 @@ Deno.serve(async (req) => {
     const created  = results.reduce((s, r) => s + (r?.created || 0), 0);
     const dupes    = results.reduce((s, r) => s + (r?.dupes || 0), 0);
     const errors   = results.filter(r => r?.error).length;
+    const insert_errors = results.reduce((s, r) => s + (r?.insert_errors || 0), 0);
     const duration_ms = Date.now() - runStart;
 
     console.log(`Done in ${duration_ms}ms — created: ${created}, dupes: ${dupes}, errors: ${errors}, robots_blocked: ${robotsBlocked}`);
     await svc.entities.IngestionRun.update(run.id, {
       status: 'completed', finished_at: new Date().toISOString(), monitors_processed: monitors.length,
-      leads_created: created, dupes, errors, robots_blocked: robotsBlocked, duration_ms,
+      leads_created: created, dupes, errors, insert_errors, robots_blocked: robotsBlocked, duration_ms,
     }).catch((e) => console.warn('IngestionRun update failed', e.message));
 
     return Response.json({
@@ -760,6 +770,7 @@ Deno.serve(async (req) => {
       dupes,
       errors,
       monitors_processed: monitors.length,
+      insert_errors,
       robots_blocked: robotsBlocked,
       duration_ms,
       run_id: run.id,

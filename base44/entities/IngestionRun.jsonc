@@ -10,6 +10,7 @@
     "leads_created": { "type": "integer", "default": 0 },
     "dupes": { "type": "integer", "default": 0 },
     "errors": { "type": "integer", "default": 0 },
+    "insert_errors": { "type": "integer", "default": 0 },
     "robots_blocked": { "type": "integer", "default": 0 },
     "duration_ms": { "type": "integer", "default": 0 },
     "error_message": { "type": "string", "maxLength": 1000 }
