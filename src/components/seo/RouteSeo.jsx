@@ -98,6 +98,14 @@ const PUBLIC_META = {
     description: 'Verify property ownership and pull public assessor records by address or parcel ID before filing a surplus funds claim.',
     noindex: true, // Pro tool — not for search indexing
   },
+  '/privacy': {
+    title: `Privacy Policy | ${BRAND}`,
+    description: `How ${BRAND} collects, uses, and protects your personal information and claim data, and the choices you have over your data.`,
+  },
+  '/terms': {
+    title: `Terms of Service | ${BRAND}`,
+    description: `The terms for using ${BRAND}, including your responsibilities, surplus funds recovery rules, payments, and disclaimers.`,
+  },
   '/book': {
     title: 'Surplus Funds Secrets | Find and Recover Unclaimed Money',
     description: 'Learn how to locate, research, and recover surplus funds with our complete step-by-step guide. Download instantly and start today.',

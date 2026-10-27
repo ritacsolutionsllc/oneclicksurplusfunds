@@ -88,6 +88,8 @@ import LeadsDashboard from '@/pages/LeadsDashboard';
 import PropertyLookup from '@/pages/PropertyLookup';
 import SurplusBook from '@/pages/SurplusBook';
 import BookThankYou from '@/pages/BookThankYou';
+import Privacy from '@/pages/Privacy';
+import Terms from '@/pages/Terms';
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -137,6 +139,9 @@ const AuthenticatedApp = () => {
       {/* Book sales funnel */}
       <Route path="/book" element={<SurplusBook />} />
       <Route path="/book/thank-you" element={<BookThankYou />} />
+      {/* Legal pages */}
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       {/* Agent connection instructions (MCP) */}
       <Route path="/connect" element={<Connect />} />
 

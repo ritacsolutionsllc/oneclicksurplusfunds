@@ -18,6 +18,18 @@ export default async function (req: Request): Promise<Response> {
       await base44.asServiceRole.entities.BookLead.update(items[0].id, { name, ...(phone ? { phone } : {}) });
     } else {
       await base44.asServiceRole.entities.BookLead.create({ name, email, phone, source: 'book_free_chapter', status: 'lead' });
+      // Send the welcome email to a newly captured lead. Failures (e.g. an unsubscribed
+      // or non-deliverable address) are logged and never block lead capture.
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: email,
+          template_name: 'BookLeadWelcome',
+          category: 'marketing',
+          variables: { first_name: name.split(' ')[0] || 'there', cta_url: SAMPLE_URL },
+        });
+      } catch (mailErr) {
+        console.error('BookLead welcome email failed:', mailErr?.message || mailErr);
+      }
     }
     return Response.json({ ok: true, sample_url: SAMPLE_URL });
   } catch (error) {
