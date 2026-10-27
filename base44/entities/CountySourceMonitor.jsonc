@@ -72,7 +72,7 @@
         "failed",
         "timed_out",
         "blocked"
-      ],
+      , "needs_review"],
       "default": "scheduled"
     },
     "fail_count": {
@@ -108,7 +108,7 @@
         "empty_response",
         "parse_failure",
         "unknown"
-      ],
+      , "http_403", "robots_disallowed", "needs_review"],
       "description": "Classified error type from last failure"
     },
     "cooldown_until": {
@@ -134,6 +134,25 @@
         "ai"
       ],
       "description": "Best-performing parser method for this source"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When a human/agent last confirmed monitor_url is the county's official surplus/excess-proceeds list"
+    },
+    "verification_source": {
+      "type": "string",
+      "description": "Official page where the list URL was confirmed (county/clerk/tax collector site)"
+    },
+    "authority": {
+      "type": "string",
+      "enum": ["official", "unverified"],
+      "default": "unverified",
+      "description": "official = confirmed on a government site; unverified sources are not scraped"
+    },
+    "candidate_url": {
+      "type": "string",
+      "description": "Replacement URL proposed by self-healing; needs review before it replaces monitor_url"
     },
     "notes": {
       "type": "string",
