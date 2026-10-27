@@ -74,6 +74,8 @@ import PayoffCalculator from '@/pages/PayoffCalculator';
 import Glossary from '@/pages/Glossary';
 import AgencyWorkspace from '@/pages/AgencyWorkspace';
 import KnowledgeBase from '@/pages/KnowledgeBase';
+import CountyGuides from '@/pages/CountyGuides';
+import CountyGuideDetail from '@/pages/CountyGuideDetail';
 import CountySurplusPage from '@/pages/CountySurplusPage';
 import TopSurplusLeadsToday from '@/pages/TopSurplusLeadsToday';
 import StateSurplusPage from '@/pages/StateSurplusPage';
@@ -110,6 +112,9 @@ const AuthenticatedApp = () => {
       <Route path="/tools/payoff" element={<PayoffCalculator />} />
       <Route path="/glossary" element={<Glossary />} />
       <Route path="/knowledge-base" element={<KnowledgeBase />} />
+      {/* County knowledge base: public facts; walkthroughs gated server-side (getCountyWalkthrough) */}
+      <Route path="/county-guides" element={<CountyGuides />} />
+      <Route path="/county-guides/:slug" element={<CountyGuideDetail />} />
       {/* Public county SEO pages */}
       <Route path="/county/:slug" element={<CountySurplusPage />} />
       {/* /surplus-funds/:slug — state slugs (e.g. "california") → StateSurplusPage, county slugs → CountySurplusPage */}
