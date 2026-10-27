@@ -618,7 +618,12 @@ let robotsBlocked = 0;
 function robotsRuleMatches(pattern, path) {
   const anchored = pattern.endsWith('$');
   const body = anchored ? pattern.slice(0, -1) : pattern;
-  const re = new RegExp('^' + body.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (anchored ? '$' : ''));
+  let re;
+  try {
+    re = new RegExp('^' + body.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (anchored ? '$' : ''));
+  } catch (_) {
+    return false; // unparseable rule: ignore it rather than crash the run
+  }
   return re.test(path);
 }
 function robotsBlocks(rules, path) {
@@ -639,6 +644,11 @@ async function isAllowedByRobots(rawUrl) {
         const res = await fetch(`${u.protocol}//${u.host}/robots.txt`, {
           headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000),
         });
+        // RFC 9309: 4xx = no restrictions; 5xx = treat the whole site as disallowed.
+        if (res.status >= 500) {
+          console.warn(`robots.txt for ${u.host} returned ${res.status}; treating site as disallowed`);
+          return [{ allow: false, pattern: '/' }];
+        }
         if (!res.ok) return [];
         const rules = [];
         let applies = false;
@@ -658,7 +668,11 @@ async function isAllowedByRobots(rawUrl) {
           if (applies && (key === 'disallow' || key === 'allow') && val) rules.push({ allow: key === 'allow', pattern: val });
         }
         return rules;
-      } catch (_) { return []; }
+      } catch (e) {
+        // Unreachable robots.txt (network error/timeout): be conservative and skip the site this run.
+        console.warn(`robots.txt for ${u.host} unreachable (${e?.message || e}); treating site as disallowed`);
+        return [{ allow: false, pattern: '/' }];
+      }
     })());
   }
   const rules = await robotsCache.get(u.host);
