@@ -645,7 +645,7 @@ async function processSource(base44, monitor, now) {
       last_success_at:    now.toISOString(),
       fail_count:         0,
       success_count:      (monitor.success_count || 0) + 1,
-      content_hash:       text ? hashContent(text) : monitor.content_hash,
+      content_hash:       contentHash,
       health_score:       ((monitor.success_count || 0) + 1) * 2,
       last_error:         '',
       cooldown_until:     null,
