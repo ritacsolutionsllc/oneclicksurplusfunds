@@ -537,6 +537,31 @@ async function resolveTemplateUrl(monitor) {
   return null;
 }
 
+// ─── LINK DISCOVERY (county index page that links the current file) ─────────────
+// monitor.discovery_url + monitor.link_pattern (regex tested against link href + text).
+// Among matching links, the one with the largest embedded date/number wins (newest).
+async function resolveDiscoveredUrl(monitor) {
+  if (!monitor.discovery_url || !monitor.link_pattern) return null;
+  if (!(await isAllowedByRobots(monitor.discovery_url))) return null;
+  let pattern;
+  try { pattern = new RegExp(monitor.link_pattern, 'i'); } catch (_) { return null; }
+  const res = await fetchWithRetry(monitor.discovery_url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) return null;
+  const $ = cheerio.load(await res.text());
+  const found = [];
+  $('a[href]').each((_, a) => {
+    const href = $(a).attr('href') || '';
+    if (!pattern.test(`${href} ${$(a).text()}`)) return;
+    try {
+      const abs = new URL(href, monitor.discovery_url);
+      if (abs.protocol === 'https:' || abs.protocol === 'http:') found.push(abs.href);
+    } catch (_) { /* ignore bad links */ }
+  });
+  const key = (u) => (decodeURIComponent(u).match(/\d{6,8}/g) || ['0']).join('');
+  found.sort((a, b) => key(b).localeCompare(key(a)));
+  return found[0] || null;
+}
+
 // ─── SPREADSHEET PARSER (deterministic, per-county column profile) ──────────────
 // monitor.extraction_profile (JSON): { "format":"xlsx", "sheet":"Foreclosure", "amount":"Deposit",
 //   "owner":["Defendant/Last","Defendant/First"], "owner_format":"last_first",
@@ -548,8 +573,10 @@ function parseProfile(monitor) {
 async function parseSpreadsheet(buffer, profile) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
-  const ws = profile.sheet ? wb.getWorksheet(profile.sheet) : wb.worksheets[0];
+  const ws = profile.sheet === '__last__' ? wb.worksheets[wb.worksheets.length - 1]
+    : profile.sheet ? wb.getWorksheet(profile.sheet) : wb.worksheets[0];
   if (!ws) throw new Error(`Sheet not found: ${profile.sheet || '(first)'}`);
+  const excludeIf = Array.isArray(profile.exclude_if_present) ? profile.exclude_if_present : [];
   const cellVal = (c) => {
     const v = c?.value;
     if (v == null) return '';
@@ -563,6 +590,8 @@ async function parseSpreadsheet(buffer, profile) {
     const vals = row.values.slice(1).map((_, i) => cellVal(row.getCell(i + 1)));
     if (!header) { if (vals.map(String).includes(profile.amount)) header = vals.map(String); return; }
     const rec = Object.fromEntries(header.map((h, i) => [h, vals[i]]));
+    // Skip rows already paid out (e.g. Pasco's DATE PAID / AMOUNT PAID columns).
+    if (excludeIf.some((col) => String(rec[col] ?? '').trim() !== '')) return;
     const parts = (profile.owner || []).map((f) => String(rec[f] || '').trim()).filter(Boolean);
     const owner = profile.owner_format === 'last_first' && parts.length > 1 ? `${parts[0]}, ${parts.slice(1).join(' ')}` : parts.join(' ');
     out.push({
@@ -629,9 +658,9 @@ async function processSource(base44, monitor, now) {
 
   try {
     // Counties that rename the file each update: resolve the newest document first.
-    if (monitor.url_template) {
-      const resolved = await resolveTemplateUrl(monitor);
-      if (!resolved) { error_type = '404'; throw new Error('No current document matched url_template'); }
+    if (monitor.url_template || monitor.discovery_url) {
+      const resolved = monitor.url_template ? await resolveTemplateUrl(monitor) : await resolveDiscoveredUrl(monitor);
+      if (!resolved) { error_type = '404'; throw new Error('No current document found (url_template/discovery)'); }
       if (resolved !== monitor.monitor_url) {
         await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, { monitor_url: resolved }).catch(() => {});
         monitor = { ...monitor, monitor_url: resolved };

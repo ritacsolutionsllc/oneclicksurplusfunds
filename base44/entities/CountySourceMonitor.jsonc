@@ -154,6 +154,14 @@
       "type": "string",
       "description": "Replacement URL proposed by self-healing; needs review before it replaces monitor_url"
     },
+    "discovery_url": {
+      "type": "string",
+      "description": "Official index page that links the current file (used with link_pattern)"
+    },
+    "link_pattern": {
+      "type": "string",
+      "description": "Regex matched against link href+text on discovery_url; newest (largest embedded date) wins"
+    },
     "url_template": {
       "type": "string",
       "description": "For counties that rename the file each update. Tokens {MM} {M} {DD} {YY} {YYYY} {Month} {Mon}; first day of current and previous 3 months tried, newest first. Separate alternatives with ' || '."
