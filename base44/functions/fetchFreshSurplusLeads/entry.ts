@@ -505,7 +505,7 @@ async function runWithLimit(tasks, limit) {
 
 // ─── URL TEMPLATES (counties that rename the file every update) ───────────────
 // monitor.url_template tokens: {MM} {M} {DD} {YY} {YYYY} {Month} {Mon}. The first day of
-// the current month and the previous 3 months are tried, newest first; the first URL that
+// the current month and the previous 12 months are tried, newest first; the first URL that
 // returns a document wins. Multiple templates may be separated by " || ".
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -522,7 +522,7 @@ async function resolveTemplateUrl(monitor) {
   const templates = String(monitor.url_template || '').split('||').map((t) => t.trim()).filter(Boolean);
   if (!templates.length) return null;
   const now = new Date();
-  for (let back = 0; back <= 3; back++) {
+  for (let back = 0; back <= 12; back++) {
     const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
     for (const tpl of templates) {
       const url = expandTemplate(tpl, d);
