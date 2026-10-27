@@ -256,6 +256,9 @@ export default function KnowledgeBase() {
           <Link to="/county-guides" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mb-6">
             Browse county-by-county claim guides <ArrowRight className="w-4 h-4" />
           </Link>
+          <Link to="/county-guides" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mb-6">
+            Browse county-by-county claim guides <ArrowRight className="w-4 h-4" />
+          </Link>
           <div className="relative max-w-xl mx-auto">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
