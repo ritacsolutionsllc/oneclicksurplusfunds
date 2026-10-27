@@ -502,12 +502,20 @@ async function isAllowedByRobots(rawUrl) {
         if (!res.ok) return [];
         const rules = [];
         let applies = false;
+        let prevWasAgent = false; // consecutive User-agent lines form one group
         for (const line of (await res.text()).split(/\r?\n/)) {
           const [k, ...rest] = line.split('#')[0].split(':');
           const key = (k || '').trim().toLowerCase();
           const val = rest.join(':').trim();
-          if (key === 'user-agent') applies = val === '*' || val.toLowerCase().includes('surplusbot');
-          else if (applies && key === 'disallow' && val) rules.push(val);
+          if (!key) continue;
+          if (key === 'user-agent') {
+            const match = val === '*' || val.toLowerCase().includes('surplusbot');
+            applies = prevWasAgent ? (applies || match) : match;
+            prevWasAgent = true;
+            continue;
+          }
+          prevWasAgent = false;
+          if (applies && key === 'disallow' && val) rules.push(val);
         }
         return rules;
       } catch (_) { return []; }
