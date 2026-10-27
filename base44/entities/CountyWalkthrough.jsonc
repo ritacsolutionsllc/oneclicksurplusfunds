@@ -1,0 +1,30 @@
+{
+  "name": "CountyWalkthrough",
+  "type": "object",
+  "description": "Paid-only step-by-step claim walkthrough for a county. Admin-only at the data layer; members receive it only through the getCountyWalkthrough backend function, which checks the paid plan server-side.",
+  "properties": {
+    "county_slug": { "type": "string" },
+    "title": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "source_url": { "type": "string" }
+        }
+      }
+    },
+    "pitfalls": { "type": "array", "items": { "type": "string" } },
+    "version": { "type": "integer", "default": 1 },
+    "verified_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["county_slug", "steps"],
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}
