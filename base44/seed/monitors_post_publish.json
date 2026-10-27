@@ -1,0 +1,10 @@
+{
+ "update": [
+  {"county_slug":"dallas-tx","set":{"url_template":"https://www.dallascounty.org/Assets/uploads/docs/district-clerk/excess-funds/ExcessFunds-{MM}01{YY}.pdf"}},
+  {"county_slug":"cobb-ga","set":{"url_template":"https://cms9files.revize.com/cobbcounty/Excess%20Funds%20for%20web%20site%20Excel%20Template%20Seal_{Month}.pdf"}}
+ ],
+ "create": [
+  {"county_slug":"cuyahoga-oh","county_name":"Cuyahoga","state":"OH","target_type":"county_page","monitor_url":"https://cuyahogacms.blob.core.windows.net/home/docs/default-source/coc/excessfunds-foreclosure.xlsx","active":true,"check_frequency_hours":168,"authority":"official","verified_at":"2026-10-27T08:00:00Z","verification_source":"https://cuyahogacounty.gov/unclaimed-funds","extraction_profile":"{\"format\":\"xlsx\",\"sheet\":\"Foreclosure\",\"amount\":\"Deposit\",\"owner\":[\"Defendant/Last\",\"Defendant/First\",\"Defendant/Middle\"],\"owner_format\":\"last_first\",\"case\":\"Case Number\",\"date\":\"Disp Date\"}","notes":"Verified 2026-10-27: Cuyahoga Clerk of Courts excess foreclosure funds (XLSX, ~6k rows). Amount = Deposit (Bond excluded).","fail_count":0,"success_count":0},
+  {"county_slug":"pasco-fl","county_name":"Pasco","state":"FL","target_type":"county_page","monitor_url":"https://app.pascoclerk.com/public_records/tax-deeds/Unclaimed%20Tax%20Deed%20Surplus%2020260930.xlsx","discovery_url":"https://app.pascoclerk.com/appdot-public-statistical-reports-taxdeeds.asp","link_pattern":"Unclaimed.*Surplus.*\\.xlsx","active":true,"check_frequency_hours":168,"authority":"official","verified_at":"2026-10-27T08:00:00Z","verification_source":"https://app.pascoclerk.com/appdot-public-statistical-reports-taxdeeds.asp","extraction_profile":"{\"format\":\"xlsx\",\"sheet\":\"__last__\",\"amount\":\"ACTUAL BALANCE\",\"owner\":[\"ORIGINAL OWNER\"],\"case\":\"TDA #\",\"date\":\"DATE RECEIVED\",\"exclude_if_present\":[\"DATE PAID\"]}","notes":"Verified 2026-10-27: Pasco Clerk unclaimed tax deed surplus (XLSX, monthly sheets; latest sheet used; paid rows skipped).","fail_count":0,"success_count":0}
+ ]
+}
