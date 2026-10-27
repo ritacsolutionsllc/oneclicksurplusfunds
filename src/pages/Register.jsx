@@ -10,6 +10,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import MicrosoftIcon from "@/components/MicrosoftIcon";
 import { toast } from "@/components/ui/use-toast";
+import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -46,7 +47,8 @@ export default function Register() {
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
       }
-      window.location.href = "/";
+      const dest = safeReturnTo();
+      window.location.href = dest === "/" ? "/dashboard" : dest;
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {
@@ -67,12 +69,15 @@ export default function Register() {
     }
   };
 
+  const regDest = safeReturnTo();
+  const postRegister = regDest === "/" ? "/dashboard" : regDest;
+
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/");
+    base44.auth.loginWithProvider("google", postRegister);
   };
 
   const handleMicrosoft = () => {
-    base44.auth.loginWithProvider("microsoft", "/");
+    base44.auth.loginWithProvider("microsoft", postRegister);
   };
 
   if (showOtp) {

@@ -8,6 +8,7 @@ import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import MicrosoftIcon from "@/components/MicrosoftIcon";
+import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -21,7 +22,8 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
-      window.location.href = "/dashboard";
+      const dest = safeReturnTo();
+      window.location.href = dest === "/" ? "/dashboard" : dest;
     } catch (err) {
       setError(err.message || "Invalid email or password");
     } finally {
@@ -29,12 +31,15 @@ export default function Login() {
     }
   };
 
+  const dest = safeReturnTo();
+  const postLogin = dest === "/" ? "/dashboard" : dest;
+
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/dashboard");
+    base44.auth.loginWithProvider("google", postLogin);
   };
 
   const handleMicrosoft = () => {
-    base44.auth.loginWithProvider("microsoft", "/dashboard");
+    base44.auth.loginWithProvider("microsoft", postLogin);
   };
 
   return (

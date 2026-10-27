@@ -5,6 +5,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import OAuthConsent from '@/pages/OAuthConsent';
 import { ThemeProvider } from 'next-themes';
 import AppLayout from '@/components/layout/AppLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -130,6 +131,9 @@ const AuthenticatedApp = () => {
       <Route path="/portal" element={<ClaimantPortal />} />
       {/* Public claimant acquisition page — parcel ID surplus lookup */}
       <Route path="/find-funds" element={<ClaimantLookup />} />
+
+      {/* MCP OAuth consent — outside ProtectedRoute; handles signed-out case itself */}
+      <Route path="/oauth/consent" element={<OAuthConsent />} />
 
       {/* ── AUTH ROUTES ── */}
       <Route path="/login" element={<Login />} />
