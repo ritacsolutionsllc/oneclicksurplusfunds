@@ -329,8 +329,19 @@ async function adaptiveParse(buffer, contentType, monitor, base44) {
 
 // ─── SELF-HEALING ─────────────────────────────────────────────────────────────
 
+// Self-healing never switches a monitor to a new URL on its own. Earlier versions did,
+// and monitors drifted onto unrelated documents (annual financial reports, org charts,
+// agendas). A replacement is only *proposed* (candidate_url) after it passes
+// looksLikeSurplusSource; an admin must approve it before it is scraped.
+const SURPLUS_TERMS = /surplus\s+funds|excess\s+(proceeds|funds)|overbid|unclaimed\s+(funds|proceeds)|tax\s+deed\s+surplus/i;
+
+function isGovernmentHost(host) {
+  return /\.(gov|us)$/i.test(host);
+}
+
 async function discoverPDFLinks(url) {
   try {
+    if (!(await isAllowedByRobots(url))) return [];
     const res = await fetchWithRetry(url, {
       headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(15000),
@@ -338,12 +349,17 @@ async function discoverPDFLinks(url) {
     if (!res.ok) return [];
     const html = await res.text();
     const $ = cheerio.load(html);
+    const base = new URL(url);
     const links = [];
     $('a[href]').each((_, el) => {
       const href = $(el).attr('href') || '';
-      if (href.toLowerCase().includes('.pdf') || href.toLowerCase().includes('surplus') || href.toLowerCase().includes('excess')) {
-        try { links.push(new URL(href, url).href); } catch (_) {}
-      }
+      const label = `${href} ${$(el).text()}`;
+      if (!SURPLUS_TERMS.test(label) && !/surplus|excess/i.test(label)) return;
+      try {
+        const abs = new URL(href, url);
+        // Same site or another government host only — never third-party/auction sites.
+        if (abs.host === base.host || isGovernmentHost(abs.host)) links.push(abs.href);
+      } catch (_) {}
     });
     return [...new Set(links)].slice(0, 8);
   } catch (_) { return []; }
@@ -351,42 +367,39 @@ async function discoverPDFLinks(url) {
 
 async function aiDiscoverSource(base44, monitor) {
   try {
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+    return await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: `Find the official surplus funds OR excess proceeds public list page for:
 
 ${monitor.county_name} County, ${monitor.state}
 
 Requirements:
-- Must be a government (.gov) website
-- Prefer a direct PDF list or official surplus/excess proceeds page
-- Return only a working, publicly accessible URL
+- Must be the county's own government website (clerk, tax collector, treasurer, or sheriff)
+- Must be the list of unclaimed surplus/excess proceeds — NOT surplus property auctions, NOT budgets/financial reports
+- Return only a URL you are confident exists
 
 Return JSON: { "url": "...", "type": "pdf|html" }`,
-      response_json_schema: {
-        type: 'object',
-        properties: {
-          url: { type: 'string' },
-          type: { type: 'string' },
-        },
-      },
+      response_json_schema: { type: 'object', properties: { url: { type: 'string' }, type: { type: 'string' } } },
     });
-    return result;
   } catch (err) {
     console.warn(`AI source discovery failed for ${monitor.county_name}:`, err.message);
     return null;
   }
 }
 
-async function validateSourceUrl(url) {
+// A candidate must be a government host, allowed by robots.txt, reachable, and its
+// content must actually talk about surplus/excess proceeds.
+async function looksLikeSurplusSource(url) {
   try {
-    const res = await fetch(url, {
-      method: 'HEAD',
-      signal: AbortSignal.timeout(10000),
-      headers: { 'User-Agent': USER_AGENT },
-    });
+    const u = new URL(url);
+    if (!isGovernmentHost(u.host)) return false;
+    if (!(await isAllowedByRobots(url))) return false;
+    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(12000) });
     if (!res.ok) return false;
     const type = (res.headers.get('content-type') || '').toLowerCase();
-    return type.includes('pdf') || type.includes('html') || type.includes('text');
+    if (!(type.includes('pdf') || type.includes('html') || type.includes('text'))) return false;
+    const buf = new Uint8Array(await res.arrayBuffer()).slice(0, 2_000_000);
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    return SURPLUS_TERMS.test(text) || SURPLUS_TERMS.test(decodeURIComponent(u.pathname));
   } catch (_) { return false; }
 }
 
@@ -408,63 +421,30 @@ async function handleFailure(monitor, err, base44, now, error_type) {
 
   console.warn(`Monitor ${monitor.id} (${monitor.county_name}) failure #${failCount} [${error_type || 'unknown'}]: ${err.message}`);
 
-  // Step 1: Discover alternate links on the same page
-  const links = await discoverPDFLinks(monitor.monitor_url);
-  for (const link of links) {
-    try {
-      if (!(await isAllowedByRobots(link))) continue;
-      const test = await fetch(link, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000) });
-      if (test.ok) {
-        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-          monitor_url: link,
-          fail_count: 0,
-          cooldown_until: null,
-          error_type: null,
-          last_check_status: 'partial_success',
-          last_check_at: now.toISOString(),
-          notes: `Auto-healed ${now.toISOString().split('T')[0]} → ${link}`,
-        });
-        console.log(`Self-healed ${monitor.county_name} → ${link}`);
-        return;
-      }
-    } catch (_) {}
-  }
-
-  // Step 2: AI source discovery — on 404 errors after 3+ failures
-  if (error_type === '404' && failCount >= 3 && monitor.county_name && monitor.state) {
-    console.log(`Triggering AI source discovery for ${monitor.county_name} (fail #${failCount})`);
-    const discovered = await aiDiscoverSource(base44, monitor);
-    if (discovered?.url) {
-      const valid = await validateSourceUrl(discovered.url);
-      if (valid) {
-        await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
-          monitor_url: discovered.url,
-          fail_count: 0,
-          cooldown_until: null,
-          error_type: null,
-          last_check_status: 'partial_success',
-          last_check_at: now.toISOString(),
-          health_score: health,
-          last_error: '',
-          notes: `AI-recovered ${now.toISOString().split('T')[0]} (${discovered.type || 'unknown'}) → ${discovered.url}`,
-        });
-        console.log(`AI-recovered ${monitor.county_name} → ${discovered.url}`);
-        return;
-      }
+  // Propose (never apply) a replacement: first same-page links, then AI discovery after 3+ 404s.
+  let candidate = null;
+  if (!monitor.candidate_url && error_type !== 'robots_disallowed' && error_type !== 'http_403') {
+    for (const link of await discoverPDFLinks(monitor.monitor_url)) {
+      if (link !== monitor.monitor_url && await looksLikeSurplusSource(link)) { candidate = link; break; }
+    }
+    if (!candidate && error_type === '404' && failCount >= 3 && monitor.county_name && monitor.state) {
+      const discovered = await aiDiscoverSource(base44, monitor);
+      if (discovered?.url && await looksLikeSurplusSource(discovered.url)) candidate = discovered.url;
     }
   }
 
-  // Step 3: Record failure with cooldown
   await base44.asServiceRole.entities.CountySourceMonitor.update(monitor.id, {
     fail_count: failCount,
-    last_check_status: 'failed',
+    last_check_status: candidate ? 'needs_review' : 'failed',
     last_check_at: now.toISOString(),
     health_score: health,
     cooldown_until,
     error_type: error_type || 'unknown',
     active: shouldDisable ? false : monitor.active,
     last_error: err.message.slice(0, 500),
+    ...(candidate ? { candidate_url: candidate, notes: `Candidate proposed ${now.toISOString().slice(0, 10)} — review before switching` } : {}),
   });
+  if (candidate) console.log(`Proposed candidate for ${monitor.county_name}: ${candidate}`);
 }
 
 // ─── CONCURRENCY POOL ─────────────────────────────────────────────────────────
@@ -711,7 +691,8 @@ Deno.serve(async (req) => {
 
     // 2. Pull active monitors — skip ones in explicit cooldown
     const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true });
-    const monitors = allMonitors.filter(m => {
+    // Only sources confirmed on an official government site are scraped.
+    const monitors = allMonitors.filter(m => m.authority === 'official').filter(m => {
       if (!m.cooldown_until) return true;
       return Date.now() > new Date(m.cooldown_until).getTime();
     });
