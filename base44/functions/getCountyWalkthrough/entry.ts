@@ -6,7 +6,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 const PAID_PREFIXES = ['starter_', 'pro_', 'agency_', 'lifetime_'];
 const INACTIVE_STATUSES = new Set(['canceled', 'cancelled', 'deleted', 'unpaid', 'incomplete_expired']);
 
-export function hasPaidAccess(user, now = Date.now()) {
+function hasPaidAccess(user, now = Date.now()) {
   if (!user) return false;
   if (user.role === 'admin') return true;
   if (user.manual_pro_access_until && Date.parse(user.manual_pro_access_until) > now) return true;
