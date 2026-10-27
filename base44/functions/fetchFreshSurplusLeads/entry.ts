@@ -613,6 +613,23 @@ async function parseSpreadsheet(buffer, profile) {
 const robotsCache = new Map();
 let robotsBlocked = 0;
 
+// RFC 9309: the most specific (longest) matching rule wins; Allow wins ties.
+// Supports '*' wildcards and a trailing '$' end anchor.
+function robotsRuleMatches(pattern, path) {
+  const anchored = pattern.endsWith('$');
+  const body = anchored ? pattern.slice(0, -1) : pattern;
+  const re = new RegExp('^' + body.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (anchored ? '$' : ''));
+  return re.test(path);
+}
+function robotsBlocks(rules, path) {
+  let best = null;
+  for (const r of rules) {
+    if (!robotsRuleMatches(r.pattern, path)) continue;
+    if (!best || r.pattern.length > best.pattern.length || (r.pattern.length === best.pattern.length && r.allow)) best = r;
+  }
+  return !!best && !best.allow;
+}
+
 async function isAllowedByRobots(rawUrl) {
   let u;
   try { u = new URL(rawUrl); } catch (_) { return false; }
@@ -638,7 +655,7 @@ async function isAllowedByRobots(rawUrl) {
             continue;
           }
           prevWasAgent = false;
-          if (applies && key === 'disallow' && val) rules.push(val);
+          if (applies && (key === 'disallow' || key === 'allow') && val) rules.push({ allow: key === 'allow', pattern: val });
         }
         return rules;
       } catch (_) { return []; }
@@ -646,7 +663,7 @@ async function isAllowedByRobots(rawUrl) {
   }
   const rules = await robotsCache.get(u.host);
   const path = u.pathname + u.search;
-  const blocked = rules.some((r) => path.startsWith(r.replace(/\*.*$/, '')));
+  const blocked = robotsBlocks(rules, path);
   if (blocked) robotsBlocked++;
   return !blocked;
 }
