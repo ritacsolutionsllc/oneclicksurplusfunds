@@ -4,7 +4,7 @@ import Stripe from 'npm:stripe@17.5.0';
 // Redirect targets must be on this app's own domains (no open redirect through Stripe).
 const ALLOWED_HOSTS = ['oneclicksurplusfunds.com', 'www.oneclicksurplusfunds.com', 'oneclicksurplusfunds.base44.app'];
 function isAllowedHost(h) {
-  return ALLOWED_HOSTS.includes(h) || h.endsWith('.base44.app') || h === 'base44.com' || h.endsWith('.base44.com');
+  return ALLOWED_HOSTS.includes(h);
 }
 function safeUrl(raw, fallback) {
   if (!raw) return fallback;
