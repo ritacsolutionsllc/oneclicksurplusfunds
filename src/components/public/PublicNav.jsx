@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { Menu, X, LayoutDashboard, ArrowRight, LogIn } from 'lucide-react';
+import { Menu, X, LayoutDashboard, ArrowRight, LogIn, Search, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -47,11 +47,19 @@ export default function PublicNav() {
 
         <div className="hidden lg:flex items-center gap-2">
           {isAuthed ? (
-            <Link to="/dashboard">
-              <Button size="sm">
-                <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
-              </Button>
-            </Link>
+            <>
+              <Link to="/leads" className="px-3 py-2 rounded-md text-sm text-foreground/70 hover:text-foreground hover:bg-muted transition-colors flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5" /> Lead Finder
+              </Link>
+              <Link to="/outreach" className="px-3 py-2 rounded-md text-sm text-foreground/70 hover:text-foreground hover:bg-muted transition-colors flex items-center gap-1.5">
+                <Send className="w-3.5 h-3.5" /> Outreach
+              </Link>
+              <Link to="/dashboard">
+                <Button size="sm">
+                  <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
+                </Button>
+              </Link>
+            </>
           ) : (
             <>
               <Button
@@ -90,7 +98,7 @@ export default function PublicNav() {
         </div>
       )}
 
-      <div className={cn('lg:hidden overflow-hidden transition-all', open ? 'max-h-96 border-t border-border' : 'max-h-0')}>
+      <div className={cn('lg:hidden overflow-y-auto transition-all', open ? 'max-h-[85vh] border-t border-border' : 'max-h-0')}>
         <div className="px-5 py-3 space-y-1">
           {LINKS.map((l) => (
             <Link
@@ -102,13 +110,25 @@ export default function PublicNav() {
               {l.label}
             </Link>
           ))}
-          <div className="flex gap-2 pt-2">
+          <div className="space-y-2 pt-2">
             {isAuthed ? (
-              <Link to="/dashboard" className="flex-1" onClick={() => setOpen(false)}>
-                <Button size="sm" className="w-full">
-                  <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
-                </Button>
-              </Link>
+              <>
+                <Link to="/leads" className="block" onClick={() => setOpen(false)}>
+                  <Button size="sm" variant="outline" className="w-full justify-start">
+                    <Search className="w-4 h-4 mr-1.5" /> Lead Finder
+                  </Button>
+                </Link>
+                <Link to="/outreach" className="block" onClick={() => setOpen(false)}>
+                  <Button size="sm" variant="outline" className="w-full justify-start">
+                    <Send className="w-4 h-4 mr-1.5" /> Outreach
+                  </Button>
+                </Link>
+                <Link to="/dashboard" className="block" onClick={() => setOpen(false)}>
+                  <Button size="sm" className="w-full justify-start">
+                    <LayoutDashboard className="w-4 h-4 mr-1.5" /> Go to Dashboard
+                  </Button>
+                </Link>
+              </>
             ) : (
               <>
                 <Button variant="outline" size="sm" className="flex-1" onClick={() => base44.auth.redirectToLogin(window.location.href)}>
