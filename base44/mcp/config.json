@@ -1,3 +1,527 @@
 {
-  "auth": "oauth"
+  "auth": "oauth",
+  "login_path": null,
+  "consent_path": null,
+  "tools": {
+    "excluded_agents": [],
+    "entity_overrides": {
+      "Activity": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Agreement": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Alert": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ApprovalRequest": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "AuditEvent": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "AuditLog": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "BillingEvent": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "BookLead": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Claim": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimDeficiency": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimDocument": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimEscalation": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimMessage": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimPayment": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimReminder": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimVerificationSnapshot": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Claimant": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ClaimantPreference": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CommTemplate": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ContactLog": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "County": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyAcknowledgment": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyChangeEvent": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyContact": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyCorrespondence": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyDeadlineRule": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyFormRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyGuide": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyInstructionBlock": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyMetrics": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyRequirementOutput": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyRequirementRule": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyReviewTask": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyRuleSet": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountySourceMonitor": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountySourceSnapshot": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountySyncImpact": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "CountyWalkthrough": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "DealShare": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "EscalationRule": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Feedback": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FormRevisionRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FormSourceRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FormSyncCheck": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FormTemplateLink": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FormVerificationRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "FundsList": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "GovernanceAuditLog": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "GovernanceObjectState": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "IngestionRun": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "LeadInteraction": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "LeadOutcome": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Lesson": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "LessonFeedback": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "LessonProgress": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "LibraryDocument": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "MailingEvent": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "MailingProof": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ManualFulfillmentQueue": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ModelWeights": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "OsintCache": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "OsintEnrichment": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "OsintSearch": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "OutreachTemplate": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "OverrideRequest": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ProTip": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "QACheckItem": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "QAChecklist": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ReconciliationReview": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Referral": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ReferralCode": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ReferralReward": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ReleaseBundle": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "ResubmissionRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "RollbackRecord": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "RuleSourceEvidence": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "RuleVersionLog": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SeoMetrics": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Submission": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SubmissionPacket": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Subscription": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SuggestionReward": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SuggestionSubmission": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SurplusLead": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "SystemSetting": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      },
+      "Task": {
+        "operations": [
+          "read"
+        ],
+        "description": null
+      }
+    },
+    "functions": []
+  }
 }
