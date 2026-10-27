@@ -14,7 +14,7 @@ TX_AGENT = "§ 34.04 limits third parties: assignments only ≥36 days after dep
 TX_REQ = ["Petition filed in the same court that ordered the tax sale (same cause number may be used)",
   "Proof you are a former owner who was a judgment defendant, a relative within the third degree, or an heir — or a lienholder",
   "Service of the petition on all parties at least 20 days before the hearing",
-  "Government photo ID and proof of ownership/heirship documents"]
+  "Proof of ownership or heirship (deed, probate records)"]
 TX_STEPS = lambda list_url, page: [
   {"title":"Confirm the case is on the list","body":"Find the cause number, defendant name and excess amount on the District Clerk's excess funds list. Note the sale date — the claim window closes on the 2nd anniversary of the sale.","source_url":list_url},
   {"title":"Confirm you are an eligible claimant","body":"Under Tax Code § 34.04, former owners qualify only as judgment defendants, relatives within the third degree, or heirs. Lienholders and taxing units have priority ahead of former owners.","source_url":ST['TX'][1]},
@@ -49,13 +49,13 @@ add({"slug":"chatham-ga","county_name":"Chatham","state":"GA","process_type":"ta
 add({"slug":"gwinnett-ga","county_name":"Gwinnett","state":"GA","process_type":"tax_sale_excess","holding_office":"Gwinnett County Tax Commissioner","office_address":"Attn: Bridgette Robinson, P.O. Box 372, Lawrenceville, GA 30046","office_phone":"770-822-8800","office_email":"tax@gwinnettcounty.com","office_url":"https://gwinnetttaxcommissioner.com/property-tax/tax-sale-excess-funds",
  "list_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excess-funds-all-years?download=true","list_format":"pdf","list_has_owner_names":True,"list_as_of":"2026-10-13",
  "claim_route":"administrative","difficulty":"easy","difficulty_reasons":["Administrative claim packet by mail","Claims accepted any time until funds are awarded","Published list with owner names"],
- "agent_access":"not_stated","agent_access_note":"County notes owners are not required to pay or be represented by any third party. Payment is made only to the record owner or lienholder.",
- "deadline_summary":"Claims accepted until funds are awarded. "+GA_DEADLINE,"requirements":["Official excess funds claim packet (forms must not be altered)","Proof of ownership or lien interest at time of sale","Government photo ID"],
+ "agent_access":"open","agent_access_note":"Attorneys/third parties may submit, but the claimant must still sign an affidavit and include a copy of their ID. The county notes owners are not required to pay or be represented by any third party.",
+ "deadline_summary":"Claims accepted until funds are awarded. "+GA_DEADLINE,"requirements":["Official excess funds claim packet (forms must not be altered)","Proof of ownership or lien interest at time of sale","Copy of valid U.S. government-issued ID or foreign passport"],
  "fees_note":"No county filing fee published.","claim_form_name":"Excess Funds Packet","claim_form_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true",
  "sources":[{"label":"Gwinnett Tax Commissioner – Tax Sale Excess Funds","url":"https://gwinnetttaxcommissioner.com/property-tax/tax-sale-excess-funds"},{"label":"Excess funds packet (PDF)","url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true"}]},
  [{"title":"Find the parcel on the excess funds list","body":"Locate owner, parcel, situs address, excess amount and sale month on the official list.","source_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excess-funds-all-years?download=true"},
   {"title":"Download the official claim packet","body":"Use the county's packet exactly as issued — altered forms are not accepted.","source_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true"},
-  {"title":"Assemble supporting documents","body":"Include proof you were the record owner or a lienholder at the time of the sale and photo ID as the packet instructs.","source_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true"},
+  {"title":"Assemble supporting documents","body":"Include proof you were the record owner or a lienholder at the time of the sale and a copy of your valid U.S. government-issued ID or foreign passport. Claims without it are not accepted.","source_url":"https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true"},
   {"title":"Mail the packet","body":"Mail to Bridgette Robinson, P.O. Box 372, Lawrenceville, GA 30046. Questions: 770-822-8800 or tax@gwinnettcounty.com.","source_url":"https://gwinnetttaxcommissioner.com/property-tax/tax-sale-excess-funds"},
   {"title":"Respond if there are multiple claimants","body":"If more than one party claims the funds, a judge decides. Payment goes only to the record owner or lienholder.","source_url":"https://gwinnetttaxcommissioner.com/property-tax/tax-sale-excess-funds"}],
  ["Altered or retyped forms are rejected.","Funds are paid only to the record owner or lienholder, not to an assignee."])
@@ -78,7 +78,7 @@ add({"slug":"dekalb-ga","county_name":"DeKalb","state":"GA","process_type":"tax_
  "list_format":"none_found","list_has_owner_names":False,
  "claim_route":"administrative","difficulty":"moderate","difficulty_reasons":["No public online list found — you must already know the parcel","All signatures must be notarized","POA not accepted"],
  "agent_access":"attorney_only","agent_access_note":"Claimant or a Georgia-licensed attorney only; power of attorney is not accepted.",
- "deadline_summary":GA_DEADLINE,"requirements":["Excess Funds Claim Form (fillable PDF)","All signatures notarized","Proof of ownership/interest at time of sale","Government photo ID"],
+ "deadline_summary":GA_DEADLINE,"requirements":["Excess Funds Claim Form (fillable PDF)","All signatures notarized"],
  "fees_note":"No county filing fee published.","claim_form_name":"Excess Funds Claim Form","claim_form_url":"https://dekalbtaxga.gov/wp-content/uploads/EXCESS-FUNDS-CLAIM-FORM-FILLABLE-2021_0.pdf",
  "sources":[{"label":"Claim form (PDF)","url":"https://dekalbtaxga.gov/wp-content/uploads/EXCESS-FUNDS-CLAIM-FORM-FILLABLE-2021_0.pdf"}]},
  [{"title":"Confirm funds exist","body":"No public list was found online. Contact the DeKalb Tax Commissioner to confirm an excess balance for the parcel before preparing a claim.","source_url":"https://dekalbtaxga.gov"},
@@ -182,7 +182,7 @@ add({"slug":"sarasota-fl","county_name":"Sarasota","state":"FL","process_type":"
  "list_url":"https://sarasota.realtdm.com/public/cases/list","list_format":"online_search","list_has_owner_names":True,
  "claim_route":"administrative","difficulty":"moderate","difficulty_reasons":["Notarized sworn claim","120-day window","Determinations take 4–7 months"],
  "agent_access":"not_stated","agent_access_note":"Clerk has not published third-party rules.",
- "deadline_summary":"File within 120 days of the notice. Funds are held one year, then sent to the State.","requirements":["Notarized Statement of Claim to Surplus Funds","Proof of interest at time of sale","Government photo ID"],
+ "deadline_summary":"File within 120 days of the notice. Funds are held one year, then sent to the State.","requirements":["Notarized Statement of Claim to Surplus Funds","Proof of interest at time of sale"],
  "fees_note":"No filing fee published.","claim_form_name":"Statement of Claim to Surplus Funds from Tax Deed Sale","claim_form_url":sar_form,
  "sources":[{"label":"Sarasota RealTDM case search","url":"https://sarasota.realtdm.com/public/cases/list"},{"label":"Claim form (PDF)","url":sar_form}]},
  [{"title":"Look up the tax deed case","body":"Search RealTDM for the case and confirm a surplus balance.","source_url":"https://sarasota.realtdm.com/public/cases/list"},

@@ -69,13 +69,13 @@
     "Claims accepted any time until funds are awarded",
     "Published list with owner names"
    ],
-   "agent_access": "not_stated",
-   "agent_access_note": "County notes owners are not required to pay or be represented by any third party. Payment is made only to the record owner or lienholder.",
+   "agent_access": "open",
+   "agent_access_note": "Attorneys/third parties may submit, but the claimant must still sign an affidavit and include a copy of their ID. The county notes owners are not required to pay or be represented by any third party.",
    "deadline_summary": "Claims accepted until funds are awarded. No fixed claim deadline in the statute, but after 5 years unclaimed funds go to the Georgia Dept. of Revenue and then require a court order (interpleader) to recover.",
    "requirements": [
     "Official excess funds claim packet (forms must not be altered)",
     "Proof of ownership or lien interest at time of sale",
-    "Government photo ID"
+    "Copy of valid U.S. government-issued ID or foreign passport"
    ],
    "fees_note": "No county filing fee published.",
    "claim_form_name": "Excess Funds Packet",
@@ -169,9 +169,7 @@
    "deadline_summary": "No fixed claim deadline in the statute, but after 5 years unclaimed funds go to the Georgia Dept. of Revenue and then require a court order (interpleader) to recover.",
    "requirements": [
     "Excess Funds Claim Form (fillable PDF)",
-    "All signatures notarized",
-    "Proof of ownership/interest at time of sale",
-    "Government photo ID"
+    "All signatures notarized"
    ],
    "fees_note": "No county filing fee published.",
    "claim_form_name": "Excess Funds Claim Form",
@@ -309,7 +307,7 @@
     "Petition filed in the same court that ordered the tax sale (same cause number may be used)",
     "Proof you are a former owner who was a judgment defendant, a relative within the third degree, or an heir — or a lienholder",
     "Service of the petition on all parties at least 20 days before the hearing",
-    "Government photo ID and proof of ownership/heirship documents"
+    "Proof of ownership or heirship (deed, probate records)"
    ],
    "fees_note": "Court filing and service fees apply. No interest or costs are paid on the funds. Monthly list, total $3,257,880.71 as of 10/1/2026.",
    "sources": [
@@ -354,7 +352,7 @@
     "Petition filed in the same court that ordered the tax sale (same cause number may be used)",
     "Proof you are a former owner who was a judgment defendant, a relative within the third degree, or an heir — or a lienholder",
     "Service of the petition on all parties at least 20 days before the hearing",
-    "Government photo ID and proof of ownership/heirship documents"
+    "Proof of ownership or heirship (deed, probate records)"
    ],
    "fees_note": "Court filing and service fees apply. No interest or costs are paid on the funds. List total $1,729,002.82 as of 10/01/2026.",
    "sources": [
@@ -397,7 +395,7 @@
     "Petition filed in the same court that ordered the tax sale (same cause number may be used)",
     "Proof you are a former owner who was a judgment defendant, a relative within the third degree, or an heir — or a lienholder",
     "Service of the petition on all parties at least 20 days before the hearing",
-    "Government photo ID and proof of ownership/heirship documents"
+    "Proof of ownership or heirship (deed, probate records)"
    ],
    "fees_note": "Court filing and service fees apply. No interest or costs are paid on the funds. Some rows are overpayment refunds, not sale excess.",
    "sources": [
@@ -594,8 +592,7 @@
    "deadline_summary": "File within 120 days of the notice. Funds are held one year, then sent to the State.",
    "requirements": [
     "Notarized Statement of Claim to Surplus Funds",
-    "Proof of interest at time of sale",
-    "Government photo ID"
+    "Proof of interest at time of sale"
    ],
    "fees_note": "No filing fee published.",
    "claim_form_name": "Statement of Claim to Surplus Funds from Tax Deed Sale",
@@ -758,7 +755,7 @@
     },
     {
      "title": "Assemble supporting documents",
-     "body": "Include proof you were the record owner or a lienholder at the time of the sale and photo ID as the packet instructs.",
+     "body": "Include proof you were the record owner or a lienholder at the time of the sale and a copy of your valid U.S. government-issued ID or foreign passport. Claims without it are not accepted.",
      "source_url": "https://www.gwinnetttaxcommissioner.com/documents/d/egov/excessfundspacket?download=true"
     },
     {
