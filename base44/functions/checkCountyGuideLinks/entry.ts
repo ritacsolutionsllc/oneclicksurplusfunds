@@ -63,18 +63,24 @@ Deno.serve(async (req) => {
     const status = await mapLimit([...all], CONCURRENCY, check);
     const now = new Date().toISOString();
     let brokenGuides = 0;
+    let updateErrors = 0;
     for (const g of guides) {
       const broken = perGuide.get(g.id).filter((u) => BROKEN(status.get(u)));
       if (broken.length) brokenGuides++;
-      await svc.entities.CountyGuide.update(g.id, {
-        last_link_check_at: now,
-        link_check_status: broken.length ? 'broken_links' : 'ok',
-        broken_links: broken.map((u) => `${status.get(u)} ${u}`),
-      });
+      try {
+        await svc.entities.CountyGuide.update(g.id, {
+          last_link_check_at: now,
+          link_check_status: broken.length ? 'broken_links' : 'ok',
+          broken_links: broken.map((u) => `${status.get(u)} ${u}`),
+        });
+      } catch (e) {
+        updateErrors++;
+        console.error(`checkCountyGuideLinks: update failed for ${g.slug}:`, e?.message || e);
+      }
     }
 
     const blocked = [...all].filter((u) => [401, 403, 429].includes(status.get(u)));
-    return Response.json({ ok: true, guides: guides.length, urls: all.size, broken_guides: brokenGuides, blocked_to_bots: blocked.length });
+    return Response.json({ ok: true, guides: guides.length, urls: all.size, broken_guides: brokenGuides, update_errors: updateErrors, blocked_to_bots: blocked.length });
   } catch (error) {
     console.error('checkCountyGuideLinks error:', error);
     return Response.json({ error: 'Link check failed' }, { status: 500 });
