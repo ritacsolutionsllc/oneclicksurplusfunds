@@ -591,7 +591,10 @@ async function processSource(base44, monitor, now) {
 
     console.log(`Monitor ${monitor.id} (${monitor.county_name}): ${rawLeads.length} candidates via ${method}`);
 
-    let created = 0, dupes = 0;
+    let created = 0, dupes = 0, insertErrors = 0;
+    // Explicit de-duplication: entities have no unique constraint, so check the hash
+    // against this run and the database before inserting.
+    const seenHashes = new Set();
 
     for (const raw of rawLeads) {
       const lead = normalizeLead(raw, monitor);
@@ -605,7 +608,11 @@ async function processSource(base44, monitor, now) {
       // to avoid any spread-related null slipping past schema validation.
       if (!lead.surplus_amount) continue;
 
-      // Try-insert only — no pre-check needed (DB unique constraint handles dupes)
+      if (seenHashes.has(dedupe_hash)) { dupes++; continue; }
+      seenHashes.add(dedupe_hash);
+      const existing = await base44.asServiceRole.entities.SurplusLead.filter({ dedupe_hash }, '-created_date', 1).catch(() => []);
+      if (existing.length) { dupes++; continue; }
+
       try {
         await base44.asServiceRole.entities.SurplusLead.create({
           owner_name:         lead.owner_name,
@@ -629,8 +636,9 @@ async function processSource(base44, monitor, now) {
           tag:                tagLead(lead, score),
         });
         created++;
-      } catch (_) {
-        dupes++;
+      } catch (insertErr) {
+        insertErrors++;
+        if (insertErrors <= 3) console.warn(`Lead insert failed (${monitor.county_name}): ${String(insertErr?.message || insertErr).slice(0, 300)}`);
       }
     }
 
@@ -655,7 +663,8 @@ async function processSource(base44, monitor, now) {
       best_parser:        method !== 'none' ? method : (monitor.best_parser || null),
     });
 
-    return { created, dupes };
+    if (insertErrors) console.warn(`Monitor ${monitor.id}: ${insertErrors} lead inserts failed`);
+    return { created, dupes, insert_errors: insertErrors };
 
   } catch (err) {
     console.error(`Monitor ${monitor.id} (${monitor.county_name}):`, err.message);
