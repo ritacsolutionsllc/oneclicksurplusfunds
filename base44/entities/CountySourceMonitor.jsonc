@@ -154,6 +154,14 @@
       "type": "string",
       "description": "Replacement URL proposed by self-healing; needs review before it replaces monitor_url"
     },
+    "url_template": {
+      "type": "string",
+      "description": "For counties that rename the file each update. Tokens {MM} {M} {DD} {YY} {YYYY} {Month} {Mon}; first day of current and previous 3 months tried, newest first. Separate alternatives with ' || '."
+    },
+    "extraction_profile": {
+      "type": "string",
+      "description": "JSON column mapping for spreadsheet sources, e.g. {\"format\":\"xlsx\",\"amount\":\"Deposit\",\"owner\":[\"Defendant/Last\",\"Defendant/First\"],\"owner_format\":\"last_first\",\"case\":\"Case Number\",\"date\":\"Disp Date\"}"
+    },
     "notes": {
       "type": "string",
       "maxLength": 1000
