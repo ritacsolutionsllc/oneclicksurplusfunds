@@ -69,6 +69,7 @@ import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
 import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
 import ClaimantPortal from '@/pages/ClaimantPortal';
 import ClaimantLookup from '@/pages/ClaimantLookup';
+import Connect from '@/pages/Connect';
 import DocGenerator from '@/pages/DocGenerator';
 import SurplusCalculator from '@/pages/SurplusCalculator';
 import PayoffCalculator from '@/pages/PayoffCalculator';
@@ -131,6 +132,8 @@ const AuthenticatedApp = () => {
       <Route path="/portal" element={<ClaimantPortal />} />
       {/* Public claimant acquisition page — parcel ID surplus lookup */}
       <Route path="/find-funds" element={<ClaimantLookup />} />
+      {/* Agent connection instructions (MCP) */}
+      <Route path="/connect" element={<Connect />} />
 
       {/* MCP OAuth consent — outside ProtectedRoute; handles signed-out case itself */}
       <Route path="/oauth/consent" element={<OAuthConsent />} />
