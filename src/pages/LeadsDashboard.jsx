@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Search, TrendingUp, Zap, ArrowRight, RefreshCw, Loader2, Filter, Star, Clock, DollarSign } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+import { markLeadContacted } from '@/lib/leadTasks';
 
 const STATUS_COLORS = {
   new:         'bg-muted text-muted-foreground',
@@ -93,6 +94,17 @@ export default function LeadsDashboard() {
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }) => base44.entities.SurplusLead.update(id, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['surplus_leads'] }),
+    onError: () => toast.error('Could not update lead status'),
+  });
+
+  // Deal Assistant "contact" flow: marks the lead contacted AND auto-schedules a 3-day follow-up task.
+  const contactedMutation = useMutation({
+    mutationFn: (lead) => markLeadContacted(lead),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['surplus_leads'] });
+      qc.invalidateQueries({ queryKey: ['tasks'] });
+      toast.success('Marked contacted — 3-day follow-up scheduled');
+    },
     onError: () => toast.error('Could not update lead status'),
   });
 
@@ -306,8 +318,14 @@ export default function LeadsDashboard() {
                           </Button>
                         )}
                         {lead.status !== 'contacted' && (
-                          <Button size="sm" variant="outline" className="text-xs" onClick={() => updateStatusMutation.mutate({ id: lead.id, status: 'contacted' })}>
-                            Mark contacted
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs"
+                            disabled={contactedMutation.isPending && contactedMutation.variables?.id === lead.id}
+                            onClick={() => contactedMutation.mutate(lead)}
+                          >
+                            {contactedMutation.isPending && contactedMutation.variables?.id === lead.id ? 'Scheduling…' : 'Mark contacted'}
                           </Button>
                         )}
                       </div>

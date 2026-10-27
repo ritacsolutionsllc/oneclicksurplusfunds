@@ -98,6 +98,10 @@ const PUBLIC_META = {
     description: 'Verify property ownership and pull public assessor records by address or parcel ID before filing a surplus funds claim.',
     noindex: true, // Pro tool — not for search indexing
   },
+  '/find-funds': {
+    title: `Check If You're Owed Surplus Funds — Free Parcel Lookup | ${BRAND}`,
+    description: 'Enter your parcel ID to instantly check for pending surplus funds from a tax sale or foreclosure. Free, secure, no obligation. See your eligible amount and claim deadline.',
+  },
 };
 
 // Public dynamic route prefixes → templated metadata from the slug

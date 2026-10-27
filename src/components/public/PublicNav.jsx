@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 const LINKS = [
   { to: '/how-it-works', label: 'How It Works' },
+  { to: '/find-funds', label: 'Find My Funds' },
   { to: '/states', label: 'State Directory' },
   { to: '/pricing', label: 'Pricing' },
   { to: '/knowledge-base', label: 'Knowledge Base' },

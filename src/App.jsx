@@ -67,6 +67,7 @@ import CountyRuleEditor from '@/pages/CountyRuleEditor';
 import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
 import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
 import ClaimantPortal from '@/pages/ClaimantPortal';
+import ClaimantLookup from '@/pages/ClaimantLookup';
 import DocGenerator from '@/pages/DocGenerator';
 import SurplusCalculator from '@/pages/SurplusCalculator';
 import PayoffCalculator from '@/pages/PayoffCalculator';
@@ -122,6 +123,8 @@ const AuthenticatedApp = () => {
       <Route path="/sign/:token" element={<Sign />} />
       {/* Claimant read-only status portal (tokenized link, no auth required) */}
       <Route path="/portal" element={<ClaimantPortal />} />
+      {/* Public claimant acquisition page — parcel ID surplus lookup */}
+      <Route path="/find-funds" element={<ClaimantLookup />} />
 
       {/* ── AUTH ROUTES ── */}
       <Route path="/login" element={<Login />} />

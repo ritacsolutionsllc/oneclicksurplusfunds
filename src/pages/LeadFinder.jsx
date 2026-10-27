@@ -35,6 +35,7 @@ import PullToRefresh from '@/components/common/PullToRefresh';
 import MobileSelect from '@/components/common/MobileSelect';
 import { useQueryClient } from '@tanstack/react-query';
 import { trackEvent, EVENTS } from '@/lib/analytics';
+import { ensureFollowupTask } from '@/lib/leadTasks';
 
 const PAGE_SIZE = 25;
 
@@ -159,12 +160,22 @@ export default function LeadFinder() {
       for (const id of ids) {
         await base44.entities.SurplusLead.update(id, { status: newStatus });
       }
+      // When moving leads to Contacted, auto-schedule a 3-day follow-up task for each.
+      if (newStatus === 'contacted') {
+        const snapshots = allLeads.filter((l) => ids.includes(l.id));
+        await Promise.allSettled(snapshots.map((l) => ensureFollowupTask(l)));
+      }
       return ids.length;
     },
     onSuccess: (n, newStatus) => {
-      toast.success(`Updated ${n} lead${n === 1 ? '' : 's'} to "${newStatus.replace('_', ' ')}"`);
+      toast.success(
+        newStatus === 'contacted'
+          ? `Marked ${n} contacted — 3-day follow-ups scheduled`
+          : `Updated ${n} lead${n === 1 ? '' : 's'} to "${newStatus.replace('_', ' ')}"`
+      );
       setSelectedIds(new Set());
       queryClient.invalidateQueries({ queryKey: ['shared_surplus_leads'] });
+      if (newStatus === 'contacted') queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
     onError: () => toast.error('Could not update some leads. Please try again.'),
   });

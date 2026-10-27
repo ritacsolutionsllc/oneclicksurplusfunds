@@ -9,7 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, Workflow, TrendingUp, PenLine, FileText, AlertTriangle, Send, CheckCircle2, Clock } from 'lucide-react';
+import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, TrendingUp, PenLine, FileText, AlertTriangle, Send, CheckCircle2, Clock } from 'lucide-react';
 import BulkDocActions from '@/components/workspace/BulkDocActions';
 import BulkSignDocs from '@/components/workspace/BulkSignDocs';
 import SignaturesView from '@/components/workspace/SignaturesView';
@@ -17,7 +17,6 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ExportClaimsButton from '@/components/workspace/ExportClaimsButton';
 import CalendarSyncPanel from '@/components/calendar/CalendarSyncPanel';
-import ClaimsKanban from '@/components/workspace/ClaimsKanban';
 import ClaimStatusBoard from '@/components/workspace/ClaimStatusBoard';
 import WorkspaceSummary from '@/components/workspace/WorkspaceSummary';
 import WorkspaceToolbar from '@/components/workspace/WorkspaceToolbar';
@@ -39,10 +38,10 @@ export default function Workspace() {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
-  const VALID_VIEWS = ['status', 'kanban', 'list', 'signatures', 'deficiencies', 'templates'];
+  const VALID_VIEWS = ['kanban', 'list', 'signatures', 'deficiencies', 'templates'];
   const [view, setViewState] = useState(() => {
     const v = searchParams.get('view');
-    return VALID_VIEWS.includes(v) ? v : 'status';
+    return VALID_VIEWS.includes(v) ? v : 'kanban';
   });
 
   // Keep the view in sync with the URL so links like "?view=list" work.
@@ -55,7 +54,7 @@ export default function Workspace() {
   const setView = (v) => {
     setViewState(v);
     const next = new URLSearchParams(searchParams);
-    if (v === 'status') next.delete('view');
+    if (v === 'kanban') next.delete('view');
     else next.set('view', v);
     setSearchParams(next, { replace: true });
   };
@@ -220,13 +219,6 @@ export default function Workspace() {
             <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
               <button
                 type="button"
-                onClick={() => setView('status')}
-                className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'status' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
-              >
-                <Workflow className="w-3.5 h-3.5" /> Status
-              </button>
-              <button
-                type="button"
                 onClick={() => setView('kanban')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'kanban' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -310,13 +302,13 @@ export default function Workspace() {
           </div>
         )}
 
-        {view === 'status' ? (
+        {view === 'kanban' ? (
           <section>
             <div className="flex items-end justify-between mb-5 flex-wrap gap-2">
               <div>
-                <h2 className="font-display text-2xl">Claim status board</h2>
+                <h2 className="font-display text-2xl">Pipeline board</h2>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Every claim, from initial research to final payout. Drag a card to advance its stage.
+                  Drag claims across stages — research, outreach, agreement, filing, and payout — to track progress visually.
                 </p>
               </div>
             </div>
@@ -337,28 +329,6 @@ export default function Workspace() {
               />
             ) : (
               <ClaimStatusBoard claims={filteredClaims} agreements={agreements} />
-            )}
-          </section>
-        ) : view === 'kanban' ? (
-          <section>
-            <h2 className="font-display text-2xl mb-5">Pipeline</h2>
-            {isLoading ? (
-              <div className="text-muted-foreground">Loading…</div>
-            ) : claims.length === 0 ? (
-              <EmptyState
-                icon={Briefcase}
-                title="No claims yet"
-                description="Find a lead, build out a claim, and work it through to payout."
-                action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
-              />
-            ) : filteredClaims.length === 0 ? (
-              <EmptyState
-                icon={Briefcase}
-                title="No claims match your filters"
-                description="Try clearing search, status, or priority filters above."
-              />
-            ) : (
-              <ClaimsKanban claims={filteredClaims} />
             )}
           </section>
         ) : (

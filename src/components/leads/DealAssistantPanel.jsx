@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, MessageSquare, Phone, FileText, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, MessageSquare, Phone, FileText, CheckCircle2, Loader2 } from 'lucide-react';
+import { markLeadContacted } from '@/lib/leadTasks';
 
 /**
  * Inline "Next Best Action" panel for a lead or claim.
@@ -10,16 +11,28 @@ import { ArrowRight, MessageSquare, Phone, FileText, CheckCircle2 } from 'lucide
  */
 export default function DealAssistantPanel({ lead, onAction }) {
   const action = getNextAction(lead);
+  const [busy, setBusy] = useState(false);
 
   if (!action) return null;
+
+  // When the recommended action is first contact, mark the lead contacted and
+  // auto-schedule a 3-day follow-up task before notifying the parent.
+  const handleAction = async (key) => {
+    if (key === 'contact' && lead?.id) {
+      setBusy(true);
+      try { await markLeadContacted(lead); } catch (_) { /* parent will surface errors */ }
+      setBusy(false);
+    }
+    onAction?.(key);
+  };
 
   return (
     <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
       <div className="text-[10px] tracking-widest uppercase text-primary mb-1">Next step</div>
       <div className="font-semibold text-foreground mb-1">{action.label}</div>
       <p className="text-sm text-muted-foreground mb-3">{action.reason}</p>
-      <Button size="sm" onClick={() => onAction?.(action.key)}>
-        <action.icon className="w-4 h-4 mr-1.5" />
+      <Button size="sm" disabled={busy} onClick={() => handleAction(action.key)}>
+        {busy ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <action.icon className="w-4 h-4 mr-1.5" />}
         {action.cta} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
       </Button>
     </div>

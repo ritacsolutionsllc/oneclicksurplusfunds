@@ -40,6 +40,9 @@ export const EVENTS = {
   CHECKOUT_FAILED: 'checkout_failed',
   PURCHASE_COMPLETED: 'purchase_completed',
   CRITICAL_ERROR: 'critical_error',
+  // Claimant Portal acquisition
+  CLAIMANT_LOOKUP: 'claimant_lookup',
+  CLAIMANT_INQUIRY_SUBMITTED: 'claimant_inquiry_submitted',
 };
 
 const fired = new Set();
