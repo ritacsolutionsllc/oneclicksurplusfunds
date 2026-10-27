@@ -509,7 +509,9 @@
       },
       "SurplusLead": {
         "operations": [
-          "read"
+          "read",
+          "update",
+          "delete"
         ],
         "description": null
       },
