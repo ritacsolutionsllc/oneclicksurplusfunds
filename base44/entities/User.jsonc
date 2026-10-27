@@ -15,40 +15,115 @@
     },
     "plan": {
       "type": "string",
-      "description": "User's subscription plan"
+      "description": "User's subscription plan Locked: only admins or the service role (billing webhook, admin tools) may set it.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "referral_code": {
       "type": "string",
-      "description": "Unique shareable referral code for this user"
+      "description": "Unique shareable referral code for this user Locked: only admins or the service role (billing webhook, admin tools) may set it.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "referred_by_user_id": {
       "type": "string",
-      "description": "User id of the referrer, if this user signed up through a referral"
+      "description": "User id of the referrer, if this user signed up through a referral Locked: only admins or the service role (billing webhook, admin tools) may set it.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "referred_by_code": {
       "type": "string",
-      "description": "Referral code used during signup"
+      "description": "Referral code used during signup Locked: only admins or the service role (billing webhook, admin tools) may set it.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "referral_attributed_at": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      },
+      "description": "Locked: only admins or the service role (billing webhook, admin tools) may set it."
     },
     "manual_pro_access_until": {
       "type": "string",
       "format": "date-time",
-      "description": "Manual Pro access expiration date granted by support/admin"
+      "description": "Manual Pro access expiration date granted by support/admin Locked: only admins or the service role (billing webhook, admin tools) may set it.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "manual_pro_access_reason": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      },
+      "description": "Locked: only admins or the service role (billing webhook, admin tools) may set it."
     },
     "stripe_customer_id": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      },
+      "description": "Locked: only admins or the service role (billing webhook, admin tools) may set it."
     },
     "stripe_subscription_id": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      },
+      "description": "Locked: only admins or the service role (billing webhook, admin tools) may set it."
     },
     "stripe_subscription_status": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      },
+      "description": "Locked: only admins or the service role (billing webhook, admin tools) may set it."
     },
     "welcomeEmailSentAt": {
       "type": "string",
