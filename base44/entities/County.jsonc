@@ -100,23 +100,279 @@
     },
     "pro_tip": {
       "type": "string",
-      "description": "Field-tested pro tip for working this county"
+      "description": "Field-tested pro tip for working this county",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "helpful_info": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "template_bundle": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "recommended_docs": {
       "type": "string",
-      "description": "Semicolon-separated list of recommended documents"
+      "description": "Semicolon-separated list of recommended documents",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "starter_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "starter_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "deadline_note": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "workflow_note": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "is_template": {
       "type": "boolean",
@@ -135,14 +391,96 @@
     },
     "common_pitfalls": {
       "type": "string",
-      "description": "Operator-written warnings about things that commonly go wrong in this county."
+      "description": "Operator-written warnings about things that commonly go wrong in this county.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "related_lesson_slugs": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Slugs of lessons most relevant to this county playbook."
+      "description": "Slugs of lessons most relevant to this county playbook.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     },
     "county_website": {
       "type": "string",
@@ -237,7 +575,48 @@
     },
     "form_notes": {
       "type": "string",
-      "description": "Special notes about this county's forms or filing process"
+      "description": "Special notes about this county's forms or filing process",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "pro_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_monthly"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "agency_annual"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_pro"
+              }
+            },
+            {
+              "user_condition": {
+                "data.plan": "lifetime_agency"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "required": [
