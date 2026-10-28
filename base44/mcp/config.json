@@ -127,9 +127,7 @@
       },
       "County": {
         "operations": [
-          "read",
-          "update",
-          "delete"
+          "read"
         ],
         "description": null
       },
@@ -213,9 +211,7 @@
       },
       "CountySourceMonitor": {
         "operations": [
-          "read",
-          "update",
-          "delete"
+          "read"
         ],
         "description": null
       },
@@ -509,8 +505,7 @@
       },
       "SurplusLead": {
         "operations": [
-          "read",
-          "update"
+          "read"
         ],
         "description": null
       },
