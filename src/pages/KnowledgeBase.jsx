@@ -32,7 +32,7 @@ const CATEGORIES = [
       },
       {
         q: 'Can I use the platform to search for leads myself without the paid plan?',
-        a: 'Free accounts can view a masked preview of leads in demo counties. To access real leads across all 47+ states and counties, you need at minimum a Starter plan. The state directory at /states links to all official free government portals — those are always free to use directly.',
+        a: 'Free accounts can view a masked preview of leads in demo counties. To access real leads across all available states and counties, you need at minimum a Starter plan. The state directory at /states links to all official free government portals — those are always free to use directly.',
       },
     ],
   },
