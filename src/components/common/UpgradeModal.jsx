@@ -53,7 +53,7 @@ export default function UpgradeModal({ open, onClose, trigger = 'generic' }) {
         <ul className="space-y-2 mb-6">
           {[
             'Full owner details & contact info',
-            'All counties, every state',
+            'All available counties and states',
             'AI claim guidance',
             'Outreach tools & templates',
           ].map(item => (
