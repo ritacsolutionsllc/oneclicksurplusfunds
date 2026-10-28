@@ -264,7 +264,7 @@ function PaywallStep({ onComplete }) {
       <ul className="text-left space-y-2.5">
         {[
           'Full owner details — name, contact info',
-          'All counties, all states',
+          'All available counties and states',
           'AI claim guidance + outreach tools',
           'E-signatures and agreements',
           'Unlimited claim tracking',
