@@ -22,7 +22,7 @@ const PUBLIC_META = {
   },
   '/states': {
     title: 'Surplus Funds by State — Claim Deadlines, Statutes & County Directory',
-    description: 'Surplus funds recovery rules, claim deadlines, and county contact info for all 50 states. Find where excess proceeds are held and how to file a claim in your state.',
+    description: 'Surplus funds recovery rules, claim deadlines, and county contact info by state. Find where excess proceeds are held and how to file a claim in your state.',
   },
   '/leads': {
     title: 'Fresh Surplus Funds Leads — Tax Sale & Foreclosure Overages Nationwide',
