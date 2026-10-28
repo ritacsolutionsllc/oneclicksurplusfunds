@@ -24,7 +24,7 @@ const STARTER_FEATURES = [
 ];
 
 const PRO_FEATURES = [
-  'Full surplus leads database — all counties',
+  'Full surplus leads database — all available counties',
   'Real owner names + exact amounts',
   'AI Claim Assistant (next-best-action guidance)',
   'Outreach tools — scripts, templates, messaging',
