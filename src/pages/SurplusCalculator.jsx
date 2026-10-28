@@ -65,7 +65,7 @@ export default function SurplusCalculator() {
             </div>
             <h1 className="font-display text-5xl lg:text-6xl leading-tight">Surplus Funds Net Payout Calculator</h1>
             <p className="text-muted-foreground mt-5 text-lg max-w-2xl mx-auto">
-              Estimate how much you'll actually receive after recovery fees, filing costs, and notary expenses. Used by professional claim filers across all 50 states.
+              Estimate how much you'll actually receive after recovery fees, filing costs, and notary expenses.
             </p>
           </div>
         </section>
