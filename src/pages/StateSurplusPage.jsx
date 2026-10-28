@@ -67,7 +67,7 @@ export default function StateSurplusPage() {
 
   const displayName = stateName || stateUpper;
   const seoTitle = `${displayName} Surplus Funds List (2026) — Excess Proceeds by County`;
-  const seoDesc = `Find surplus funds and excess proceeds in ${displayName}. Browse all counties, updated daily from official sources.`;
+  const seoDesc = `Find surplus funds and excess proceeds in ${displayName}. Browse counties with data from official sources, updated regularly.`;
 
   const faqItems = [
     { q: `What are surplus funds in ${displayName}?`, a: `Surplus funds (excess proceeds) in ${displayName} are leftover money after a tax sale or foreclosure pays off all debts. The former property owner or their heirs may claim these funds within the state's deadline window.` },
@@ -101,8 +101,8 @@ export default function StateSurplusPage() {
               {displayName} Surplus Funds
             </h1>
             <p className="text-muted-foreground mt-4 text-lg max-w-2xl">
-              Find unclaimed surplus funds and excess proceeds across all counties in {displayName}.
-              Updated daily from official county tax sale and foreclosure records.
+              Find unclaimed surplus funds and excess proceeds across counties in {displayName}.
+              Updated regularly from official county tax sale and foreclosure records where counties publish them.
             </p>
             <div className="flex flex-wrap gap-4 mt-6 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-primary" />{counties.length} counties tracked</span>
