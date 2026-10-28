@@ -144,7 +144,7 @@ const CATEGORIES = [
     articles: [
       {
         q: 'How many counties does the platform cover?',
-        a: 'The platform covers 2,000+ counties across 47+ states. Coverage varies by state — some states have excellent public data and we have full coverage; others have limited or no digital records. The State Directory (/states) shows coverage by state.',
+        a: 'Coverage is growing and varies by state and county. Live lead data comes from verified official county sources in a growing set of states; some counties publish no digital list at all. The State Directory (/states) shows coverage by state.',
       },
       {
         q: 'What are County Playbooks?',
