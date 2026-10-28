@@ -13,7 +13,7 @@ export default function HomeTrustStrip() {
     <section className="px-5 lg:px-10 py-12 border-y border-border bg-card">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-8">
-          <div className="font-display text-2xl text-foreground">Covers 50 states · 2,000+ counties</div>
+          <div className="font-display text-2xl text-foreground">Official county sources · coverage growing</div>
           <p className="text-sm text-muted-foreground mt-1">Every list, deadline, and filing rule — tracked and kept current so you don't have to.</p>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
