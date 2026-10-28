@@ -46,7 +46,7 @@ const BENEFITS = [
 
 const STATS = [
   { value: '10×', label: 'Faster claim filing vs. manual research' },
-  { value: '2,000+', label: 'Counties with verified playbooks' },
+  { value: '15+', label: 'County claim guides with cited sources' },
   { value: '$0', label: 'Extra cost for e-signatures & doc vault' },
   { value: '47', label: 'States covered in the lead database' },
 ];
