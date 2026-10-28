@@ -10,7 +10,7 @@ const FEATURES = [
     icon: Search,
     tone: 'info',
     title: 'Lead Discovery',
-    text: '2,000+ county surplus lists monitored automatically. Filter by state, value, and difficulty.',
+    text: 'Official county surplus lists monitored automatically. Filter by state, value, and difficulty.',
   },
   {
     icon: Briefcase,
@@ -108,7 +108,7 @@ export default function HomeFeatureGrid() {
         {/* Outcome steps */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
           {[
-            { icon: Search, tone: 'info', step: '01', title: 'Find real surplus funds', text: 'Updated daily from 2,000+ official county sources. Filter by state, value, and deadline.' },
+            { icon: Search, tone: 'info', step: '01', title: 'Find real surplus funds', text: 'Updated regularly from official county sources. Filter by state, value, and deadline.' },
             { icon: Map, tone: 'warning', step: '02', title: 'See exactly what to do next', text: 'AI-powered next-action guidance and county playbooks walk you through every step.' },
             { icon: Send, tone: 'new', step: '03', title: 'Contact owners with proven scripts', text: 'Pre-built outreach templates, contact logging, and e-signature agreements.' },
             { icon: BarChart3, tone: 'success', step: '04', title: 'Track claims from start to payout', text: 'Full pipeline from intake to disbursement. Know exactly where every deal stands.' },
