@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Search, Fingerprint, Briefcase, Send, FileSignature, Map } from 'lucide-react';
 
 const PILLARS = [
-  { icon: Search, tone: 'info', title: 'Find opportunities', text: 'Monitor 2,000+ county surplus lists automatically. Filter by state, value, and filing difficulty.' },
+  { icon: Search, tone: 'info', title: 'Find opportunities', text: 'Monitor official county surplus lists automatically. Filter by state, value, and filing difficulty.' },
   { icon: Fingerprint, tone: 'new', title: 'Qualify & research', text: 'OSINT tools, skip-tracing, and AI enrichment to verify owners, heirs, and contact paths.' },
   { icon: Briefcase, tone: 'warning', title: 'Work the claim', text: '18-stage guided pipeline with drag-and-drop Kanban, deadline alerts, and auto-task generation.' },
   { icon: Send, tone: 'teal', title: 'Contact claimants', text: 'Stage-aware outreach templates, contact history, automated follow-up reminders, and claimant messaging.' },
