@@ -48,7 +48,7 @@ const STATS = [
   { value: '10×', label: 'Faster claim filing vs. manual research' },
   { value: '15+', label: 'County claim guides with cited sources' },
   { value: '$0', label: 'Extra cost for e-signatures & doc vault' },
-  { value: '47', label: 'States covered in the lead database' },
+  { value: '10', label: 'States with verified official lead sources' },
 ];
 
 export default function HomeProBenefits() {
