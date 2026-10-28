@@ -79,7 +79,7 @@ export default function HomeHero() {
               <PreviewCard icon={Briefcase} tone="new" title="Claim Workspace" line="Inyo, CA — Stage: Outreach · Next: send fee agreement" />
               <div className="grid grid-cols-2 gap-3">
                 <PreviewCard icon={GraduationCap} tone="warning" title="Learn" line="County Playbooks · 3 lessons left" compact />
-                <PreviewCard icon={TrendingUp} tone="success" title="Recovered" line="$214,500 YTD" compact />
+                <PreviewCard icon={TrendingUp} tone="success" title="Track recoveries" line="Per-claim status" compact />
               </div>
             </div>
           </div>
