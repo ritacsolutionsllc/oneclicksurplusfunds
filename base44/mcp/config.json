@@ -127,9 +127,7 @@
       },
       "County": {
         "operations": [
-          "read",
-          "create",
-          "update"
+          "read"
         ],
         "description": null
       },
@@ -213,9 +211,7 @@
       },
       "CountySourceMonitor": {
         "operations": [
-          "read",
-          "create",
-          "update"
+          "read"
         ],
         "description": null
       },
