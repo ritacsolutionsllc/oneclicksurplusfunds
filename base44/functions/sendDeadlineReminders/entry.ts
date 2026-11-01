@@ -1,113 +1,140 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-// Runs daily — sends email alerts for claims with deadlines exactly 3 days away
+// Two-tier claim deadline alerts. Safe to run hourly:
+//   urgent — deadline within 2 days (≤48h): high-priority filing task + email
+//   filing — deadline 3–14 days out: medium-priority filing task + email
+// Each (claim, tier, deadline) creates at most one task and one email, keyed by Task.auto_key,
+// so repeated runs never duplicate. Scheduler (no user token) or admins only.
+
+const URGENT_DAYS = 2;
+const FILING_DAYS = 14;
+const CLOSED_STAGES = new Set(['approved', 'denied', 'payment_pending', 'paid', 'closed', 'expired']);
+const CLOSED_STATUSES = new Set(['paid', 'closed', 'rejected']);
+const APP_URL = (Deno.env.get('APP_URL') || 'https://surplusclickit.com').replace(/\/+$/, '');
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => (Number(n) > 0 ? `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
+
+function daysUntil(dateStr, now) {
+  const d = String(dateStr || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.round((Date.parse(`${d}T00:00:00Z`) - today) / 86400000);
+}
+
+function tierFor(days) {
+  if (days === null || days < 0) return null;
+  if (days <= URGENT_DAYS) return 'urgent';
+  if (days <= FILING_DAYS) return 'filing';
+  return null;
+}
+
+function emailHtml(items) {
+  const rows = items.map(({ claim, days, tier }) => `
+    <tr>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${esc(claim.owner_name) || '—'}</td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${esc(claim.county_name) || '—'}${claim.state ? `, ${esc(claim.state)}` : ''}</td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${money(claim.amount)}</td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;${tier === 'urgent' ? 'color:#b91c1c;font-weight:600;' : ''}">${esc(String(claim.deadline_date).slice(0, 10))} (${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'}`})</td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;"><a href="${APP_URL}/workspace/${encodeURIComponent(claim.id)}" style="color:#2563eb;">Open claim</a></td>
+    </tr>`).join('');
+  return `
+    <div style="font-family:-apple-system,Segoe UI,sans-serif;max-width:680px;margin:0 auto;color:#111827;">
+      <h2 style="margin:0 0 8px;">Claim filing deadlines coming up</h2>
+      <p style="margin:0 0 16px;color:#374151;">A filing task was added to your workspace for each claim below.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead><tr style="background:#f9fafb;text-align:left;">
+          <th style="padding:8px;">Owner</th><th style="padding:8px;">County</th><th style="padding:8px;">Amount</th><th style="padding:8px;">Deadline</th><th style="padding:8px;"></th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p style="margin:20px 0 0;font-size:12px;color:#6b7280;">SurplusClickIT · automated deadline alert · <a href="${APP_URL}/workspace" style="color:#6b7280;">Manage claims</a></p>
+    </div>`;
+}
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    let caller = null;
+    try { caller = await base44.auth.me(); } catch (_) { /* scheduler: no user token */ }
+    if (caller && caller.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
-    // This is a scheduled/service function — use service role
-    const allClaims = await base44.asServiceRole.entities.Claim.list('-deadline_date', 1000);
-
+    const svc = base44.asServiceRole;
     const now = new Date();
-    const targetDate = new Date(now);
-    targetDate.setDate(targetDate.getDate() + 3);
-    const targetStr = targetDate.toISOString().split('T')[0]; // YYYY-MM-DD
-
-    // Find claims with a deadline in exactly 3 days and still active
-    const dueIn3Days = allClaims.filter((c) => {
-      if (!c.deadline_date) return false;
-      const dl = c.deadline_date.split('T')[0];
-      const activeStatuses = ['intake', 'researching', 'outreach', 'packet_prep', 'submitted', 'awaiting_response'];
-      return dl === targetStr && activeStatuses.includes(c.status);
-    });
-
-    if (dueIn3Days.length === 0) {
-      return Response.json({ sent: 0, message: 'No deadlines in 3 days' });
+    const claims = await svc.entities.Claim.list('deadline_date', 2000);
+    const due = [];
+    for (const c of claims) {
+      if (!c.deadline_date || CLOSED_STAGES.has(c.claim_stage) || CLOSED_STATUSES.has(c.status)) continue;
+      const days = daysUntil(c.deadline_date, now);
+      const tier = tierFor(days);
+      if (tier) due.push({ claim: c, days, tier, key: `deadline:${c.id}:${tier}:${String(c.deadline_date).slice(0, 10)}` });
     }
+    if (!due.length) return Response.json({ ok: true, due: 0, tasks_created: 0, emails_sent: 0 });
 
-    // Group by creator (user) to send one email per user
-    const byUser = {};
-    for (const claim of dueIn3Days) {
-      const uid = claim.created_by_id || 'unknown';
-      if (!byUser[uid]) byUser[uid] = [];
-      byUser[uid].push(claim);
-    }
+    const userCache = new Map();
+    const loadUser = async (id) => {
+      if (!id) return null;
+      if (!userCache.has(id)) {
+        let u = null;
+        try { u = (await svc.entities.User.filter({ id }))[0] || null; } catch (e) { console.warn(`user ${id} lookup failed: ${e?.message || e}`); }
+        userCache.set(id, u);
+      }
+      return userCache.get(id);
+    };
 
-    const appBaseUrl = 'https://superagent-b2d614b7.base44.app';
-    let sent = 0;
-
-    for (const [userId, userClaims] of Object.entries(byUser)) {
-      // Get user email
-      let userEmail = null;
+    let created = 0, errors = 0;
+    const newByUser = new Map();
+    for (const item of due) {
+      const { claim, days, tier, key } = item;
       try {
-        const users = await base44.asServiceRole.entities.User.filter({ id: userId });
-        userEmail = users[0]?.email;
-      } catch (_) { /* skip */ }
-      if (!userEmail) continue;
-
-      const rows = userClaims.map((c) => {
-        const claimUrl = `${appBaseUrl}/workspace/${c.id}`;
-        const amount = c.surplus_amount ? `$${Number(c.surplus_amount).toLocaleString()}` : '—';
-        return `
-          <tr>
-            <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;">${c.owner_name || '—'}</td>
-            <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;">${c.county_name || '—'}${c.state ? `, ${c.state}` : ''}</td>
-            <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;">${amount}</td>
-            <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;">
-              <a href="${claimUrl}" style="color:#3b82f6;text-decoration:none;font-weight:600;">Open Claim →</a>
-            </td>
-          </tr>`;
-      }).join('');
-
-      const html = `
-        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:640px;margin:0 auto;color:#111827;">
-          <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:28px 32px;border-radius:12px 12px 0 0;">
-            <h1 style="color:#fff;margin:0;font-size:22px;font-weight:700;">⏰ Deadline Alert — 3 Days Remaining</h1>
-            <p style="color:#bfdbfe;margin:8px 0 0;font-size:14px;">You have ${userClaims.length} claim${userClaims.length > 1 ? 's' : ''} with filing deadlines in 3 days.</p>
-          </div>
-          <div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;">
-            <p style="color:#374151;margin:0 0 20px;">Take action now to avoid missing these filing windows:</p>
-            <table style="width:100%;border-collapse:collapse;font-size:14px;">
-              <thead>
-                <tr style="background:#f9fafb;">
-                  <th style="padding:10px 8px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;">Owner</th>
-                  <th style="padding:10px 8px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;">County</th>
-                  <th style="padding:10px 8px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;">Amount</th>
-                  <th style="padding:10px 8px;text-align:left;font-weight:600;color:#374151;border-bottom:2px solid #e5e7eb;">Action</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
-            <div style="margin-top:28px;padding:16px;background:#fef3c7;border-radius:8px;border:1px solid #fde68a;">
-              <p style="margin:0;font-size:13px;color:#92400e;">
-                <strong>⚠️ Don't miss it:</strong> Filing deadline is <strong>${targetStr}</strong>. Make sure your claim packet is complete and submitted on time.
-              </p>
-            </div>
-            <div style="margin-top:24px;text-align:center;">
-              <a href="${appBaseUrl}/workspace" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;">
-                Open Workspace →
-              </a>
-            </div>
-          </div>
-          <div style="padding:16px 32px;background:#f9fafb;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;">
-            <p style="margin:0;font-size:12px;color:#9ca3af;text-align:center;">
-              OneClick Surplus Funds · Automated deadline reminder · <a href="${appBaseUrl}/workspace" style="color:#6b7280;">Manage claims</a>
-            </p>
-          </div>
-        </div>`;
-
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: userEmail,
-        subject: `⏰ Action Required: ${userClaims.length} filing deadline${userClaims.length > 1 ? 's' : ''} in 3 days`,
-        body: html,
-      });
-      sent++;
+        const existing = await svc.entities.Task.filter({ auto_key: key }, '-created_date', 1);
+        if (existing.length) continue;
+        const owner = await loadUser(claim.created_by_id);
+        await svc.entities.Task.create({
+          team_id: owner?.team_id || owner?.email || claim.team_id || claim.created_by_id || 'system',
+          claim_id: claim.id,
+          type: 'filing',
+          title: tier === 'urgent'
+            ? `URGENT: file ${claim.owner_name || 'claim'} — deadline ${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}`
+            : `File ${claim.owner_name || 'claim'} before ${String(claim.deadline_date).slice(0, 10)}`,
+          due_date: String(claim.deadline_date).slice(0, 10),
+          priority: tier === 'urgent' ? 'high' : 'medium',
+          description: `${claim.county_name || ''}${claim.state ? `, ${claim.state}` : ''} — ${money(claim.amount)}. Auto-created from the claim deadline.`.slice(0, 1000),
+          source: 'system',
+          auto_key: key,
+        });
+        created++;
+        if (owner?.email) {
+          if (!newByUser.has(owner.email)) newByUser.set(owner.email, []);
+          newByUser.get(owner.email).push(item);
+        }
+      } catch (e) {
+        errors++;
+        console.error(`deadline task for claim ${claim.id} failed: ${e?.message || e}`);
+      }
     }
 
-    return Response.json({ sent, claimsAlerted: dueIn3Days.length });
+    let emailed = 0;
+    for (const [to, items] of newByUser) {
+      const urgent = items.filter((i) => i.tier === 'urgent').length;
+      try {
+        await svc.integrations.Core.SendEmail({
+          to,
+          subject: urgent
+            ? `Action required: ${urgent} claim deadline${urgent === 1 ? '' : 's'} within 48 hours`
+            : `${items.length} claim deadline${items.length === 1 ? '' : 's'} in the next 2 weeks`,
+          body: emailHtml(items.sort((a, b) => a.days - b.days)),
+        });
+        emailed++;
+      } catch (e) {
+        errors++;
+        console.error(`deadline email to user failed: ${e?.message || e}`);
+      }
+    }
+
+    return Response.json({ ok: true, due: due.length, tasks_created: created, emails_sent: emailed, errors });
   } catch (error) {
     console.error('sendDeadlineReminders error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Deadline reminder run failed' }, { status: 500 });
   }
 });
