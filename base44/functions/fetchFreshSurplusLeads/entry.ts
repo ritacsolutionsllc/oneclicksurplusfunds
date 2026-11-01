@@ -327,6 +327,53 @@ ${chunk}`,
   return out;
 }
 
+// ─── VISION PARSER (scanned PDFs and published images) ───────────────────────
+// Many clerks publish their surplus list as a scanned PDF or a PNG/JPG image, which has
+// no text layer to regex or chunk. Those documents are read by the model directly from the
+// source URL. Rows are still filtered to plausible amounts and named owners.
+const MAX_VISION_PARSE_PER_RUN = 8;
+let visionParsesUsed = 0;
+
+async function visionParse(url, base44) {
+  if (visionParsesUsed >= MAX_VISION_PARSE_PER_RUN) {
+    console.log(`Vision extraction budget reached — skipping ${url}`);
+    return [];
+  }
+  visionParsesUsed++;
+  try {
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: `This file is an official county list of unclaimed tax-sale surplus funds / excess proceeds.
+Extract one record per listed property/case. Rules:
+- owner_name = the FORMER property owner / defendant / "formerly in the name of" party. NEVER the buyer, bidder, payor, or the county/plaintiff (in "County vs. X", the owner is X).
+- surplus_amount = the remaining unclaimed balance/excess amount for that row (not the bid or taxes). Skip rows whose remaining balance is 0 or fully claimed.
+- parcel_number = parcel/PIN/account/case number if shown. sale_date = the sale or deposit date if shown.
+- Return ONLY rows visible in the document. Never invent, merge, or guess values.`,
+      file_urls: [url],
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          leads: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                owner_name: { type: 'string' }, parcel_number: { type: 'string' },
+                surplus_amount: { type: 'number' }, sale_date: { type: 'string' }, address: { type: 'string' },
+              },
+            },
+          },
+        },
+      },
+    });
+    return (result?.leads || [])
+      .filter((l) => l?.owner_name && Number(l.surplus_amount) > MIN_AMOUNT)
+      .map((l) => ({ ...l, confidence: 0.6 }));
+  } catch (err) {
+    console.warn(`Vision extraction failed for ${url}: ${err?.message || err}`);
+    return [];
+  }
+}
+
 async function pdfToText(buffer) {
   const pdf = await getDocumentProxy(new Uint8Array(buffer));
   const { text } = await extractText(pdf, { mergePages: true });
@@ -341,13 +388,22 @@ async function adaptiveParse(buffer, contentType, monitor, base44) {
     if (!profile) return { leads: [], method: 'none', confidence: 0 }; // never guess spreadsheet columns
     return { leads: await parseSpreadsheet(buffer, profile), method: 'sheet', confidence: 0.95 };
   }
+  // Published images (PNG/JPG scans of the list) are read with vision.
+  if ((contentType || '').startsWith('image/')) {
+    const leads = await visionParse(monitor.monitor_url, base44);
+    return leads.length ? { leads, method: 'ai', confidence: 0.6 } : { leads: [], method: 'none', confidence: 0 };
+  }
+
   const isPdf = contentType.includes('pdf') || new TextDecoder().decode(new Uint8Array(buffer).slice(0, 5)) === '%PDF-';
 
   if (isPdf) {
     // Real text extraction (handles compressed streams); scanned PDFs yield no text.
     let text = '';
     try { text = await pdfToText(buffer); } catch (err) { console.warn(`PDF text extraction failed for ${monitor.id}:`, err.message); }
-    if (text.trim().length < 50) return { leads: [], method: 'none', confidence: 0 };
+    if (text.trim().length < 50) {
+      const leads = await visionParse(monitor.monitor_url, base44);
+      return leads.length ? { leads, method: 'ai', confidence: 0.6 } : { leads: [], method: 'none', confidence: 0 };
+    }
     const leads = await parseWithAI(text, base44);
     return leads.length ? { leads, method: 'ai', confidence: 0.75 } : { leads: [], method: 'none', confidence: 0 };
   }
@@ -884,6 +940,7 @@ Deno.serve(async (req) => {
     // Per-run state: module scope survives between warm invocations, so reset it here.
     robotsCache.clear();
     robotsBlocked = 0;
+    visionParsesUsed = 0;
     try {
 
     // 1. Cycle stale fresh leads → available

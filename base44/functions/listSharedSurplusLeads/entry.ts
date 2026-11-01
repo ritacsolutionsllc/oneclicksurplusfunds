@@ -15,6 +15,34 @@ const SHARED_FIELDS = [
   'is_fresh', 'added_week', 'description'
 ];
 
+// Intake health for the lead feed: last run, source coverage, and how much is new.
+async function buildIntakeStatus(base44) {
+  const svc = base44.asServiceRole;
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [runs, monitors, thisWeek, newest] = await Promise.all([
+    svc.entities.IngestionRun.list('-started_at', 5).catch(() => []),
+    svc.entities.CountySourceMonitor.filter({ active: true, authority: 'official' }, '-created_date', 2000).catch(() => []),
+    svc.entities.SurplusLead.filter({ created_date: { $gte: weekAgo } }, '-created_date', 1000).catch(() => []),
+    svc.entities.SurplusLead.list('-created_date', 1).catch(() => []),
+  ]);
+  const last = runs.find((r) => r.status !== 'skipped') || runs[0] || null;
+  return {
+    last_run: last ? {
+      status: last.status,
+      started_at: last.started_at,
+      leads_created: last.leads_created ?? 0,
+      monitors_processed: last.monitors_processed ?? 0,
+      errors: last.errors ?? 0,
+      duration_ms: last.duration_ms ?? 0,
+    } : null,
+    recent_runs: runs.map((r) => ({ status: r.status, started_at: r.started_at, leads_created: r.leads_created ?? 0 })),
+    active_sources: monitors.length,
+    monitored_counties: new Set(monitors.map((m) => m.county_slug)).size,
+    new_last_7d: thisWeek.length,
+    last_lead_at: newest[0]?.created_date || null,
+  };
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -36,10 +64,17 @@ export default async function (req) {
     if (filters.tag) query.tag = filters.tag;
     if (filters.status) query.status = filters.status;
 
-    const page = await base44.asServiceRole.entities.SurplusLead.filter(query, { sort, limit: Math.min(limit, 200), ...(cursor ? { cursor } : {}) });
+    const limitN = Math.min(limit, 200);
+    // Positional signature — this SDK build does not accept an options object here.
+    const page = await base44.asServiceRole.entities.SurplusLead.filter(query, sort, limitN);
+
+    // Normalize both shapes: this build returns a plain array, newer ones a page.
+    const rows = Array.isArray(page) ? page : (page?.items || []);
+    const next_cursor = Array.isArray(page) ? null : (page?.next_cursor ?? null);
+    const has_more = Array.isArray(page) ? rows.length >= limitN : !!page?.has_more;
 
     // Strip to shared fields only.
-    const items = (page.items || []).map((lead) => {
+    const items = rows.map((lead) => {
       const out = {};
       for (const f of SHARED_FIELDS) {
         if (lead[f] !== undefined) out[f] = lead[f];
@@ -47,7 +82,9 @@ export default async function (req) {
       return out;
     });
 
-    return Response.json({ items, next_cursor: page.next_cursor, has_more: page.has_more });
+    const intake = body.include_status ? await buildIntakeStatus(base44) : null;
+
+    return Response.json({ items, next_cursor, has_more, ...(intake ? { intake } : {}) });
   } catch (error) {
     console.error('listSharedSurplusLeads error:', error);
     return Response.json({ error: error.message }, { status: 500 });

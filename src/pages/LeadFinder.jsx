@@ -36,6 +36,7 @@ import MobileSelect from '@/components/common/MobileSelect';
 import { useQueryClient } from '@tanstack/react-query';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import { ensureFollowupTask } from '@/lib/leadTasks';
+import LeadIntakePanel from '@/components/leads/LeadIntakePanel';
 
 const PAGE_SIZE = 25;
 
@@ -68,11 +69,39 @@ export default function LeadFinder() {
     queryFn: () => base44.entities.County.list('rank', 200),
   });
 
-  const { data: allLeads = [], isLoading } = useQuery({
+  // Shared lead pool + intake health in one round trip.
+  const { data: leadFeed, isLoading } = useQuery({
     queryKey: ['shared_surplus_leads'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200 });
-      return res.data.items || [];
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200, include_status: true });
+      return { items: res.data.items || [], intake: res.data.intake || null };
+    },
+  });
+  const allLeads = leadFeed?.items || [];
+  const intake = leadFeed?.intake;
+
+  // "Scan for new leads": discover/verify county sources, then run the ingestion pass.
+  const runIntake = useMutation({
+    mutationFn: async () => {
+      const discovery = await base44.functions.invoke('bootstrapCountySources', {});
+      const ingestion = await base44.functions.invoke('fetchFreshSurplusLeads', {});
+      return { discovery: discovery?.data, ingestion: ingestion?.data };
+    },
+    onSuccess: (r) => {
+      const created = r?.ingestion?.created ?? 0;
+      const sources = r?.discovery?.created ?? 0;
+      const sourceNote = sources ? ` · ${sources} new source${sources === 1 ? '' : 's'}` : '';
+      toast.success(created > 0
+        ? `${created} new lead${created === 1 ? '' : 's'} added${sourceNote}`
+        : `Scan complete, no new filings published yet${sourceNote}`);
+      queryClient.invalidateQueries({ queryKey: ['shared_surplus_leads'] });
+    },
+    onError: (e) => {
+      if (e?.response?.status === 409) {
+        toast.info('A scan is already running. Try again in a minute.');
+      } else {
+        toast.error('Scan failed. Please try again.');
+      }
     },
   });
 
@@ -220,6 +249,13 @@ export default function LeadFinder() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-6">
+        <LeadIntakePanel
+          intake={intake}
+          canRun={user?.role === 'admin'}
+          running={runIntake.isPending}
+          onRun={() => runIntake.mutate()}
+        />
+
         {/* Filters */}
         <Card className="p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
