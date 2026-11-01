@@ -14,7 +14,7 @@ const FEE_CITES = {
   CA: { label: 'Cal. Rev. & Tax. Code § 4675', url: 'https://california.public.law/codes/revenue_and_taxation_code_section_4675' },
 };
 
-const FOREclosure_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
+const FORECLOSURE_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
 
 function feeNumber(v) {
   if (v === null || v === undefined || v === '') return null;
@@ -80,7 +80,7 @@ function evaluateFeeCap(input) {
     out.citations.push(FEE_CITES.MI);
     if (type === 'assignment') block('Michigan: the right to claim remaining proceeds is not transferable except by inheritance.');
     else warn('Michigan: MCL 211.78t is the exclusive way to claim remaining proceeds, and an order must not unjustly enrich a claimant. Confirm the fee arrangement with counsel.');
-  } else if (state === 'FL' && FOREclosure_TYPES.has(processType)) {
+  } else if (state === 'FL' && FORECLOSURE_TYPES.has(processType)) {
     out.citations.push(FEE_CITES.FL_FORECLOSURE);
     out.cap_percent = out.cap_percent === null ? 12 : Math.min(out.cap_percent, 12);
     if (effPct !== null && effPct > 12 + 1e-9) {
