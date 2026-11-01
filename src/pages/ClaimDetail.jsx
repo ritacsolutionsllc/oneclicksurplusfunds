@@ -35,6 +35,8 @@ import ClaimDocStatusTracker from '@/components/claim/ClaimDocStatusTracker';
 import ClaimKeyFacts from '@/components/claim/ClaimKeyFacts';
 import ClaimCountyPlaybook from '@/components/claim/ClaimCountyPlaybook';
 import { logActivity } from '@/lib/activityLogger';
+import { evaluateFeeCap } from '@/lib/feeCapRules';
+import { Checkbox } from '@/components/ui/checkbox';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
 import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
 import ClaimStickyHeader from '@/components/crm/ClaimStickyHeader';
@@ -255,7 +257,7 @@ export default function ClaimDetail() {
           <ClaimDocStatusTracker claim={claim} />
           <ClaimDocumentsPanel claim={claim} />
           <ProfitCalculator surplusAmount={claim.amount} />
-          <DocumentsSection claimId={id} agreements={agreements} userIsPro={userIsPro} />
+          <DocumentsSection claimId={id} claim={claim} agreements={agreements} userIsPro={userIsPro} />
           <GeneratePdfCard claimId={id} ownerName={claim.owner_name} userIsPro={userIsPro} />
         </TabsContent>
 
@@ -466,9 +468,27 @@ function ContactSection({ claimId, claim, logs }) {
   );
 }
 
-function DocumentsSection({ claimId, agreements, userIsPro }) {
+const EMPTY_AGREEMENT_FORM = { type: 'fee_agreement', fee_percent: '', fee_amount: '', status: 'draft', agent_is_attorney: false, fee_disclosure_ack: false };
+
+function DocumentsSection({ claimId, claim, agreements, userIsPro }) {
   const qc = useQueryClient();
-  const [form, setForm] = useState({ type: 'fee_agreement', fee_percent: '', fee_amount: '', status: 'draft' });
+  const [form, setForm] = useState(EMPTY_AGREEMENT_FORM);
+  const { data: county } = useQuery({
+    queryKey: ['county-fee-rules', claim?.county_slug],
+    enabled: !!claim?.county_slug,
+    queryFn: async () => (await base44.entities.County.filter({ slug: claim.county_slug }, '-updated_date', 1))[0] || null,
+  });
+  const feeCheck = evaluateFeeCap({
+    state: claim?.state,
+    agreementType: form.type,
+    processType: county?.process_type || claim?.claim_type,
+    feePercent: form.fee_percent,
+    feeAmount: form.fee_amount,
+    surplusAmount: claim?.amount,
+    agentIsAttorney: form.agent_is_attorney,
+    caDisclosureAck: form.fee_disclosure_ack,
+    countyFeeCap: county?.fee_cap,
+  });
 
   const addMutation = useMutation({
     mutationFn: (data) => base44.entities.Agreement.create({
@@ -476,6 +496,7 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
       claim_id: claimId,
       fee_percent: data.fee_percent ? parseFloat(data.fee_percent) : null,
       fee_amount: data.fee_amount ? parseFloat(data.fee_amount) : null,
+      fee_cap_check: { ...feeCheck, checked_at: new Date().toISOString() },
     }),
     onMutate: async (data) => {
       await qc.cancelQueries({ queryKey: ['agreements', claimId] });
@@ -502,7 +523,7 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
         type: form.type,
         status: form.status,
       });
-      setForm({ type: 'fee_agreement', fee_percent: '', fee_amount: '', status: 'draft' });
+      setForm(EMPTY_AGREEMENT_FORM);
       toast.success('Agreement added');
     },
     onSettled: () => {
@@ -553,7 +574,40 @@ function DocumentsSection({ claimId, agreements, userIsPro }) {
             </div>
           </div>
         </div>
-        <Button className="mt-4" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending}>
+        {(feeCheck.needs.attorney_attestation || feeCheck.needs.ca_disclosure) && (
+          <div className="mt-4 space-y-2">
+            {feeCheck.needs.attorney_attestation && (
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <Checkbox checked={form.agent_is_attorney} onCheckedChange={(v) => setForm({ ...form, agent_is_attorney: v === true })} className="mt-0.5" />
+                <span>The person charging this fee is a licensed Texas attorney.</span>
+              </label>
+            )}
+            {feeCheck.needs.ca_disclosure && (
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <Checkbox checked={form.fee_disclosure_ack} onCheckedChange={(v) => setForm({ ...form, fee_disclosure_ack: v === true })} className="mt-0.5" />
+                <span>The claimant has been told the amount and source of the excess proceeds and that they can file with the county themselves at no cost.</span>
+              </label>
+            )}
+          </div>
+        )}
+        {feeCheck.level !== 'ok' && (
+          <div role="alert" className={`mt-4 rounded-md border p-3 text-sm ${feeCheck.level === 'block' ? 'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100' : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100'}`}>
+            <div className="flex items-center gap-1.5 font-medium">
+              <AlertTriangle className="w-4 h-4" /> {feeCheck.level === 'block' ? 'This fee is not allowed' : 'Check before sending'}
+            </div>
+            <ul className="mt-1.5 list-disc pl-5 space-y-1">
+              {feeCheck.messages.map((m) => <li key={m}>{m}</li>)}
+            </ul>
+            {feeCheck.citations.length > 0 && (
+              <p className="mt-1.5 text-xs">
+                Source: {feeCheck.citations.map((c, i) => (
+                  <span key={c.url}>{i > 0 && ' · '}<a href={c.url} target="_blank" rel="noopener noreferrer" className="underline">{c.label}</a></span>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
+        <Button className="mt-4" onClick={() => addMutation.mutate(form)} disabled={addMutation.isPending || feeCheck.level === 'block'}>
           <Plus className="w-4 h-4 mr-1.5" /> Add agreement
         </Button>
       </Card>
@@ -709,7 +763,14 @@ function GeneratePdfCard({ claimId, ownerName, userIsPro }) {
       trackEvent(EVENTS.CLAIM_PDF_GENERATED, { claim_id: claimId });
       toast.success('PDF generated');
     } catch (err) {
-      toast.error('Could not generate PDF');
+      let msg = 'Could not generate PDF';
+      try {
+        const data = err?.response?.data;
+        const text = data instanceof Blob ? await data.text() : (typeof data === 'string' ? data : JSON.stringify(data || {}));
+        const parsed = JSON.parse(text || '{}');
+        if (parsed?.code === 'FEE_CAP' && parsed.error) msg = parsed.error;
+      } catch (_) { /* keep generic message */ }
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -723,7 +784,7 @@ function GeneratePdfCard({ claimId, ownerName, userIsPro }) {
           {!userIsPro && <ProBadge />}
         </h3>
         <p className="text-sm text-muted-foreground mt-2">
-          Builds a printable fee agreement pre-filled with this claim's owner, property, county, deadline, surplus amount, and a 30% fee structure.
+          Builds a printable fee agreement pre-filled with this claim's owner, property, county, deadline and surplus amount, using the fee from the latest fee agreement (30% if none). Fees over a verified state or county cap are refused.
         </p>
       </div>
       <Button onClick={handleGenerate} disabled={busy || !userIsPro}>
