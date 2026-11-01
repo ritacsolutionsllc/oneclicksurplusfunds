@@ -1,0 +1,87 @@
+{
+  "name": "CountyResearch",
+  "type": "object",
+  "description": "Per-user checklist of county surplus lists: status, source, and notes for the county research process",
+  "properties": {
+    "state": {
+      "type": "string",
+      "description": "Two-letter state code, e.g. CA"
+    },
+    "county": {
+      "type": "string",
+      "description": "County name as listed in the tracker"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "found",
+        "no_list",
+        "needs_request",
+        "not_checked"
+      ],
+      "default": "not_checked"
+    },
+    "source_url": {
+      "type": "string",
+      "description": "Official page or document where the list lives"
+    },
+    "records_count": {
+      "type": "integer",
+      "description": "Optional count of records on the published list"
+    },
+    "last_checked_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Contact person, request date, or other notes"
+    }
+  },
+  "required": [
+    "state",
+    "county"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -36,18 +36,16 @@ const DISCOUNT_COUPON_IDS = {
 };
 const REFERRAL_COUPON_ID = ''; // Set to a pre-created Stripe coupon ID to avoid dynamic creation
 
-// Redirect targets must be on this app's own domains (no open redirect through Stripe).
-const ALLOWED_HOSTS = ['oneclicksurplusfunds.com', 'www.oneclicksurplusfunds.com', 'oneclicksurplusfunds.base44.app'];
-function isAllowedHost(h) {
-  return ALLOWED_HOSTS.includes(h);
-}
-function safeUrl(raw, fallback) {
-  if (!raw) return fallback;
+// Return URLs come from the platform-set app URL header only — never from the request body,
+// so a crafted request can never redirect a payer to another site.
+function appOrigin(req: Request) {
+  const raw = req.headers.get('X-Base44-App-Url');
+  if (!raw) return null;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && isAllowedHost(u.hostname) ? u.toString() : fallback;
+    return u.protocol === 'https:' ? u.origin : null;
   } catch (_) {
-    return fallback;
+    return null;
   }
 }
 
@@ -59,7 +57,12 @@ Deno.serve(async (req) => {
     let authUser = null;
     try { authUser = await base44.auth.me(); } catch (_) {}
 
-    const { plan: requestedPlan, price_id: requestedPriceId, user_email, success_url, cancel_url, referral_code, discount_code } = await req.json();
+    const origin = appOrigin(req);
+    if (!origin) {
+      return Response.json({ error: 'Missing app URL' }, { status: 400 });
+    }
+
+    const { plan: requestedPlan, price_id: requestedPriceId, user_email, referral_code, discount_code } = await req.json();
 
     // Accept a plan key (preferred) or a legacy price_id; legacy subscription price IDs are
     // mapped to their plan key and charged at the current catalog amount.
@@ -162,8 +165,8 @@ Deno.serve(async (req) => {
         mode: isLifetime ? 'payment' : 'subscription',
         line_items: [lineItem],
         ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
-        success_url: safeUrl(success_url, 'https://oneclicksurplusfunds.com/upgrade?status=success'),
-        cancel_url: safeUrl(cancel_url, 'https://oneclicksurplusfunds.com/upgrade?status=cancelled'),
+        success_url: `${origin}/upgrade?status=success`,
+        cancel_url: `${origin}/upgrade?status=cancelled`,
         ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
         expires_at: Math.floor(Date.now() / 1000) + 1800, // 30-minute session expiry
         metadata,

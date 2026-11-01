@@ -66,6 +66,30 @@ async function markReferralDiscount(base44, metadata, customerId, subscriptionId
   }
 }
 
+// Book sales are their own product: record the buyer as a lead, never touch their plan.
+async function recordBookPurchase(base44, session) {
+  const email = String(session.customer_details?.email || session.customer_email || '').toLowerCase();
+  if (!email) return;
+  const { items } = await base44.asServiceRole.entities.BookLead.filter({ email }, { limit: 1 });
+  const patch = {
+    status: 'purchased',
+    purchased_at: new Date().toISOString(),
+    stripe_session_id: session.id,
+  };
+  if (items.length > 0) {
+    if (items[0].stripe_session_id !== session.id) {
+      await base44.asServiceRole.entities.BookLead.update(items[0].id, patch);
+    }
+  } else {
+    await base44.asServiceRole.entities.BookLead.create({
+      name: session.customer_details?.name || '',
+      email,
+      source: 'book_purchase',
+      ...patch,
+    });
+  }
+}
+
 export default async function (req) {
   // ── STEP 1: signature header MUST exist. No body parsing or entity access before this. ──
   const sig = req.headers.get('stripe-signature');
@@ -118,6 +142,7 @@ export default async function (req) {
   // ── STEP 5: process only known event types; ignore others. ──
   const knownTypes = [
     'checkout.session.completed',
+    'checkout.session.async_payment_succeeded',
     'customer.subscription.created',
     'customer.subscription.updated',
     'customer.subscription.deleted',
@@ -138,11 +163,29 @@ export default async function (req) {
 
   try {
     switch (event.type) {
-      case 'checkout.session.completed': {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
         const session = event.data.object;
         const email = session.customer_email || session.metadata?.user_email || session.customer_details?.email;
+
+        // A book order is a separate product — it must never overwrite a buyer's plan.
+        if (session.metadata?.product === 'surplus_book') {
+          await recordBookPurchase(base44, session);
+          break;
+        }
+
+        // A completed session can still be unpaid. Only confirmed payment grants access.
+        if (session.mode === 'payment' && session.payment_status !== 'paid') {
+          console.log(`Session ${session.id} not paid (${session.payment_status}) — deferring access grant.`);
+          break;
+        }
+
         const plan = session.metadata?.plan;
-        const isLifetime = !!plan && plan.startsWith('lifetime_');
+        if (!plan) {
+          console.warn(`Session ${session.id} has no plan metadata — skipping plan update.`);
+          break;
+        }
+        const isLifetime = plan.startsWith('lifetime_');
         const updated = await updateUserPlan(base44, email, {
           plan,
           stripe_customer_id: session.customer,

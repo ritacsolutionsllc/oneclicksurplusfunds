@@ -1,18 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
 
-// Redirect targets must be on this app's own domains (no open redirect through Stripe).
-const ALLOWED_HOSTS = ['oneclicksurplusfunds.com', 'www.oneclicksurplusfunds.com', 'oneclicksurplusfunds.base44.app'];
-function isAllowedHost(h) {
-  return ALLOWED_HOSTS.includes(h);
-}
-function safeUrl(raw, fallback) {
-  if (!raw) return fallback;
+// Return URL comes from the platform-set app URL header only — never from the request body.
+function appOrigin(req: Request) {
+  const raw = req.headers.get('X-Base44-App-Url');
+  if (!raw) return null;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && isAllowedHost(u.hostname) ? u.toString() : fallback;
+    return u.protocol === 'https:' ? u.origin : null;
   } catch (_) {
-    return fallback;
+    return null;
   }
 }
 
@@ -26,9 +23,11 @@ Deno.serve(async (req) => {
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
 
-    let body = {};
-    try { body = await req.json(); } catch { body = {}; }
-    const returnUrl = safeUrl(body.return_url, 'https://oneclicksurplusfunds.com/billing');
+    const origin = appOrigin(req);
+    if (!origin) {
+      return Response.json({ error: 'Missing app URL' }, { status: 400 });
+    }
+    const returnUrl = `${origin}/billing`;
 
     // Find the user's Stripe customer id from their Subscription record.
     const subs = await base44.asServiceRole.entities.Subscription.filter({ user_email: user.email });

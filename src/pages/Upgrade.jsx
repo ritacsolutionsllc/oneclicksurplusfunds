@@ -43,7 +43,6 @@ const BILLING_OPTIONS = [
 export default function Upgrade() {
   const { data: user } = useCurrentUser();
   const [billing, setBilling] = useState('monthly');
-  const [checkoutEmail, setCheckoutEmail] = useState(user?.email || '');
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [appliedDiscount, setAppliedDiscount] = useState(null);
   const [searchParams] = useSearchParams();
@@ -58,32 +57,33 @@ export default function Upgrade() {
   const proKey = `pro_${billing}`;
 
   const startCheckout = async (planKey) => {
-    if (window.self !== window.top) {
-      alert('Checkout only works from the published app. Please open this app in a new tab.');
-      return;
-    }
     if (!PLAN_PRICING[planKey]) return;
-    const emailForCheckout = user?.email || checkoutEmail.trim().toLowerCase();
-    if (!emailForCheckout) {
-      toast.error('Please enter your email to start checkout.');
+    if (!user?.email) {
+      toast.info('Create an account or sign in to subscribe.');
+      base44.auth.redirectToLogin(window.location.href);
       return;
     }
+    const isFramed = window.self !== window.top;
+    const tab = isFramed ? window.open('', '_blank') : null;
+    if (isFramed && !tab) { toast.error('Allow popups to continue to checkout.'); return; }
+    if (tab) tab.opener = null;
+
     setLoadingPlan(planKey);
     try {
       const referralCode = localStorage.getItem('oneclick_referral_code');
       const res = await base44.functions.invoke('createCheckoutSession', {
         plan: planKey,
-        user_email: emailForCheckout,
         referral_code: referralCode,
         discount_code: appliedDiscount?.code || null,
-        success_url: `${window.location.origin}/upgrade?status=success`,
-        cancel_url: `${window.location.origin}/upgrade?status=cancelled`,
       });
       const url = res?.data?.url;
-      if (url) window.location.href = url;
-      else toast.error('Could not start checkout.');
+      if (!url) throw new Error('No checkout URL returned');
+      if (tab) tab.location.replace(url);
+      else window.location.href = url;
     } catch (e) {
-      toast.error('Checkout failed. Please try again.');
+      tab?.close();
+      if (e?.response?.status === 401) { base44.auth.redirectToLogin(window.location.href); return; }
+      toast.error('Could not start checkout. Please try again.');
     } finally {
       setLoadingPlan(null);
     }
@@ -106,21 +106,14 @@ export default function Upgrade() {
 
         {!user?.email && (
           <Card className="max-w-xl mx-auto p-5 border-primary/20 bg-primary/5">
-            <Label htmlFor="checkout-email">Email for checkout and account access</Label>
-            <Input
-              id="checkout-email"
-              type="email"
-              value={checkoutEmail}
-              onChange={(e) => setCheckoutEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-2 bg-card"
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              We'll use this email for your Stripe receipt and plan access. Already a member?{' '}
-              <button type="button" onClick={() => base44.auth.redirectToLogin(window.location.href)} className="underline font-medium text-primary">
-                Log in instead
-              </button>.
+            <div className="font-medium">Sign in to subscribe</div>
+            <p className="text-sm text-muted-foreground mt-1">
+              Plans are tied to your account so the right features unlock as soon as payment clears.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => base44.auth.redirectToLogin(window.location.href)}>Sign in</Button>
+              <Link to="/signup"><Button size="sm" variant="outline">Create account</Button></Link>
+            </div>
           </Card>
         )}
 
@@ -266,7 +259,7 @@ export default function Upgrade() {
             </p>
             {proKey === 'pro_monthly' && (
               <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent text-accent-foreground">
-                <Sparkles className="w-3 h-3" /> 14-day free trial
+                <Sparkles className="w-3 h-3" /> 7-day free trial
               </div>
             )}
             {proKey === 'pro_annual' && (

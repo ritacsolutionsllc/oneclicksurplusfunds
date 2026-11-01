@@ -44,19 +44,20 @@ export default function Billing() {
   });
 
   const handleManageBilling = async () => {
-    if (window.self !== window.top) {
-      alert('Billing management only works from the published app. Please open it in a new tab.');
-      return;
-    }
+    const isFramed = window.self !== window.top;
+    const tab = isFramed ? window.open('', '_blank') : null;
+    if (isFramed && !tab) { toast.error('Allow popups to open the billing portal.'); return; }
+    if (tab) tab.opener = null;
+
     setPortalLoading(true);
     try {
-      const res = await base44.functions.invoke('createBillingPortalSession', {
-        return_url: `${window.location.origin}/billing`,
-      });
+      const res = await base44.functions.invoke('createBillingPortalSession', {});
       const url = res?.data?.url;
-      if (url) window.location.href = url;
-      else toast.error(res?.data?.error || 'Could not open billing portal.');
+      if (!url) throw new Error(res?.data?.error || 'No portal URL returned');
+      if (tab) tab.location.replace(url);
+      else window.location.href = url;
     } catch (e) {
+      tab?.close();
       toast.error('Could not open billing portal.');
     } finally {
       setPortalLoading(false);

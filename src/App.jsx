@@ -29,6 +29,7 @@ import PlaybookDetail from '@/pages/PlaybookDetail';
 import LeadFinder from '@/pages/LeadFinder';
 import OsintLab from '@/pages/OsintLab';
 import ResearchLab from '@/pages/ResearchLab';
+import CountyResearchTracker from '@/pages/CountyResearchTracker';
 import Enrichment from '@/pages/Enrichment';
 import Search from '@/pages/Search';
 import SearchResults from '@/pages/SearchResults';
@@ -210,6 +211,7 @@ const AuthenticatedApp = () => {
           {/* OSINT / Research Lab (Pro+) — /osint redirects to /research */}
           <Route path="/osint" element={<Navigate to="/research" replace />} />
           <Route path="/research" element={<PlanGate requiredTier="pro" feature="OSINT Lab"><ResearchLab /></PlanGate>} />
+          <Route path="/research-tracker" element={<PlanGate requiredTier="starter" feature="County Research Tracker"><CountyResearchTracker /></PlanGate>} />
           {/* Property & Owner Lookup (Pro+) — dedicated public-records OSINT tool */}
           <Route path="/property-search" element={<PlanGate requiredTier="pro" feature="Property & Owner Lookup"><PropertyLookup /></PlanGate>} />
 

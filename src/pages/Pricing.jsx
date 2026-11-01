@@ -162,66 +162,51 @@ export default function Pricing() {
       setShowLifetime(false);
       return;
     }
-    if (window.self !== window.top) {
-      alert("Checkout works only from the published app. Please open this site in a new tab.");
-      return;
-    }
-    setLoading(planKey);
-    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing_lifetime" });
-    try {
-      const response = await base44.functions.invoke("createCheckoutSession", {
-        plan: planKey,
-        success_url: window.location.origin + "/?checkout=success",
-        cancel_url: window.location.href,
-      });
-      if (response.data?.url) window.location.href = response.data.url;
-      else {
-        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing_lifetime" });
-        alert("Could not start checkout. Please try again.");
-      }
-    } catch {
-      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing_lifetime" });
-      alert("Error starting checkout. Please try again.");
-    } finally {
-      setLoading(null);
-    }
+    await startCheckout(planKey, "pricing_lifetime");
   }
 
-  async function handleUpgrade(planKey) {
-    if (!planKey) return;
-    if (window.self !== window.top) {
-      alert("Checkout works only from the published app. Please open this site in a new tab.");
+  // Checkout must run as a top-level page. Inside the builder preview (iframe) we open the tab
+  // synchronously in the click handler so popup blockers keep the user activation.
+  async function startCheckout(planKey, source) {
+    const isFramed = window.self !== window.top;
+    const tab = isFramed ? window.open("", "_blank") : null;
+    if (isFramed && !tab) {
+      alert("Allow popups to continue to checkout.");
       return;
     }
+    if (tab) tab.opener = null;
+
     setLoading(planKey);
-    trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: "choose_plan", plan: planKey, location: "pricing" });
-    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source: "pricing" });
+    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source });
     try {
-      // This app's own checkout: amounts come from the server-side catalog and this app's
-      // stripeWebhook grants the plan (metadata.plan).
+      // Amounts come from the server-side catalog; the webhook grants the plan (metadata.plan).
       const res = await base44.functions.invoke("createCheckoutSession", {
         plan: planKey,
         referral_code: (() => { try { return localStorage.getItem("oneclick_referral_code"); } catch { return null; } })(),
-        success_url: window.location.origin + "/?checkout=success",
-        cancel_url: window.location.href,
       });
-      if (res.data?.url) window.location.href = res.data.url;
-      else {
-        trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: "no_url" });
-        alert("Could not start checkout. Please try again.");
-      }
+      const url = res?.data?.url;
+      if (!url) throw new Error("No checkout URL returned");
+      if (tab) tab.location.replace(url);
+      else window.location.href = url;
     } catch (err) {
+      tab?.close();
       const status = err?.response?.status;
       if (status === 401) {
         // Subscriptions are tied to an account: sign in, then come back to pricing.
         base44.auth.redirectToLogin(window.location.href);
         return;
       }
-      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source: "pricing", code: String(status || "error") });
-      alert("Error starting checkout. Please try again.");
+      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source, code: String(status || "error") });
+      alert("Could not start checkout. Please try again.");
     } finally {
       setLoading(null);
     }
+  }
+
+  function handleUpgrade(planKey) {
+    if (!planKey) return;
+    trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: "choose_plan", plan: planKey, location: "pricing" });
+    startCheckout(planKey, "pricing");
   }
 
   return (

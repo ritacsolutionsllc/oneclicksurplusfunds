@@ -27,6 +27,7 @@ const NAV = [
   // --- Research section ---
   { section: 'Research' },
   { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
+  { to: '/research-tracker', label: 'County Research Tracker', icon: Map },
   { to: '/property-search', label: 'Property & Owner Lookup', icon: Landmark, proOnly: true },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint, proOnly: true },
   { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },

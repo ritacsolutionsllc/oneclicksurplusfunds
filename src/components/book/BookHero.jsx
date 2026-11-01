@@ -11,13 +11,13 @@ export default function BookHero() {
       <div className="max-w-6xl mx-auto px-6 py-16 lg:py-24 grid lg:grid-cols-2 gap-12 items-center">
         <div>
           <div className="inline-flex items-center gap-2 text-xs tracking-[0.2em] uppercase text-accent mb-4">
-            <ShieldCheck className="w-4 h-4" /> Surplus Funds Guide
+            <ShieldCheck className="w-4 h-4" /> The complete 5-pillar guide
           </div>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.05] text-white">
             Discover Hidden Money Most People Never Claim
           </h1>
           <p className="mt-5 text-lg text-white/75 max-w-xl">
-            Learn the exact process for locating, researching, and claiming surplus funds from foreclosure sales and tax auctions.
+            A comprehensive guide to understanding and navigating the complex surplus funds system — from where overages are created, to finding the lists, to filing a claim and getting paid.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 font-semibold">
