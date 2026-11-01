@@ -50,6 +50,18 @@
     "description": {
       "type": "string",
       "description": "Extra detail beyond the title, up to 1000 chars"
+    },
+    "auto_key": {
+      "type": "string",
+      "description": "Idempotency key for system-generated tasks (e.g. deadline:<claim_id>:<tier>:<deadline>)"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "user",
+        "system"
+      ],
+      "default": "user"
     }
   },
   "required": [

@@ -315,6 +315,7 @@ Deno.serve(async (req) => {
       },
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error('generateClaimAgreementPdf error:', error);
+    return Response.json({ error: 'Could not generate the agreement PDF' }, { status: 500 });
   }
 });

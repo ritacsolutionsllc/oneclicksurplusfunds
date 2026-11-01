@@ -126,6 +126,20 @@
           }
         }
       }
+    },
+    "agent_is_attorney": {
+      "type": "boolean",
+      "default": false,
+      "description": "Sender attests the filing agent is a licensed attorney (needed for Texas fee caps)"
+    },
+    "fee_disclosure_ack": {
+      "type": "boolean",
+      "default": false,
+      "description": "Sender confirms the claimant was told the amount, source, and their right to file free (California R&T 4675)"
+    },
+    "fee_cap_check": {
+      "type": "object",
+      "description": "Last fee-cap evaluation (level, messages, citations, caps, rules_version, checked_at)"
     }
   },
   "rls": {
