@@ -1,0 +1,41 @@
+{
+  "name": "Weekly County Guide Link Check",
+  "description": "Mondays: re-checks every link in published County Claim Guides and flags broken ones.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "one_time_date": null,
+      "timezone": "UTC",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null,
+      "schedule_mode": "recurring",
+      "cron_expression": "17 15 * * 1",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_county_guide_link_check",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkCountyGuideLinks",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

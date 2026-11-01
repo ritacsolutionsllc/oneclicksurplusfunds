@@ -1,18 +1,18 @@
 {
   "name": "Daily Claim Deadline Reminders (3-Day Alert)",
-  "description": "",
+  "description": "Hourly: creates a filing task and emails the owner when a claim deadline is within 48 hours (urgent) or 3-14 days out. One task/email per claim per tier.",
   "trigger": {
     "condition": null,
     "config": {
       "trigger_type": "scheduled",
       "events": [],
-      "schedule_mode": "recurring",
-      "cron_expression": "0 8 * * *",
+      "schedule_mode": "interval",
+      "cron_expression": null,
       "one_time_date": null,
       "timezone": "UTC",
-      "interval_value": null,
-      "interval_unit": null,
-      "interval_anchor": null,
+      "interval_value": 1,
+      "interval_unit": "hours",
+      "interval_anchor": "2026-11-01T09:05:00",
       "ends_type": "never",
       "ends_on_date": null,
       "ends_after_count": null

@@ -1,0 +1,41 @@
+{
+  "name": "Daily Manual Pro Expiry",
+  "description": "Daily: ends admin-granted Pro access after manual_pro_access_until passes (keeps Stripe plans) and logs each change.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "one_time_date": null,
+      "timezone": "UTC",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null,
+      "schedule_mode": "recurring",
+      "cron_expression": "23 9 * * *",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_manual_pro_expiry",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "expireManualProAccess",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}
