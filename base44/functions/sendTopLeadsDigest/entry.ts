@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
     // Send to all paid users
     const users = await base44.asServiceRole.entities.User.list();
-    const paidPlans = ['starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'lifetime_pro', 'lifetime_agency'];
+    const paidPlans = ['starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'agency_plus_monthly', 'agency_plus_annual', 'lifetime_pro', 'lifetime_agency'];
 
     let sent = 0;
     for (const u of users) {

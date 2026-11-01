@@ -25,15 +25,23 @@ Deno.serve(async (req) => {
       starter_annual: 0,
       pro_monthly: 0,
       pro_annual: 0,
+      agency_monthly: 0,
+      agency_annual: 0,
+      agency_plus_monthly: 0,
+      agency_plus_annual: 0,
+      lifetime_pro: 0,
+      lifetime_agency: 0,
       starter_total: 0,
       pro_total: 0,
+      agency_total: 0,
     };
     for (const u of users) {
       const plan = u.plan || 'free';
       if (counts[plan] != null) counts[plan]++;
       else counts.free++;
       if (plan.startsWith('starter_')) counts.starter_total++;
-      else if (plan.startsWith('pro_')) counts.pro_total++;
+      else if (plan.startsWith('pro_') || plan === 'lifetime_pro') counts.pro_total++;
+      else if (plan.startsWith('agency_') || plan === 'lifetime_agency') counts.agency_total++;
     }
 
     // Count active trials in Stripe

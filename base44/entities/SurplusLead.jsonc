@@ -232,6 +232,16 @@
           "user_condition": {
             "data.plan": "lifetime_agency"
           }
+        },
+        {
+          "user_condition": {
+            "data.plan": "agency_plus_monthly"
+          }
+        },
+        {
+          "user_condition": {
+            "data.plan": "agency_plus_annual"
+          }
         }
       ]
     },
