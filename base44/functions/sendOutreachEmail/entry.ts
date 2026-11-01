@@ -11,7 +11,7 @@ function planTier(plan) {
   if (plan.startsWith('starter_')) return 'starter';
   if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 'pro';
   // Agency tiers previously fell through to 'free'; they get at least Pro limits.
-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return DAILY_LIMITS.agency != null ? 'agency' : 'pro';
+  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 'pro';
   return 'free';
 }
 
