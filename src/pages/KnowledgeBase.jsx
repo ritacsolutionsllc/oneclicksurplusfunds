@@ -20,7 +20,7 @@ const CATEGORIES = [
       },
       {
         q: 'How do I get started?',
-        a: 'Start by creating a free account at oneclicksurplusfunds.com/register. The free plan lets you explore demo counties, view sample leads (masked), and access educational content. When ready, upgrade to Starter ($29/mo) to unlock live county data, claim tracking, and your document vault.',
+        a: 'Start by creating a free account at oneclicksurplusfunds.com/register. The free plan lets you explore demo counties, view sample leads (masked), and access educational content. When ready, upgrade to Starter ($49/mo) to unlock live county data, claim tracking, and your document vault.',
       },
       {
         q: 'Do I need any special license or certification?',
@@ -45,7 +45,7 @@ const CATEGORIES = [
     articles: [
       {
         q: 'What are the plan tiers?',
-        a: 'Free: Demo access, masked leads, educational content. Starter ($29/mo): 20 active claims, full 47-state database, claim tracking, templates, doc vault (50 docs). Pro ($99/mo): Unlimited claims, OSINT/skip tracing, outreach playbooks, Pro Hub, AI lead scoring, deal marketplace, priority support. Agency ($249/mo): Everything in Pro + 5 team seats, team workspace, bulk enrichment queue, white-label claimant portal, dedicated Slack support.',
+        a: 'Free: Demo access, masked leads, educational content. Starter ($49/mo): 20 active claims, full 47-state database, claim tracking, templates, doc vault (50 docs). Pro ($99/mo): Unlimited claims, OSINT/skip tracing, outreach playbooks, Pro Hub, AI lead scoring, deal marketplace, priority support. Agency ($249/mo): Everything in Pro + 5 team seats, team workspace, bulk enrichment queue, white-label claimant portal, dedicated Slack support. Agency Plus ($499/mo): Everything in Agency + up to 15 team seats, a done-with-you onboarding session, and priority same-day support.',
       },
       {
         q: 'What is the difference between Starter and Pro?',
@@ -185,7 +185,7 @@ const CATEGORIES = [
       },
       {
         q: 'Can I add more than 5 team seats?',
-        a: 'The standard Agency plan includes 5 seats. For larger teams, contact us at support@oneclickit.ai for custom pricing.',
+        a: 'The standard Agency plan includes 5 seats. Agency Plus ($499/mo) includes up to 15 seats. For more than 15, contact us at support@oneclickit.ai for custom pricing.',
       },
     ],
   },

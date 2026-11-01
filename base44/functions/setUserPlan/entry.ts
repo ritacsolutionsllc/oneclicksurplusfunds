@@ -15,7 +15,7 @@ export default async function (req) {
     const { user_id, plan } = await req.json();
     if (!user_id) return Response.json({ error: 'user_id is required' }, { status: 400 });
 
-    const ALLOWED_PLANS = ['free', 'starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'lifetime_pro', 'lifetime_agency'];
+    const ALLOWED_PLANS = ['free', 'starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'agency_plus_monthly', 'agency_plus_annual', 'lifetime_pro', 'lifetime_agency'];
     if (!ALLOWED_PLANS.includes(plan)) {
       return Response.json({ error: 'Invalid plan' }, { status: 400 });
     }

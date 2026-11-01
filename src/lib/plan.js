@@ -2,7 +2,7 @@
 export const PLAN_FREE = 'free';
 export const STARTER_PLANS = ['starter_weekly', 'starter_monthly', 'starter_annual'];
 export const PRO_PLANS = ['pro_monthly', 'pro_annual', 'lifetime_pro'];
-export const AGENCY_PLANS = ['agency_monthly', 'agency_annual', 'lifetime_agency'];
+export const AGENCY_PLANS = ['agency_monthly', 'agency_annual', 'agency_plus_monthly', 'agency_plus_annual', 'lifetime_agency'];
 export const PAID_PLANS = [...STARTER_PLANS, ...PRO_PLANS, ...AGENCY_PLANS];
 export const ACTIVE_CLAIM_STATUSES = ['open', 'in_progress', 'submitted'];
 
@@ -15,6 +15,8 @@ export const PLAN_LABELS = {
   pro_annual: 'Pro · Annual',
   agency_monthly: 'Agency · Monthly',
   agency_annual: 'Agency · Annual',
+  agency_plus_monthly: 'Agency Plus · Monthly',
+  agency_plus_annual: 'Agency Plus · Annual',
   lifetime_pro: 'Pro · Lifetime',
   lifetime_agency: 'Agency · Lifetime',
 };
@@ -22,12 +24,14 @@ export const PLAN_LABELS = {
 // Display prices. Charged amounts live in base44/functions/createCheckoutSession (SUBSCRIPTION_CATALOG)
 // and must match these and /pricing. Subscriptions are charged via inline price_data.
 export const PLAN_PRICING = {
-  starter_monthly: { price: 29, interval: 'month', label: 'Monthly', tier: 'starter' },
-  starter_annual: { price: 278, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%' },
+  starter_monthly: { price: 49, interval: 'month', label: 'Monthly', tier: 'starter' },
+  starter_annual: { price: 470, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%' },
   pro_monthly: { price: 99, interval: 'month', label: 'Monthly', tier: 'pro' },
   pro_annual: { price: 950, interval: 'year', label: 'Annual', tier: 'pro', savings: '20%' },
   agency_monthly: { price: 249, interval: 'month', label: 'Monthly', tier: 'agency' },
   agency_annual: { price: 2390, interval: 'year', label: 'Annual', tier: 'agency', savings: '20%' },
+  agency_plus_monthly: { price: 499, interval: 'month', label: 'Monthly', tier: 'agency_plus' },
+  agency_plus_annual: { price: 4790, interval: 'year', label: 'Annual', tier: 'agency_plus', savings: '20%' },
   // Lifetime launch specials (one-time payments; offer expired 2026-07-05)
   lifetime_pro: { price: 149, interval: 'once', label: 'Lifetime', tier: 'pro', stripe_price_id: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4' },
   lifetime_agency: { price: 249, interval: 'once', label: 'Lifetime', tier: 'agency', stripe_price_id: 'price_1ThF5oGjV1Qo4p4L0N1CrZKI' },

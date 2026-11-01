@@ -16,12 +16,16 @@ const PRICE_TO_PLAN = {
 // in cents and must match /pricing (src/pages/Pricing.jsx) and PLAN_PRICING in src/lib/plan.js.
 // Charged via inline price_data, so the browser can never choose the amount. Annual = ~20% off.
 const SUBSCRIPTION_CATALOG = {
-  starter_monthly: { tier: 'Starter', amount: 2900,   interval: 'month', trial_days: 7 },
-  starter_annual:  { tier: 'Starter', amount: 27800,  interval: 'year',  trial_days: 7 },
+  // Starter raised $29 -> $49 on 2026-11-01 for NEW signups. Existing subscriptions keep the price they were
+  // created with (Stripe stores it on the subscription), so nobody already subscribed is repriced.
+  starter_monthly: { tier: 'Starter', amount: 4900,   interval: 'month', trial_days: 7 },
+  starter_annual:  { tier: 'Starter', amount: 47000,  interval: 'year',  trial_days: 7 },
   pro_monthly:     { tier: 'Pro',     amount: 9900,   interval: 'month', trial_days: 7 },
   pro_annual:      { tier: 'Pro',     amount: 95000,  interval: 'year',  trial_days: 7 },
   agency_monthly:  { tier: 'Agency',  amount: 24900,  interval: 'month', trial_days: 7 },
   agency_annual:   { tier: 'Agency',  amount: 239000, interval: 'year',  trial_days: 7 },
+  agency_plus_monthly: { tier: 'Agency Plus', amount: 49900,  interval: 'month', trial_days: 7 },
+  agency_plus_annual:  { tier: 'Agency Plus', amount: 479000, interval: 'year',  trial_days: 7 },
 };
 const LIFETIME_PLAN_TO_PRICE = {
   lifetime_pro: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4',

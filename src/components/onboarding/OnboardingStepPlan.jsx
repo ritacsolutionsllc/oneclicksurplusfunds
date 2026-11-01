@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 
 const PLANS = [
   { key: 'free', name: 'Free', price: '$0', blurb: 'Sample data & demo counties.' },
-  { key: 'starter', name: 'Starter', price: '$29/mo', blurb: 'Full lists, templates, claim tracking.' },
+  { key: 'starter', name: 'Starter', price: '$49/mo', blurb: 'Full lists, templates, claim tracking.' },
   { key: 'pro', name: 'Pro', price: '$99/mo', blurb: 'OSINT, enrichment, research & Pro Hub.' },
   { key: 'agency', name: 'Agency', price: '$249/mo', blurb: 'Team workspace, outreach & marketplace.' },
 ];

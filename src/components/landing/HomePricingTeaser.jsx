@@ -6,7 +6,7 @@ import { Check, ArrowRight } from 'lucide-react';
 
 const TIERS = [
   { name: 'Free', price: '$0', best: 'Explore & learn', points: ['Demo counties', 'Lessons & playbooks', 'Up to 2 claims'] },
-  { name: 'Starter', price: '$29', best: 'First deals, solo', points: ['Full county database', 'Claim tracking', 'Document vault'] },
+  { name: 'Starter', price: '$49', best: 'First deals, solo', points: ['Full county database', 'Claim tracking', 'Document vault'] },
   { name: 'Pro', price: '$99', best: 'Active recovery business', popular: true, points: ['Unlimited claims', 'OSINT + skip tracing', 'Outreach playbooks'] },
   { name: 'Agency', price: '$249', best: 'Team operations', points: ['Everything in Pro', 'Team seats', 'Bulk enrichment'] },
 ];

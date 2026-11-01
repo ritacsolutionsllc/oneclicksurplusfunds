@@ -33,7 +33,7 @@ const PLANS = [
   },
   {
     name: "Starter",
-    price: { monthly: "$29", annual: "$278" },
+    price: { monthly: "$49", annual: "$470" },
     sub: { monthly: "per month", annual: "per year · save 20%" },
     planKey: { monthly: "starter_monthly", annual: "starter_annual" },
     best: "A solo operator landing first deals",
@@ -87,6 +87,21 @@ const PLANS = [
       "Dedicated support",
     ],
     cta: "Choose Agency",
+  },
+  {
+    name: "Agency Plus",
+    price: { monthly: "$499", annual: "$4,790" },
+    sub: { monthly: "per month", annual: "per year · save 20%" },
+    planKey: { monthly: "agency_plus_monthly", annual: "agency_plus_annual" },
+    best: "Larger teams that want hands-on setup",
+    trial: "7-day free trial",
+    features: [
+      "Everything in Agency",
+      "Up to 15 team seats",
+      "Done-with-you onboarding session",
+      "Priority same-day support",
+    ],
+    cta: "Choose Agency Plus",
   },
 ];
 
