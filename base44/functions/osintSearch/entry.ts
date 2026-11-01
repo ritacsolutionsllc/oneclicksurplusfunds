@@ -32,7 +32,9 @@ function pick(obj, ...keys) {
 function getDailyQuota(plan) {
   if (!plan || plan === 'free') return 2;
   if (plan.startsWith('starter_')) return 10;
-  if (plan.startsWith('pro_')) return 50;
+  if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 50;
+  // Agency tiers (incl. Agency Plus and lifetime agency) previously fell through to the free quota.
+  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 150;
   return 2;
 }
 
