@@ -826,9 +826,15 @@ async function processSource(base44, monitor, now) {
       toInsert.push({
         owner_name:       lead.owner_name,
         surplus_amount:   lead.surplus_amount,
+        // The Lead Finder, CSV export, Convert Lead and Leads Dashboard read the
+        // parcel_id / property_addr / amount names — mirrored here so scraped parcel
+        // data is not invisible on those screens.
+        amount:           lead.surplus_amount,
         parcel_number:    lead.parcel_number || null,
+        parcel_id:        lead.parcel_number || null,
         sale_date:        lead.sale_date || null,
         address:          lead.address || null,
+        property_addr:    lead.address || null,
         county_slug:      lead.county_slug,
         county_name:      lead.county_name,
         state:            lead.state,

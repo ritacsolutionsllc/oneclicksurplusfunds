@@ -1,0 +1,45 @@
+{
+  "description": "Finds and verifies new official county surplus-funds list pages each morning so the 6-hourly scraper keeps pulling fresh parcel data into the Lead Finder.",
+  "name": "Daily County Source Discovery",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "daily_county_source_discovery",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "discover_sources": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "bootstrapCountySources",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Discover new county sources",
+            "description": "Probe known list URLs, verify monitors, find uncovered counties"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 4 * * *",
+      "one_time_date": null,
+      "timezone": "America/Los_Angeles",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}
