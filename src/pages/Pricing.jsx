@@ -334,7 +334,7 @@ export default function Pricing() {
                 ))}
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
             {PLANS.map((plan) => {
               const price = plan.price[billing];
               const planKey = plan.planKey?.[billing] ?? null;
