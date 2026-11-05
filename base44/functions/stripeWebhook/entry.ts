@@ -159,14 +159,24 @@ export default async function (req) {
   }
 
   // Persist the verified event for audit BEFORE mutating plans.
-  const billingEvent = priorRecord
-    ? await base44.asServiceRole.entities.BillingEvent.update(priorRecord.id, { status: 'received' }).then(() => priorRecord)
-    : await base44.asServiceRole.entities.BillingEvent.create({
+  let billingEvent;
+  try {
+    if (priorRecord) {
+      await base44.asServiceRole.entities.BillingEvent.update(priorRecord.id, { status: 'received' });
+      billingEvent = priorRecord;
+    } else {
+      billingEvent = await base44.asServiceRole.entities.BillingEvent.create({
         stripe_event_id: event.id,
         event_type: event.type,
         status: 'received',
         payload_summary: { object_id: event.data?.object?.id, object: event.data?.object?.object },
       });
+    }
+  } catch (e) {
+    // Return 500 so Stripe retries instead of silently dropping the event.
+    console.error('Could not record billing event:', String(e?.message || e));
+    return Response.json({ error: 'Could not record billing event' }, { status: 500 });
+  }
 
   try {
     switch (event.type) {
