@@ -10,7 +10,14 @@ export default async function (req: Request): Promise<Response> {
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || '').trim().toLowerCase();
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    const origin = appUrl.replace(/\/$/, '');
+    let origin: string;
+    try {
+      const u = new URL(appUrl);
+      if (u.protocol !== 'https:') return Response.json({ error: 'Invalid app URL' }, { status: 400 });
+      origin = u.origin;
+    } catch (_) {
+      return Response.json({ error: 'Invalid app URL' }, { status: 400 });
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [{
