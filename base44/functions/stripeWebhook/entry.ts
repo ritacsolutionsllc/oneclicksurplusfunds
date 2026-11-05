@@ -129,11 +129,16 @@ export default async function (req) {
   }
 
   // ── STEP 4: idempotency — replay protection by the real verified event id. ──
+  // Only events that FINISHED (processed/ignored) are duplicates. A 'received' or 'failed' record means a
+  // previous attempt crashed mid-way, so Stripe's retry must be allowed to run again (otherwise a transient
+  // failure permanently drops the payment fulfillment).
+  let priorRecord = null;
   try {
     const existing = await base44.asServiceRole.entities.BillingEvent.filter({ stripe_event_id: event.id });
-    if (existing && existing.length > 0) {
+    if (existing && existing.some((r) => r.status === 'processed' || r.status === 'ignored')) {
       return Response.json({ duplicate: true });
     }
+    priorRecord = (existing && existing[0]) || null;
   } catch (e) {
     console.error('Idempotency check failed:', String(e?.message || e));
     return Response.json({ error: 'Idempotency check failed' }, { status: 500 });
@@ -154,12 +159,14 @@ export default async function (req) {
   }
 
   // Persist the verified event for audit BEFORE mutating plans.
-  const billingEvent = await base44.asServiceRole.entities.BillingEvent.create({
-    stripe_event_id: event.id,
-    event_type: event.type,
-    status: 'received',
-    payload_summary: { object_id: event.data?.object?.id, object: event.data?.object?.object },
-  });
+  const billingEvent = priorRecord
+    ? await base44.asServiceRole.entities.BillingEvent.update(priorRecord.id, { status: 'received' }).then(() => priorRecord)
+    : await base44.asServiceRole.entities.BillingEvent.create({
+        stripe_event_id: event.id,
+        event_type: event.type,
+        status: 'received',
+        payload_summary: { object_id: event.data?.object?.id, object: event.data?.object?.object },
+      });
 
   try {
     switch (event.type) {
