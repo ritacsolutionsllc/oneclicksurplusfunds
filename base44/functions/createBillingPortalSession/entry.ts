@@ -31,7 +31,16 @@ Deno.serve(async (req) => {
 
     // Find the user's Stripe customer id from their Subscription record.
     const subs = await base44.asServiceRole.entities.Subscription.filter({ user_email: user.email });
-    const customerId = subs?.[0]?.stripe_customer_id;
+    let customerId = subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id || user.stripe_customer_id;
+    if (!customerId) {
+      // Fallback for customers whose Subscription record was never linked (e.g. paid before webhook hardening):
+      // look the customer up by the AUTHENTICATED user's own email only.
+      const found = await stripe.customers.list({ email: user.email, limit: 1 });
+      customerId = found.data[0]?.id;
+      if (customerId) {
+        await base44.asServiceRole.entities.User.update(user.id, { stripe_customer_id: customerId }).catch(() => {});
+      }
+    }
 
     if (!customerId) {
       return Response.json({ error: 'No billing account found. Subscribe to a plan first.' }, { status: 404 });
