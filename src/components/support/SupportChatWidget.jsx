@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 
 const STORAGE_KEY = 'surplusfunds_support_convo_id';
-const SUPPORT_EMAIL = 'support@oneclickit.ai';
+const SUPPORT_EMAIL = 'support@oneclickit.online';
 
 export default function SupportChatWidget() {
   const [open, setOpen] = useState(false);
