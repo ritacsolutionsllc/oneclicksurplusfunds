@@ -20,7 +20,7 @@ function buildMergeData(claim) {
     submission_date: claim?.filed_date ? format(new Date(claim.filed_date), 'MMMM d, yyyy') : '',
     approved_amount: claim?.approved_amount ? `$${Number(claim.approved_amount).toLocaleString()}` : '',
     claim_type: (claim?.claim_type || '').replace(/_/g, ' '),
-    support_email: 'support@oneclicksurplusfunds.com',
+    support_email: 'support@oneclickit.online',
     assigned_staff_name: 'Your Claims Team',
   };
 }
