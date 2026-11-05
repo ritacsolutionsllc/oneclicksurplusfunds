@@ -62,7 +62,7 @@ export default function Playbooks() {
     setHelpSending(true);
     try {
       await base44.integrations.Core.SendEmail({
-        to: 'support@oneclickit.ai',
+        to: 'support@oneclickit.online',
         subject: `[Playbooks Help] ${helpTopic}`,
         body: `Topic: ${helpTopic}\n\nFrom: ${user?.email || 'Unknown'}\n\nMessage:\n${helpMessage}`,
       });
