@@ -185,7 +185,7 @@ const CATEGORIES = [
       },
       {
         q: 'Can I add more than 5 team seats?',
-        a: 'The standard Agency plan includes 5 seats. Agency Plus ($499/mo) includes up to 15 seats. For more than 15, contact us at support@oneclickit.ai for custom pricing.',
+        a: 'The standard Agency plan includes 5 seats. Agency Plus ($499/mo) includes up to 15 seats. For more than 15, contact us at support@oneclickit.online for custom pricing.',
       },
     ],
   },
@@ -284,7 +284,7 @@ export default function KnowledgeBase() {
               <div className="text-center py-16 text-muted-foreground">
                 <HelpCircle className="w-10 h-10 mx-auto mb-3 opacity-30" />
                 <p className="text-lg font-medium">No articles found</p>
-                <p className="text-sm mt-1">Try different keywords, or <a href="mailto:support@oneclickit.ai" className="text-primary underline">contact support</a>.</p>
+                <p className="text-sm mt-1">Try different keywords, or <a href="mailto:support@oneclickit.online" className="text-primary underline">contact support</a>.</p>
               </div>
             ) : (
               filteredCategories.map(cat => (
@@ -393,7 +393,7 @@ export default function KnowledgeBase() {
                 </p>
                 <div className="flex items-center justify-center gap-3 flex-wrap">
                   <a
-                    href="mailto:support@oneclickit.ai"
+                    href="mailto:support@oneclickit.online"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
                   >
                     Email Support <ArrowRight className="w-4 h-4" />
