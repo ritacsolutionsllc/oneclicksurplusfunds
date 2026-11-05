@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Lightbulb, Mail, Gift, ArrowRight } from 'lucide-react';
 
-const SUGGESTION_EMAIL = 'support@oneclickit.ai';
+const SUGGESTION_EMAIL = 'support@oneclickit.online';
 
 export default function SuggestionBox() {
   const subject = encodeURIComponent('[SurplusFunds] Suggestion / Change Request');
