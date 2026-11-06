@@ -38,9 +38,10 @@ async function upsertSubscription(base44, email, sub, plan) {
     stripe_subscription_id: sub.id,
     plan_name: plan,
     status: sub.status,
-    current_period_end: toIso(sub.current_period_end),
-    discount_active: !!sub.discount,
-    discount_coupon_id: sub.discount?.coupon?.id,
+    // Version-tolerant: Basil+ moved the billing period onto subscription items; Clover+ reworked discounts.
+    current_period_end: toIso(sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end),
+    discount_active: !!(sub.discount || sub.discounts?.length),
+    discount_coupon_id: sub.discount?.coupon?.id ?? sub.discount?.source?.coupon,
   };
   if (existing[0]) await base44.asServiceRole.entities.Subscription.update(existing[0].id, payload);
   else await base44.asServiceRole.entities.Subscription.create(payload);
@@ -255,8 +256,9 @@ export default async function (req) {
       }
       case 'invoice.paid': {
         const invoice = event.data.object;
-        const subscriptionId =
-          typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
+        // Version-tolerant: Basil+ moved the link to invoice.parent.subscription_details.subscription.
+        const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
+        const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
           const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
@@ -270,8 +272,9 @@ export default async function (req) {
       }
       case 'invoice.payment_failed': {
         const invoice = event.data.object;
-        const subscriptionId =
-          typeof invoice.subscription === 'string' ? invoice.subscription : invoice.subscription?.id;
+        // Version-tolerant: Basil+ moved the link to invoice.parent.subscription_details.subscription.
+        const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
+        const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
           const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
