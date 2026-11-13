@@ -69,6 +69,10 @@ const PUBLIC_META = {
     title: 'Surplus Funds Glossary — Terms Every Recovery Specialist Should Know',
     description: 'Plain-English definitions for surplus funds, excess proceeds, tax overages, skip tracing, redemption periods, and every term used in the recovery industry.',
   },
+  '/county-guides': {
+    title: `County Surplus Funds Claim Guides — Deadlines, Forms & Difficulty | ${BRAND}`,
+    description: 'Step-by-step surplus funds claim guides by county: claim deadlines, statutes, required documents, third-party filing rules and official forms, each with cited official sources.',
+  },
   '/knowledge-base': {
     title: `Surplus Funds Knowledge Base — Guides & How-Tos | ${BRAND}`,
     description: 'Educational guides on surplus funds recovery: claim lifecycles, documentation, state and county rules, owner outreach, agreements, and submission workflows.',
