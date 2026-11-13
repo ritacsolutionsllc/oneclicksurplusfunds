@@ -11,6 +11,7 @@ const ROLES = ['manager', 'va', 'viewer'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_DAYS = 7;
 const SITE = 'https://surplusclickit.com';
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 // Entities whose records carry team_id (kept in sync with stampTeamId).
 const TEAM_ENTITIES = ['Claim', 'Claimant', 'Agreement', 'Task', 'ContactLog', 'ClaimDocument', 'ClaimMessage', 'Activity', 'ClaimPayment', 'Submission'];
@@ -143,8 +144,8 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: email,
           from_name: 'OneClick SurplusFunds',
-          subject: `${me.full_name || myEmail} invited you to their OneClickSurplusFunds team`,
-          body: `<p>${me.full_name || myEmail} invited you to join their team on OneClickSurplusFunds as <b>${role === 'va' ? 'VA' : role}</b>.</p><p><a href="${link}">Accept the invite</a> (expires in ${INVITE_DAYS} days). Sign in or create an account with <b>${email}</b> first.</p><p>Questions? support@oneclickit.online</p>`,
+          subject: `${String(me.full_name || myEmail).replace(/[\r\n<>]/g, '').slice(0, 80)} invited you to their OneClickSurplusFunds team`,
+          body: `<p>${esc(me.full_name || myEmail)} invited you to join their team on OneClickSurplusFunds as <b>${role === 'va' ? 'VA' : role}</b>.</p><p><a href="${link}">Accept the invite</a> (expires in ${INVITE_DAYS} days). Sign in or create an account with <b>${email}</b> first.</p><p>Questions? support@oneclickit.online</p>`,
         });
       } catch (e) {
         console.error('invite email failed:', e);

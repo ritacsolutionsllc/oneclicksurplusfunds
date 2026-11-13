@@ -9,12 +9,27 @@ const DAY = 86400000;
 const usd = (n: number) => '$' + Math.round(n || 0).toLocaleString('en-US');
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
+// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+// so a public caller cannot run this job more often than its schedule.
+async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+  const svc = base44.asServiceRole.entities.SystemSetting;
+  const k = `job_last_run:${key}`;
+  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+  const last = Date.parse(row?.value || '') || 0;
+  if (Date.now() - last < minMs) return false;
+  const now = new Date().toISOString();
+  if (row) await svc.update(row.id, { value: now });
+  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+  return true;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     let me: any = null;
     try { me = await base44.auth.me(); } catch (_) { /* scheduler */ }
     if (me && me.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (!me && !(await schedulerGate(base44, 'weeklyPipelineReview', 144 * 3600 * 1000))) return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
     const body = await req.json().catch(() => ({}));
     const svc = base44.asServiceRole.entities;
     const now = Date.now();
@@ -61,7 +76,7 @@ Deno.serve(async (req) => {
       unfulfilled_addons: orders.length,
       by_stage: byStage,
     };
-    if (body.dry_run) return Response.json({ report, sent: 0 });
+    if (body.dry_run && me) return Response.json({ report, sent: 0 });
 
     const stageRows = Object.entries(byStage).sort((a, b) => b[1].n - a[1].n)
       .map(([k, v]) => `<tr><td>${esc(k.replace(/_/g, ' '))}</td><td align="right">${v.n}</td><td align="right">${usd(v.amt)}</td></tr>`).join('');
@@ -94,7 +109,7 @@ Deno.serve(async (req) => {
         console.error(`pipeline review email to admin ${a.id} failed:`, e);
       }
     }
-    return Response.json({ report, sent });
+    return Response.json(me ? { report, sent } : { ok: true, sent });
   } catch (error) {
     console.error('weeklyPipelineReview error:', error);
     return Response.json({ error: 'Pipeline review failed' }, { status: 500 });
