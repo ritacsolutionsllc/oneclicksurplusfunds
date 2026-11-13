@@ -49,6 +49,7 @@ const NAV = [
   // --- Agency Members Only ---
   { section: 'Agency Members Only', agencyOnly: true },
   { to: '/agency', label: 'Team Workspace & Chat', icon: Building2, agencyOnly: true },
+  { to: '/team', label: 'Team & Roles', icon: Users, agencyOnly: true },
   { to: '/search', label: 'Unclaimed Property Search', icon: SearchCheck, agencyOnly: true },
   // --- Unclaimed Property ---
   { section: 'Unclaimed Property' },
@@ -56,6 +57,8 @@ const NAV = [
   // --- Integrations ---
   { section: 'Integrations' },
   { to: '/connect', label: 'Connect AI Assistant', icon: Bot },
+  { to: '/add-ons', label: 'Add-ons', icon: ShoppingBag },
+  { to: '/support', label: 'Support', icon: LifeBuoy },
 ];
 
 const PRIMARY_TABS = ['/dashboard', '/learn', '/leads', '/workspace'];

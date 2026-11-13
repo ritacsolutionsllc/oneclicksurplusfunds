@@ -76,6 +76,9 @@ const DocGenerator = lazy(() => import('@/pages/DocGenerator'));
 const SurplusCalculator = lazy(() => import('@/pages/SurplusCalculator'));
 const PayoffCalculator = lazy(() => import('@/pages/PayoffCalculator'));
 const Glossary = lazy(() => import('@/pages/Glossary'));
+const Team = lazy(() => import('@/pages/Team'));
+const Support = lazy(() => import('@/pages/Support'));
+const AddOns = lazy(() => import('@/pages/AddOns'));
 const AgencyWorkspace = lazy(() => import('@/pages/AgencyWorkspace'));
 const KnowledgeBase = lazy(() => import('@/pages/KnowledgeBase'));
 const CountyGuides = lazy(() => import('@/pages/CountyGuides'));
@@ -233,6 +236,10 @@ const AuthenticatedApp = () => {
 
           {/* Agency workspace */}
           <Route path="/agency" element={<AgencyWorkspace />} />
+          <Route path="/team" element={<Team />} />
+          <Route path="/team/accept" element={<Team />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/add-ons" element={<AddOns />} />
 
           {/* Admin (admin role only) */}
           <Route path="/admin" element={<Admin />} />
