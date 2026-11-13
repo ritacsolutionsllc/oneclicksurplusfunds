@@ -91,6 +91,45 @@ async function recordBookPurchase(base44, session) {
   }
 }
 
+// Add-on purchase: one AddOnOrder per Checkout Session (idempotent on stripe_session_id).
+async function recordAddOnOrder(base44, session) {
+  if (session.payment_status !== 'paid') {
+    console.log(`Add-on session ${session.id} not paid (${session.payment_status}) — waiting.`);
+    return;
+  }
+  const svc = base44.asServiceRole.entities;
+  const existing = await svc.AddOnOrder.filter({ stripe_session_id: session.id }, '-created_date', 1);
+  if (existing.length > 0) return;
+  const md = session.metadata || {};
+  const addon = (await svc.AddOn.filter({ slug: md.addon_slug }, '-created_date', 1))[0];
+  const userId = md.user_id || '';
+  const user = userId ? await svc.User.get(userId).catch(() => null) : null;
+  const email = String(session.customer_details?.email || session.customer_email || md.user_email || '').toLowerCase();
+  await svc.AddOnOrder.create({
+    addon_slug: md.addon_slug,
+    addon_name: addon?.name || md.addon_slug,
+    user_email: email,
+    user_id: userId,
+    team_id: user?.team_id || email,
+    amount_cents: session.amount_total,
+    currency: session.currency,
+    stripe_session_id: session.id,
+    stripe_payment_intent: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id,
+    customer_notes: String(md.notes || '').slice(0, 1000),
+    status: 'paid',
+  });
+  try {
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: 'support@oneclickit.online',
+      from_name: 'OneClick SurplusFunds',
+      subject: `New add-on order: ${addon?.name || md.addon_slug} ($${((session.amount_total || 0) / 100).toFixed(2)})`,
+      body: `<p>${email} bought <b>${addon?.name || md.addon_slug}</b>.</p><p>Notes: ${String(md.notes || '—').replace(/[<>&]/g, '')}</p><p>Fulfil it in Admin → Add-on orders.</p>`,
+    });
+  } catch (e) {
+    console.error('add-on order email failed:', e);
+  }
+}
+
 export default async function (req) {
   // ── STEP 1: signature header MUST exist. No body parsing or entity access before this. ──
   const sig = req.headers.get('stripe-signature');
@@ -189,6 +228,12 @@ export default async function (req) {
         // A book order is a separate product — it must never overwrite a buyer's plan.
         if (session.metadata?.product === 'surplus_book') {
           await recordBookPurchase(base44, session);
+          break;
+        }
+
+        // Add-on orders are one-time purchases — record the order, never touch the plan.
+        if (session.metadata?.product === 'addon') {
+          await recordAddOnOrder(base44, session);
           break;
         }
 
