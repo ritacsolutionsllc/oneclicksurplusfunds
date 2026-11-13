@@ -146,7 +146,7 @@ export default function Upgrade() {
                 <span className="text-[10px] tracking-widest uppercase font-semibold text-accent-foreground bg-accent/30 px-2 py-0.5 rounded">Ends July 4th</span>
                 <Zap className="w-3.5 h-3.5 text-accent-foreground" />
               </div>
-              <div className="font-display text-xl leading-tight">Early Supporter — $99 Lifetime PRO</div>
+              <div className="font-display text-xl leading-tight">Early Supporter — $149 Lifetime PRO</div>
               <p className="text-sm text-muted-foreground mt-1">One-time payment. No monthly fees. Access everything forever. Lock in your rate before the promotion ends.</p>
             </div>
             <div className="flex-shrink-0">
@@ -155,7 +155,7 @@ export default function Upgrade() {
                 disabled={loadingPlan === 'lifetime_pro'}
                 onClick={() => startCheckout('lifetime_pro')}
               >
-                {loadingPlan === 'lifetime_pro' ? 'Loading…' : 'Get Lifetime PRO — $99'}
+                {loadingPlan === 'lifetime_pro' ? 'Loading…' : 'Get Lifetime PRO — $149'}
               </Button>
             </div>
           </Card>
