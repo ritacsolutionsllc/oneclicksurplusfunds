@@ -133,6 +133,17 @@ const PUBLIC_PREFIXES = [
     prefix: '/surplus-funds/',
     meta: (slug) => geoMeta(slug),
   },
+  {
+    prefix: '/county-guides/',
+    meta: (slug) => {
+      const m = (slug || '').match(/^(.+)-([a-z]{2})$/i);
+      const place = m ? `${titleCaseWords(m[1]).replace(/\s+County$/i, '')} County, ${m[2].toUpperCase()}` : titleCaseWords(slug);
+      return {
+        title: `${place} Surplus Funds Claim Guide — Deadline, Forms & Steps | ${BRAND}`,
+        description: `How to claim surplus funds in ${place}: claim deadline, statute, required documents, fees, third-party filing rules and the official claim form, with cited sources.`,
+      };
+    },
+  },
   // Tokenized public utility pages — reachable but not indexable
   { prefix: '/sign/', meta: () => ({ title: `Sign Agreement | ${BRAND}`, description: 'Review and sign your agreement securely.', noindex: true }) },
 ];
@@ -151,9 +162,13 @@ function titleCaseWords(s) {
 // "miami-dade-fl" → county (ends with 2-letter state); "california" → state.
 // County slugs get "{County} County, {ST}" titles; state slugs get the full state name.
 function geoMeta(slug) {
+  // Template/demo rows (e.g. tpl-starter-county) must never be indexed.
+  if (/^(tpl-|demo-)/i.test(slug || '')) {
+    return { title: BRAND, description: 'Surplus funds recovery platform.', noindex: true };
+  }
   const m = (slug || '').match(/^(.+)-([a-z]{2})$/i);
   if (m) {
-    const countyName = titleCaseWords(m[1]);
+    const countyName = titleCaseWords(m[1]).replace(/\s+County$/i, '');
     const stateCode = m[2].toUpperCase();
     const place = `${countyName} County, ${stateCode}`;
     return {
