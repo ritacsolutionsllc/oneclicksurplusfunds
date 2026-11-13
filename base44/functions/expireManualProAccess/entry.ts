@@ -7,12 +7,27 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const ACTIVE_STRIPE = new Set(['active', 'trialing', 'past_due']);
 
+// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+// so a public caller cannot run this job more often than its schedule.
+async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+  const svc = base44.asServiceRole.entities.SystemSetting;
+  const k = `job_last_run:${key}`;
+  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+  const last = Date.parse(row?.value || '') || 0;
+  if (Date.now() - last < minMs) return false;
+  const now = new Date().toISOString();
+  if (row) await svc.update(row.id, { value: now });
+  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+  return true;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     let caller = null;
     try { caller = await base44.auth.me(); } catch (_) { /* scheduler: no user token */ }
     if (caller && caller.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (!caller && !(await schedulerGate(base44, 'expireManualProAccess', 20 * 3600 * 1000))) return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
 
     const svc = base44.asServiceRole;
     const now = Date.now();
