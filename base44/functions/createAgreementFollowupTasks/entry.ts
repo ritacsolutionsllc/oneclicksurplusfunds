@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
       try {
         const existing = await svc.Task.filter({ auto_key: key }, '-created_date', 1);
         if (existing.length) { out.existing++; continue; }
+        const owner = a.created_by_id ? await svc.User.get(a.created_by_id).catch(() => null) : null;
         const days = Math.floor((now - new Date(a.sent_at).getTime()) / DAY);
         const who = a.recipient_name || a.signer_name || a.recipient_email || 'the claimant';
         await svc.Task.create({
@@ -33,14 +34,12 @@ Deno.serve(async (req) => {
           type: 'followup',
           priority: days >= 7 ? 'high' : 'medium',
           claim_id: a.claim_id || undefined,
-          team_id: a.team_id || undefined,
+          // Same visibility rule as sendDeadlineReminders: the creator's team_id (their email when solo).
+          team_id: owner?.team_id || owner?.email || a.team_id || a.created_by_id || 'system',
           due_date: new Date().toISOString().slice(0, 10),
           description: `Sent ${String(a.sent_at).slice(0, 10)} to ${a.recipient_email || 'recipient'}. Call or text to confirm they received it, answer questions, or resend the signing link from the claim.`,
           auto_key: key,
           source: 'system',
-          // Attribute to the agreement's creator so it shows on their list (RLS: created_by / team).
-          created_by_id: a.created_by_id,
-          created_by: a.created_by,
         });
         out.created++;
       } catch (e) {
