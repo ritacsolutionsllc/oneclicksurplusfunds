@@ -30,7 +30,7 @@ export default function HomeReplacesStack() {
           ))}
         </div>
         <p className="text-sm text-muted-foreground mt-8">
-          50+ counties covered · New leads added daily · Claim packets generated automatically
+          Official county lists checked every 6 hours · 15+ cited county claim guides · Claim packets in one click
         </p>
       </div>
     </section>

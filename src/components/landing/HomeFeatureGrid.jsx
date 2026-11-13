@@ -133,18 +133,18 @@ export default function HomeFeatureGrid() {
         {/* ROI anchor */}
         <div className="max-w-3xl mx-auto rounded-2xl border border-success-soft bg-success-soft p-8 text-center">
           <div className="text-[11px] tracking-widest uppercase text-muted-foreground mb-3">One deal pays for everything</div>
-          <h3 className="font-display text-2xl lg:text-3xl text-foreground mb-4">If you recover one claim, you're ahead 100x.</h3>
+          <h3 className="font-display text-2xl lg:text-3xl text-foreground mb-4">One recovered claim can cover a year of the app.</h3>
           <div className="grid grid-cols-2 gap-6 max-w-sm mx-auto mb-5">
             <div>
-              <p className="text-3xl font-bold text-success">$3,000</p>
-              <p className="text-sm text-muted-foreground mt-1">Your fee on a $10k claim</p>
+              <p className="text-3xl font-bold text-success">$2,000</p>
+              <p className="text-sm text-muted-foreground mt-1">20% fee on a $10k claim</p>
             </div>
             <div>
-              <p className="text-3xl font-bold text-success">$7,500</p>
-              <p className="text-sm text-muted-foreground mt-1">Your fee on a $25k claim</p>
+              <p className="text-3xl font-bold text-success">$5,000</p>
+              <p className="text-sm text-muted-foreground mt-1">20% fee on a $25k claim</p>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">That's 100x your monthly subscription — from a single deal.</p>
+          <p className="text-sm text-muted-foreground">Illustrative only. Fee limits vary by state; the app checks your agreement against them.</p>
         </div>
       </div>
     </section>

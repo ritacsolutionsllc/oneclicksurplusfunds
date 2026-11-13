@@ -45,10 +45,10 @@ const BENEFITS = [
 ];
 
 const STATS = [
-  { value: '10×', label: 'Faster claim filing vs. manual research' },
   { value: '15+', label: 'County claim guides with cited sources' },
+  { value: '6 hrs', label: 'How often official county lists are checked' },
   { value: '$0', label: 'Extra cost for e-signatures & doc vault' },
-  { value: '10', label: 'States with verified official lead sources' },
+  { value: '7-day', label: 'Free trial on every paid plan' },
 ];
 
 export default function HomeProBenefits() {
@@ -113,7 +113,7 @@ export default function HomeProBenefits() {
               One closed claim pays for a full year of Pro
             </h3>
             <p className="text-muted-foreground leading-relaxed max-w-2xl">
-              The average surplus recovery is <span className="text-foreground font-semibold">$4,000–$25,000</span>. Even at a 25% fee, that's $1,000–$6,250 per deal. Pro costs $1,188/year. The math is obvious — the only question is how many deals you want to close this month.
+              Example: on a <span className="text-foreground font-semibold">$10,000</span> surplus, a 20% fee is $2,000 — more than a year of Pro ($1,188). Fee limits vary by state (Texas bars fees for non-attorneys), and the app checks your agreement against them.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0">
