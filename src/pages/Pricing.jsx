@@ -159,7 +159,7 @@ const COMPARE = [
   ["County workflow & claim tracking", "Included", "Not offered"],
   ["Built-in lessons & playbooks", "Included", "Usually separate"],
   ["Outreach + agreements in one place", "Included (Pro)", "Varies"],
-  ["Accessible starting price", "$29/mo", "Often $99/mo+"],
+  ["Accessible starting price", "$49/mo", "Often $99/mo+"],
 ];
 
 export default function Pricing() {
