@@ -122,7 +122,7 @@ export default function StateSurplusPage() {
                     <Card className="p-4 hover:border-primary/50 transition-colors hover-lift">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium text-sm">{c.name} County</p>
+                          <p className="font-medium text-sm">{countyLabel(c.name)}</p>
                           <p className="text-xs text-muted-foreground mt-0.5">{c.state} · surplus funds</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-muted-foreground" />
