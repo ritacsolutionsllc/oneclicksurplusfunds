@@ -1,0 +1,41 @@
+{
+  "name": "Weekly Pipeline Review Email",
+  "description": "Mondays 13:41 UTC: emails app admins a pipeline summary (open claims by stage, stalled, deadlines, unsigned agreements, tickets, add-on orders).",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "one_time_date": null,
+      "timezone": "UTC",
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null,
+      "schedule_mode": "recurring",
+      "cron_expression": "41 13 * * 1",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_pipeline_review_email",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "weeklyPipelineReview",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

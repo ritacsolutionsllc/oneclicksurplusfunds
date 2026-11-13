@@ -1,0 +1,35 @@
+{
+  "name": "Support Ticket Notifications",
+  "description": "Emails support on new tickets and the user when an admin replies.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update"
+      ],
+      "entity_name": "SupportTicket"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "support_ticket_notifications",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifySupportTicket",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}
