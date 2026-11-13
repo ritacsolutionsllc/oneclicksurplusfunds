@@ -64,6 +64,15 @@ export default function Billing() {
     }
   };
 
+  if (user?.team_role && user.team_role !== 'owner') {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-24 text-center">
+        <h1 className="font-display text-3xl mb-3">Billing is managed by your team owner</h1>
+        <p className="text-muted-foreground">Your access comes from {user.team_owner_email || 'the team owner'}'s plan. Ask them to change seats or plans, or leave the team from the Team page.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="animate-fade-in">
       <PageHeader
