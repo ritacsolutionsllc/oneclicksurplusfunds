@@ -1,3 +1,4 @@
+import { publicCounties, countyLabel } from '@/lib/publicCounties';
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -35,7 +36,7 @@ export default function StateSurplusPage() {
 
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties_by_state', stateCode],
-    queryFn: () => base44.entities.County.filter({ state: stateUpper }),
+    queryFn: async () => publicCounties(await base44.entities.County.filter({ state: stateUpper })),
     enabled: !!stateCode,
   });
 

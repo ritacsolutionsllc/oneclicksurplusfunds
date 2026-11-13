@@ -1,3 +1,4 @@
+import { isPublicCounty, publicCounties, countyLabel } from '@/lib/publicCounties';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ export default function CountySurplusPage() {
 
   const { data: counties = [] } = useQuery({
     queryKey: ['county', slug],
-    queryFn: () => base44.entities.County.filter({ slug }),
+    queryFn: async () => (await base44.entities.County.filter({ slug })).filter(isPublicCounty),
   });
   const county = counties[0] || null;
 
@@ -47,7 +48,7 @@ export default function CountySurplusPage() {
   // Nearby counties (same state, different slug)
   const { data: allCounties = [] } = useQuery({
     queryKey: ['counties_for_nearby', stateDisplay],
-    queryFn: () => base44.entities.County.filter({ state: stateDisplay }),
+    queryFn: async () => publicCounties(await base44.entities.County.filter({ state: stateDisplay })),
     enabled: !!stateDisplay,
   });
   const nearbyCounties = allCounties.filter(c => c.slug !== slug).slice(0, 5);
@@ -96,7 +97,7 @@ export default function CountySurplusPage() {
   const datasetSchema = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Dataset",
-    "name": `${countyDisplay} County Surplus Funds`,
+    "name": `${countyLabel(countyDisplay)} Surplus Funds`,
     "description": `List of unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}`,
     "temporalCoverage": "2026",
     "frequency": "daily",
@@ -240,7 +241,7 @@ export default function CountySurplusPage() {
 
           {/* Playbook */}
           <section>
-            <h2 className="text-xl font-semibold mb-4">How to Claim in {countyDisplay} County</h2>
+            <h2 className="text-xl font-semibold mb-4">How to Claim in {countyLabel(countyDisplay)}</h2>
             {county?.rules_text ? (
               <Card className="p-5">
                 <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">{county.rules_text}</p>
@@ -321,7 +322,7 @@ export default function CountySurplusPage() {
               <div className="flex flex-wrap gap-2">
                 {nearbyCounties.map(c => (
                   <Link key={c.id} to={`/surplus-funds/${c.slug}`} className="text-sm px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-primary transition-colors">
-                    {c.name} County
+                    {countyLabel(c.name)}
                   </Link>
                 ))}
               </div>
