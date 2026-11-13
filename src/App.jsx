@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -16,81 +17,81 @@ import { Navigate } from 'react-router-dom';
 // Auth pages
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 
 // Pages
 import Landing from '@/pages/Landing';
-import Dashboard from '@/pages/Dashboard';
-import Learn from '@/pages/Learn';
-import LessonDetail from '@/pages/LessonDetail';
-import Playbooks from '@/pages/Playbooks';
-import PlaybookDetail from '@/pages/PlaybookDetail';
-import LeadFinder from '@/pages/LeadFinder';
-import OsintLab from '@/pages/OsintLab';
-import ResearchLab from '@/pages/ResearchLab';
-import CountyResearchTracker from '@/pages/CountyResearchTracker';
-import Enrichment from '@/pages/Enrichment';
-import Search from '@/pages/Search';
-import SearchResults from '@/pages/SearchResults';
-import StateDirectory from '@/pages/StateDirectory';
-import HelpTemplates from '@/pages/HelpTemplates';
-import EnrichmentQueue from '@/pages/EnrichmentQueue';
-import EnrichmentHistory from '@/pages/EnrichmentHistory';
-import EnrichmentDetail from '@/pages/EnrichmentDetail';
-import Workspace from '@/pages/Workspace';
-import ClaimDetail from '@/pages/ClaimDetail';
-import Reports from '@/pages/Reports';
-import CalendarPage from '@/pages/Calendar';
-import Marketplace from '@/pages/Marketplace';
-import FreshLeads from '@/pages/FreshLeads';
-import Certification from '@/pages/Certification';
-import Outreach from '@/pages/Outreach';
-import Upgrade from '@/pages/Upgrade';
-import Billing from '@/pages/Billing';
-import Onboarding from '@/pages/Onboarding';
-import Pricing from '@/pages/Pricing';
-import Admin from '@/pages/Admin';
-import ProHub from '@/pages/ProHub';
-import Templates from '@/pages/Templates';
-import Library from '@/pages/Library';
-import ProTips from '@/pages/ProTips';
-import ProTipDetail from '@/pages/ProTipDetail';
-import About from '@/pages/About';
-import Contact from '@/pages/Contact';
-import Trust from '@/pages/Trust';
-import HowItWorks from '@/pages/HowItWorks';
-import Sign from '@/pages/Sign';
-import PacketGenerator from '@/pages/PacketGenerator';
-import Crm from '@/pages/Crm';
-import Communications from '@/pages/Communications';
-import SubmissionOps from '@/pages/SubmissionOps';
-import CountyRuleEditor from '@/pages/CountyRuleEditor';
-import FormLibraryAdmin from '@/pages/FormLibraryAdmin';
-import CountyMonitorAdmin from '@/pages/CountyMonitorAdmin';
-import ClaimantPortal from '@/pages/ClaimantPortal';
-import ClaimantLookup from '@/pages/ClaimantLookup';
-import Connect from '@/pages/Connect';
-import DocGenerator from '@/pages/DocGenerator';
-import SurplusCalculator from '@/pages/SurplusCalculator';
-import PayoffCalculator from '@/pages/PayoffCalculator';
-import Glossary from '@/pages/Glossary';
-import AgencyWorkspace from '@/pages/AgencyWorkspace';
-import KnowledgeBase from '@/pages/KnowledgeBase';
-import CountyGuides from '@/pages/CountyGuides';
-import CountyGuideDetail from '@/pages/CountyGuideDetail';
-import CountySurplusPage from '@/pages/CountySurplusPage';
-import TopSurplusLeadsToday from '@/pages/TopSurplusLeadsToday';
-import StateSurplusPage from '@/pages/StateSurplusPage';
-import BestSurplusCounties from '@/pages/BestSurplusCounties';
-import OutreachScripts from '@/pages/OutreachScripts';
-import CloserDashboard from '@/pages/CloserDashboard';
-import LeadsDashboard from '@/pages/LeadsDashboard';
-import PropertyLookup from '@/pages/PropertyLookup';
-import SurplusBook from '@/pages/SurplusBook';
-import BookThankYou from '@/pages/BookThankYou';
-import Privacy from '@/pages/Privacy';
-import Terms from '@/pages/Terms';
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Learn = lazy(() => import('@/pages/Learn'));
+const LessonDetail = lazy(() => import('@/pages/LessonDetail'));
+const Playbooks = lazy(() => import('@/pages/Playbooks'));
+const PlaybookDetail = lazy(() => import('@/pages/PlaybookDetail'));
+const LeadFinder = lazy(() => import('@/pages/LeadFinder'));
+const OsintLab = lazy(() => import('@/pages/OsintLab'));
+const ResearchLab = lazy(() => import('@/pages/ResearchLab'));
+const CountyResearchTracker = lazy(() => import('@/pages/CountyResearchTracker'));
+const Enrichment = lazy(() => import('@/pages/Enrichment'));
+const Search = lazy(() => import('@/pages/Search'));
+const SearchResults = lazy(() => import('@/pages/SearchResults'));
+const StateDirectory = lazy(() => import('@/pages/StateDirectory'));
+const HelpTemplates = lazy(() => import('@/pages/HelpTemplates'));
+const EnrichmentQueue = lazy(() => import('@/pages/EnrichmentQueue'));
+const EnrichmentHistory = lazy(() => import('@/pages/EnrichmentHistory'));
+const EnrichmentDetail = lazy(() => import('@/pages/EnrichmentDetail'));
+const Workspace = lazy(() => import('@/pages/Workspace'));
+const ClaimDetail = lazy(() => import('@/pages/ClaimDetail'));
+const Reports = lazy(() => import('@/pages/Reports'));
+const CalendarPage = lazy(() => import('@/pages/Calendar'));
+const Marketplace = lazy(() => import('@/pages/Marketplace'));
+const FreshLeads = lazy(() => import('@/pages/FreshLeads'));
+const Certification = lazy(() => import('@/pages/Certification'));
+const Outreach = lazy(() => import('@/pages/Outreach'));
+const Upgrade = lazy(() => import('@/pages/Upgrade'));
+const Billing = lazy(() => import('@/pages/Billing'));
+const Onboarding = lazy(() => import('@/pages/Onboarding'));
+const Pricing = lazy(() => import('@/pages/Pricing'));
+const Admin = lazy(() => import('@/pages/Admin'));
+const ProHub = lazy(() => import('@/pages/ProHub'));
+const Templates = lazy(() => import('@/pages/Templates'));
+const Library = lazy(() => import('@/pages/Library'));
+const ProTips = lazy(() => import('@/pages/ProTips'));
+const ProTipDetail = lazy(() => import('@/pages/ProTipDetail'));
+const About = lazy(() => import('@/pages/About'));
+const Contact = lazy(() => import('@/pages/Contact'));
+const Trust = lazy(() => import('@/pages/Trust'));
+const HowItWorks = lazy(() => import('@/pages/HowItWorks'));
+const Sign = lazy(() => import('@/pages/Sign'));
+const PacketGenerator = lazy(() => import('@/pages/PacketGenerator'));
+const Crm = lazy(() => import('@/pages/Crm'));
+const Communications = lazy(() => import('@/pages/Communications'));
+const SubmissionOps = lazy(() => import('@/pages/SubmissionOps'));
+const CountyRuleEditor = lazy(() => import('@/pages/CountyRuleEditor'));
+const FormLibraryAdmin = lazy(() => import('@/pages/FormLibraryAdmin'));
+const CountyMonitorAdmin = lazy(() => import('@/pages/CountyMonitorAdmin'));
+const ClaimantPortal = lazy(() => import('@/pages/ClaimantPortal'));
+const ClaimantLookup = lazy(() => import('@/pages/ClaimantLookup'));
+const Connect = lazy(() => import('@/pages/Connect'));
+const DocGenerator = lazy(() => import('@/pages/DocGenerator'));
+const SurplusCalculator = lazy(() => import('@/pages/SurplusCalculator'));
+const PayoffCalculator = lazy(() => import('@/pages/PayoffCalculator'));
+const Glossary = lazy(() => import('@/pages/Glossary'));
+const AgencyWorkspace = lazy(() => import('@/pages/AgencyWorkspace'));
+const KnowledgeBase = lazy(() => import('@/pages/KnowledgeBase'));
+const CountyGuides = lazy(() => import('@/pages/CountyGuides'));
+const CountyGuideDetail = lazy(() => import('@/pages/CountyGuideDetail'));
+const CountySurplusPage = lazy(() => import('@/pages/CountySurplusPage'));
+const TopSurplusLeadsToday = lazy(() => import('@/pages/TopSurplusLeadsToday'));
+const StateSurplusPage = lazy(() => import('@/pages/StateSurplusPage'));
+const BestSurplusCounties = lazy(() => import('@/pages/BestSurplusCounties'));
+const OutreachScripts = lazy(() => import('@/pages/OutreachScripts'));
+const CloserDashboard = lazy(() => import('@/pages/CloserDashboard'));
+const LeadsDashboard = lazy(() => import('@/pages/LeadsDashboard'));
+const PropertyLookup = lazy(() => import('@/pages/PropertyLookup'));
+const SurplusBook = lazy(() => import('@/pages/SurplusBook'));
+const BookThankYou = lazy(() => import('@/pages/BookThankYou'));
+const Privacy = lazy(() => import('@/pages/Privacy'));
+const Terms = lazy(() => import('@/pages/Terms'));
 
 const AuthenticatedApp = () => {
   const { isLoadingPublicSettings } = useAuth();
@@ -104,6 +105,7 @@ const AuthenticatedApp = () => {
   }
 
   return (
+    <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin"></div></div>}>
     <Routes>
       {/* ── PUBLIC ROUTES (no auth required) ── */}
       <Route path="/" element={<Landing />} />
@@ -244,6 +246,7 @@ const AuthenticatedApp = () => {
 
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 
