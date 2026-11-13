@@ -12,13 +12,23 @@ const ALLOWED = new Set(['Claim', 'Claimant', 'Agreement', 'Task', 'ContactLog',
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { event } = await req.json().catch(() => ({}));
-    const entity = String(event?.entity_name || '');
-    const id = String(event?.entity_id || '');
-    if (!ALLOWED.has(entity) || !id) return Response.json({ skipped: 'unsupported entity' });
+    const payload = await req.json().catch(() => ({}));
+    const event = payload?.event || {};
+    const id = String(event.entity_id || payload?.data?.id || '');
+    let entity = String(event.entity_name || payload?.entity_name || '');
+    if (!id || !/^[a-f0-9]{24}$/i.test(id)) return Response.json({ skipped: 'no entity id' });
 
     const svc = base44.asServiceRole.entities;
-    const rec = await svc[entity].get(id).catch(() => null);
+    let rec: any = null;
+    if (ALLOWED.has(entity)) {
+      rec = await svc[entity].get(id).catch(() => null);
+    } else {
+      // Payload without an entity name: find the record among the allowed entities.
+      for (const name of ALLOWED) {
+        rec = await svc[name].get(id).catch(() => null);
+        if (rec) { entity = name; break; }
+      }
+    }
     if (!rec?.created_by_id) return Response.json({ skipped: 'no record or creator' });
 
     const creator = await svc.User.get(rec.created_by_id).catch(() => null);
