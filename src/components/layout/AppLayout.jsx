@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp, Landmark, Bot } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp, Landmark, Bot, ShoppingBag, LifeBuoy } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
