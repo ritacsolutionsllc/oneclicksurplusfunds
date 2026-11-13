@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { ArrowRight, MapPin, DollarSign, Loader2 } from 'lucide-react';
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
+import { trackSeoEvent } from '@/lib/seoTracking';
 
 const STATE_NAMES = {
   ca: 'California', fl: 'Florida', tx: 'Texas', az: 'Arizona', ga: 'Georgia',
@@ -22,17 +23,6 @@ const STATE_SLUG_MAP = {
   oregon: 'or', virginia: 'va', 'south-carolina': 'sc', missouri: 'mo', minnesota: 'mn',
 };
 
-function trackView(slug) {
-  const pageSlug = `/surplus-funds/${slug}`;
-  base44.entities.SeoMetrics.filter({ slug: pageSlug }).then(existing => {
-    if (existing[0]) {
-      base44.entities.SeoMetrics.update(existing[0].id, { views: (existing[0].views || 0) + 1, last_viewed_at: new Date().toISOString() });
-    } else {
-      base44.entities.SeoMetrics.create({ slug: pageSlug, views: 1, last_viewed_at: new Date().toISOString() });
-    }
-  }).catch(() => {});
-}
-
 export default function StateSurplusPage() {
   const { slug } = useParams();
 
@@ -41,7 +31,7 @@ export default function StateSurplusPage() {
   const stateName = stateCode ? STATE_NAMES[stateCode] : null;
   const stateUpper = stateCode?.toUpperCase() || slug?.toUpperCase();
 
-  useEffect(() => { trackView(slug); }, [slug]);
+  useEffect(() => { trackSeoEvent(`/surplus-funds/${slug}`); }, [slug]);
 
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties_by_state', stateCode],

@@ -7,29 +7,9 @@ import { Card } from '@/components/ui/card';
 import { Loader2, DollarSign, ArrowRight, Flame, TrendingUp, Lock } from 'lucide-react';
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
+import { trackSeoEvent } from '@/lib/seoTracking';
 
 const PAGE_SLUG = '/top-surplus-leads-today';
-
-function trackView() {
-  base44.entities.SeoMetrics.filter({ slug: PAGE_SLUG }).then(existing => {
-    if (existing[0]) {
-      base44.entities.SeoMetrics.update(existing[0].id, {
-        views: (existing[0].views || 0) + 1,
-        last_viewed_at: new Date().toISOString(),
-      });
-    } else {
-      base44.entities.SeoMetrics.create({ slug: PAGE_SLUG, views: 1, last_viewed_at: new Date().toISOString() });
-    }
-  }).catch(() => {});
-}
-
-function trackConversion() {
-  base44.entities.SeoMetrics.filter({ slug: PAGE_SLUG }).then(existing => {
-    if (existing[0]) {
-      base44.entities.SeoMetrics.update(existing[0].id, { conversions: (existing[0].conversions || 0) + 1 });
-    }
-  }).catch(() => {});
-}
 
 export default function TopSurplusLeadsToday() {
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -40,7 +20,7 @@ export default function TopSurplusLeadsToday() {
     staleTime: 10 * 60 * 1000,
   });
 
-  useEffect(() => { trackView(); }, []);
+  useEffect(() => { trackSeoEvent(PAGE_SLUG); }, []);
 
   const top = leads.slice(0, 20);
   const totalValue = leads.reduce((s, l) => s + (l.surplus_amount || 0), 0);
@@ -206,7 +186,7 @@ export default function TopSurplusLeadsToday() {
           <section className="rounded-xl bg-gradient-primary text-white p-8 text-center space-y-3">
             <h2 className="font-display text-3xl">Access the Full Lead Database</h2>
             <p className="text-white/80">Track claims, generate outreach, and close deals faster with AI-powered tools.</p>
-            <Link to="/signup" onClick={trackConversion}>
+            <Link to="/signup" onClick={() => trackSeoEvent(PAGE_SLUG, 'conversion')}>
               <Button variant="secondary" size="lg" className="mt-2">
                 Start Free — No Credit Card <ArrowRight className="w-4 h-4 ml-2" />
               </Button>

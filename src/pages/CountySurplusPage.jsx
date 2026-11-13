@@ -9,17 +9,7 @@ import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { formatDistanceToNow } from 'date-fns';
 import { trackEvent, EVENTS } from '@/lib/analytics';
-
-function trackPageView(slug) {
-  const pageSlug = `/surplus-funds/${slug}`;
-  base44.entities.SeoMetrics.filter({ slug: pageSlug }).then(existing => {
-    if (existing[0]) {
-      base44.entities.SeoMetrics.update(existing[0].id, { views: (existing[0].views || 0) + 1, last_viewed_at: new Date().toISOString() });
-    } else {
-      base44.entities.SeoMetrics.create({ slug: pageSlug, views: 1, last_viewed_at: new Date().toISOString() });
-    }
-  }).catch(() => {});
-}
+import { trackSeoEvent } from '@/lib/seoTracking';
 
 export default function CountySurplusPage() {
   const { slug } = useParams();
@@ -52,7 +42,7 @@ export default function CountySurplusPage() {
   const countyDisplay = county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County';
   const stateDisplay = county?.state || slug?.slice(-2).toUpperCase() || '';
 
-  useEffect(() => { if (slug) trackPageView(slug); }, [slug]);
+  useEffect(() => { if (slug) trackSeoEvent(`/surplus-funds/${slug}`); }, [slug]);
 
   // Nearby counties (same state, different slug)
   const { data: allCounties = [] } = useQuery({
