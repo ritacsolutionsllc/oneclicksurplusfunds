@@ -46,7 +46,7 @@ const BENEFITS = [
 
 const STATS = [
   { value: '15+', label: 'County claim guides with cited sources' },
-  { value: '6 hrs', label: 'How often official county lists are checked' },
+  { value: 'Auto', label: 'Official county lists monitored automatically' },
   { value: '$0', label: 'Extra cost for e-signatures & doc vault' },
   { value: '7-day', label: 'Free trial on every paid plan' },
 ];
