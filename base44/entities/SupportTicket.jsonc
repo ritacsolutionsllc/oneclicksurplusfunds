@@ -1,0 +1,41 @@
+{
+  "name": "SupportTicket",
+  "type": "object",
+  "description": "In-app support tickets. Users create and read their own; only admins reply or change status.",
+  "properties": {
+    "subject": { "type": "string" },
+    "body": { "type": "string" },
+    "category": { "type": "string", "enum": ["billing", "bug", "data", "county_rules", "account", "feature_request", "other"], "default": "other" },
+    "priority": { "type": "string", "enum": ["normal", "high", "urgent"], "default": "normal" },
+    "page_url": { "type": "string" },
+    "user_email": { "type": "string" },
+    "team_id": { "type": "string" },
+    "status": {
+      "type": "string", "enum": ["open", "in_progress", "waiting_on_user", "resolved", "closed"], "default": "open",
+      "rls": { "update": { "user_condition": { "role": "admin" } } }
+    },
+    "admin_reply": {
+      "type": "string",
+      "rls": { "update": { "user_condition": { "role": "admin" } } }
+    },
+    "replied_at": {
+      "type": "string", "format": "date-time",
+      "rls": { "update": { "user_condition": { "role": "admin" } } }
+    },
+    "notified_at": {
+      "type": "string", "format": "date-time",
+      "rls": { "update": { "user_condition": { "role": "admin" } } }
+    },
+    "reply_notified_at": {
+      "type": "string", "format": "date-time",
+      "rls": { "update": { "user_condition": { "role": "admin" } } }
+    }
+  },
+  "required": ["subject", "body"],
+  "rls": {
+    "create": { "created_by_id": "{{user.id}}" },
+    "read": { "$or": [ { "created_by_id": "{{user.id}}" }, { "user_condition": { "role": "admin" } } ] },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

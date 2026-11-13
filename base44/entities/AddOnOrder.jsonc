@@ -1,0 +1,27 @@
+{
+  "name": "AddOnOrder",
+  "type": "object",
+  "description": "Paid add-on orders. Written only by the Stripe webhook (service role); fulfilled by admins.",
+  "properties": {
+    "addon_slug": { "type": "string" },
+    "addon_name": { "type": "string" },
+    "user_email": { "type": "string" },
+    "user_id": { "type": "string" },
+    "team_id": { "type": "string" },
+    "amount_cents": { "type": "integer" },
+    "currency": { "type": "string" },
+    "stripe_session_id": { "type": "string" },
+    "stripe_payment_intent": { "type": "string" },
+    "customer_notes": { "type": "string" },
+    "status": { "type": "string", "enum": ["paid", "in_progress", "fulfilled", "refunded"], "default": "paid" },
+    "admin_notes": { "type": "string" },
+    "fulfilled_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["addon_slug", "user_email", "stripe_session_id"],
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "$or": [ { "data.user_id": "{{user.id}}" }, { "user_condition": { "role": "admin" } } ] },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

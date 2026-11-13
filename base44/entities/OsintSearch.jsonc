@@ -74,7 +74,30 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.team_id": "{{user.data.team_id}}"
+          "$and": [
+            {
+              "data.team_id": "{{user.data.team_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "data.team_role": "owner"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "data.team_role": "manager"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "data.team_role": "va"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {
@@ -89,7 +112,25 @@
           "created_by_id": "{{user.id}}"
         },
         {
-          "data.team_id": "{{user.data.team_id}}"
+          "$and": [
+            {
+              "data.team_id": "{{user.data.team_id}}"
+            },
+            {
+              "$or": [
+                {
+                  "user_condition": {
+                    "data.team_role": "owner"
+                  }
+                },
+                {
+                  "user_condition": {
+                    "data.team_role": "manager"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "user_condition": {

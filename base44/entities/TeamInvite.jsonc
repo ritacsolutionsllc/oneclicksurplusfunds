@@ -1,0 +1,23 @@
+{
+  "name": "TeamInvite",
+  "type": "object",
+  "description": "Pending/used team invitations. Managed only by the manageTeam backend function (service role).",
+  "properties": {
+    "team_id": { "type": "string", "description": "Owner's team_id" },
+    "owner_email": { "type": "string" },
+    "email": { "type": "string", "description": "Invitee email (lowercase)" },
+    "role": { "type": "string", "enum": ["manager", "va", "viewer"], "default": "va" },
+    "token": { "type": "string", "description": "Single-use acceptance token" },
+    "invited_by": { "type": "string" },
+    "status": { "type": "string", "enum": ["pending", "accepted", "revoked", "expired"], "default": "pending" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "accepted_at": { "type": "string", "format": "date-time" }
+  },
+  "required": ["team_id", "email", "role", "token"],
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}
