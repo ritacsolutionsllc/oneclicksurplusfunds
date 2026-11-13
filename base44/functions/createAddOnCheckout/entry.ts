@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
         user_email: me.email,
         notes,
       },
-    }, { idempotencyKey: `addon:${me.id}:${slug}:${Math.floor(Date.now() / 60000)}` });
+    });
     return Response.json({ url: session.url });
   } catch (error) {
     console.error('createAddOnCheckout error:', error);
