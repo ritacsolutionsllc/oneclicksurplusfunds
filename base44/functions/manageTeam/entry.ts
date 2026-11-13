@@ -55,6 +55,10 @@ Deno.serve(async (req) => {
       }
       if (String(inv.email).toLowerCase() !== myEmail) return err(403, `This invite was sent to ${inv.email}. Sign in with that email to accept it.`);
       if (me.team_role === 'owner') return err(409, 'You own a team. Transfer or close it before joining another.');
+      const PAID = /^(starter_|pro_|agency_|lifetime_)/;
+      if (!me.team_owner_email && PAID.test(String(me.plan || ''))) {
+        return err(409, 'This account has its own paid plan. Cancel it in Billing first, or accept the invite with a different email.', 'HAS_OWN_PLAN');
+      }
       const owner = (await svc.User.filter({ email: inv.owner_email }, '-created_date', 1))[0];
       if (!owner || seatLimit(owner.plan) === 0) return err(409, "The team owner's plan no longer includes team seats.");
       const members = await svc.User.filter({ team_id: inv.team_id });
