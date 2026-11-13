@@ -2,7 +2,7 @@
 // Only includes public, unauthenticated marketing/search pages.
 // Private workspace, claims, admin, and authenticated routes are EXCLUDED.
 
-const SITE_URL = 'https://oneclicksurplusfunds.com';
+const SITE_URL = 'https://surplusclickit.com';
 
 const PUBLIC_PATHS = [
   '/',

@@ -72,7 +72,7 @@ export default function HomeHero() {
               <span className="w-3 h-3 rounded-full bg-critical/40" />
               <span className="w-3 h-3 rounded-full bg-warning/40" />
               <span className="w-3 h-3 rounded-full bg-success/40" />
-              <span className="ml-3 text-xs text-muted-foreground">oneclicksurplusfunds.com/app</span>
+              <span className="ml-3 text-xs text-muted-foreground">surplusclickit.com/app</span>
             </div>
             <div className="p-4 space-y-3">
               <PreviewCard icon={Search} tone="info" title="Lead Finder" line="142 new leads · 18 high-value · 6 deadline soon" />

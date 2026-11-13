@@ -115,7 +115,7 @@ export const MERGE_FIELDS = [
   { key: 'county_contact_name', label: 'County Contact Name', example: 'Tax Collector Office' },
   { key: 'tracking_number', label: 'Tracking Number', example: '9400111899223456789012' },
   { key: 'documents_submitted_list', label: 'Documents Submitted List', example: '- Claim Form\n- Photo ID\n- Deed' },
-  { key: 'support_email', label: 'Support Email', example: 'support@oneclicksurplusfunds.com' },
+  { key: 'support_email', label: 'Support Email', example: 'support@oneclickit.online' },
   { key: 'support_phone', label: 'Support Phone', example: '(800) 555-0100' },
 ];
 

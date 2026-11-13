@@ -20,7 +20,7 @@ const CATEGORIES = [
       },
       {
         q: 'How do I get started?',
-        a: 'Start by creating a free account at oneclicksurplusfunds.com/register. The free plan lets you explore demo counties, view sample leads (masked), and access educational content. When ready, upgrade to Starter ($49/mo) to unlock live county data, claim tracking, and your document vault.',
+        a: 'Start by creating a free account at surplusclickit.com/register. The free plan lets you explore demo counties, view sample leads (masked), and access educational content. When ready, upgrade to Starter ($49/mo) to unlock live county data, claim tracking, and your document vault.',
       },
       {
         q: 'Do I need any special license or certification?',

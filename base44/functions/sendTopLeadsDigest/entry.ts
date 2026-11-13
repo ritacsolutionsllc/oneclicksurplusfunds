@@ -7,7 +7,7 @@ function buildEmail(leads) {
       <div style="font-size:13px;color:#6b7280;margin-top:2px;">📍 ${l.county_name || l.county_slug} · Score: ${l.score || 0}</div>
       ${l.owner_name ? `<div style="font-size:13px;color:#374151;margin-top:4px;">${l.owner_name}</div>` : ''}
       <div style="margin-top:8px;">
-        <a href="https://oneclicksurplusfunds.com/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
+        <a href="https://surplusclickit.com/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
       </div>
     </div>
   `).join('');
@@ -19,7 +19,7 @@ function buildEmail(leads) {
       ${rows}
       <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
         You're receiving this because you have an active OneClickSurplusFunds account.<br/>
-        <a href="https://oneclicksurplusfunds.com/dashboard" style="color:#3b82f6;">Open Dashboard</a>
+        <a href="https://surplusclickit.com/dashboard" style="color:#3b82f6;">Open Dashboard</a>
       </p>
     </div>
   `;

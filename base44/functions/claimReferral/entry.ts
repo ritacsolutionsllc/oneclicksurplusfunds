@@ -71,9 +71,9 @@ Deno.serve(async (req) => {
     });
 
     await base44.asServiceRole.integrations.Core.SendEmail({
-      to: 'support@oneclicksurplusfunds.com',
+      to: 'support@oneclickit.online',
       subject: `Referral signup needs Pro grant: ${user.email}`,
-      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: https://app.oneclicksurplusfunds.com/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
+      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: https://surplusclickit.com/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
     });
 
     await audit(base44, 'referral_claimed', 'success', 'Referral attribution recorded and support notified.', {

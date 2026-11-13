@@ -3,8 +3,8 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-const SITE_URL = 'https://oneclicksurplusfunds.com';
-const SITEMAP_URL = 'https://oneclicksurplusfunds.com/sitemap.xml';
+const SITE_URL = 'https://surplusclickit.com';
+const SITEMAP_URL = 'https://surplusclickit.com/sitemap.xml';
 
 Deno.serve(async (req) => {
   try {
@@ -19,8 +19,8 @@ Deno.serve(async (req) => {
 
     // Try both URL-prefix and sc-domain property formats
     const candidates = [
-      `https://oneclicksurplusfunds.com/`,
-      `sc-domain:oneclicksurplusfunds.com`,
+      `https://surplusclickit.com/`,
+      `sc-domain:surplusclickit.com`,
     ];
 
     const attempts = [];

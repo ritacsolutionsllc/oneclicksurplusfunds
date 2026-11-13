@@ -39,7 +39,7 @@ export default function BestSurplusCounties() {
 
   const seoTitle = 'Best Counties for Surplus Funds (2026) | Top Excess Proceeds Opportunities';
   const seoDesc = 'The top-ranked US counties for surplus funds recovery, ranked by lead volume, average payout, and success rate. Updated daily.';
-  const canonicalUrl = 'https://oneclicksurplusfunds.com/best-surplus-counties';
+  const canonicalUrl = 'https://surplusclickit.com/best-surplus-counties';
 
   const datasetSchema = JSON.stringify({
     "@context": "https://schema.org",

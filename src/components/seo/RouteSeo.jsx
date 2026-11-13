@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-const SITE = 'https://oneclicksurplusfunds.com';
+const SITE = 'https://surplusclickit.com';
 const BRAND = 'OneClickSurplusFunds';
 
 // Route-by-route SEO metadata for every PUBLIC page.

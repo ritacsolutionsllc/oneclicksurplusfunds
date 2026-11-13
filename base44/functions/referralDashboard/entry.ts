@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       referral_code: code,
-      referral_link: `https://app.oneclicksurplusfunds.com/signup?ref=${code}`,
+      referral_link: `https://surplusclickit.com/signup?ref=${code}`,
       sent_referrals: sentReferrals,
       received_referrals: receivedReferrals,
       referral_rewards: referralRewards,

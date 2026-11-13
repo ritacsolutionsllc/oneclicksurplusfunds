@@ -90,7 +90,7 @@ export default function CountySurplusPage() {
 
   const seoTitle = `${countyDisplay} County Surplus Funds (2026) | Excess Proceeds List`;
   const seoDesc = `Find unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}. Updated daily with new excess proceeds and tax sale overages.`;
-  const canonicalUrl = `https://oneclicksurplusfunds.com/surplus-funds/${slug}`;
+  const canonicalUrl = `https://surplusclickit.com/surplus-funds/${slug}`;
   const dateModified = new Date().toISOString();
 
   const datasetSchema = JSON.stringify({

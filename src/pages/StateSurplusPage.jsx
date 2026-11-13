@@ -65,7 +65,7 @@ export default function StateSurplusPage() {
     { q: 'Who can be a surplus funds recovery agent?', a: 'Requirements vary by state. Most states allow any person with a signed agreement from the claimant to file on their behalf, while some require licensing or attorney involvement.' },
   ];
   const faqSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqItems.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
-  const breadcrumbSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "State Directory", "item": "https://oneclicksurplusfunds.com/states" }, { "@type": "ListItem", "position": 2, "name": `${displayName} Surplus Funds`, "item": `https://oneclicksurplusfunds.com/surplus-funds/${slug}` }] });
+  const breadcrumbSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "State Directory", "item": "https://surplusclickit.com/states" }, { "@type": "ListItem", "position": 2, "name": `${displayName} Surplus Funds`, "item": `https://surplusclickit.com/surplus-funds/${slug}` }] });
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
