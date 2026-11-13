@@ -40,7 +40,7 @@ export default function CountySurplusPage() {
     ? leads.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0]?.created_date
     : null;
 
-  const countyDisplay = county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County';
+  const countyDisplay = String(county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County').replace(/\s+County$/i, '');
   const stateDisplay = county?.state || slug?.slice(-2).toUpperCase() || '';
 
   useEffect(() => { if (slug) trackSeoEvent(`/surplus-funds/${slug}`); }, [slug]);
