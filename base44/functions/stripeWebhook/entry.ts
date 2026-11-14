@@ -67,11 +67,89 @@ async function markReferralDiscount(base44, metadata, customerId, subscriptionId
   }
 }
 
+// Subscription events created outside our checkout (or before metadata hardening) can lack
+// metadata.user_email. Fall back to the Stripe customer's email so the event is not a silent no-op.
+async function resolveEmail(stripe, metadataEmail, customer) {
+  if (metadataEmail) return metadataEmail;
+  const customerId = typeof customer === 'string' ? customer : customer?.id;
+  if (!customerId) return null;
+  try {
+    const c = await stripe.customers.retrieve(customerId);
+    if (c && !c.deleted && c.email) return String(c.email).toLowerCase();
+  } catch (e) {
+    console.error('Customer lookup failed:', String(e?.message || e));
+    throw e; // transient Stripe failure -> 500 so Stripe retries
+  }
+  return null;
+}
+
+async function audit(base44, action, status, targetId, message, details) {
+  await base44.asServiceRole.entities.AuditLog.create({
+    actor_email: 'stripe-webhook',
+    action,
+    target_type: 'User',
+    target_id: targetId || '',
+    status,
+    details: details || {},
+    message: String(message || '').slice(0, 2000),
+  });
+}
+
+// Disputes and refunds: who paid, and for what? Resolved from the verified charge and,
+// when available, the Checkout Session that created it (its metadata says plan vs book vs add-on).
+async function chargeContext(stripe, chargeOrId) {
+  const charge = typeof chargeOrId === 'string' ? await stripe.charges.retrieve(chargeOrId) : chargeOrId;
+  let email = charge?.billing_details?.email || charge?.receipt_email || null;
+  if (!email) email = await resolveEmail(stripe, null, charge?.customer);
+  let kind = 'unknown';
+  const pi = typeof charge?.payment_intent === 'string' ? charge.payment_intent : charge?.payment_intent?.id;
+  if (pi) {
+    const sessions = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+    const md = sessions?.data?.[0]?.metadata || {};
+    if (md.product === 'surplus_book' || md.product === 'addon') kind = md.product;
+    else if (md.plan) kind = 'plan';
+  }
+  // Subscription invoices (no Checkout Session for renewals) carry an invoice link on older API versions.
+  if (kind === 'unknown' && (charge?.invoice || charge?.metadata?.plan)) kind = 'plan';
+  return {
+    chargeId: charge?.id,
+    email: email || null,
+    kind,
+    fullyRefunded: !!charge?.refunded,
+    customerId: typeof charge?.customer === 'string' ? charge.customer : charge?.customer?.id,
+  };
+}
+
+// Revoke paid plan access (disputes, full refunds). Book/add-on purchases carry no plan; unknown
+// charges are flagged for a human instead of guessing.
+async function revokeAccess(base44, ctx, reason, eventId) {
+  const details = { event_id: eventId, charge_id: ctx.chargeId, customer_id: ctx.customerId, kind: ctx.kind };
+  if (ctx.kind === 'surplus_book' || ctx.kind === 'addon') {
+    await audit(base44, `billing_${reason}_nonplan`, 'info', '', `${reason} on ${ctx.kind} charge ${ctx.chargeId} (${ctx.email || 'no email'}); no plan change.`, details);
+    return;
+  }
+  if (ctx.kind !== 'plan') {
+    await audit(base44, `billing_${reason}_review`, 'failed', '', `${reason} on charge ${ctx.chargeId} (${ctx.email || 'no email'}): could not tell which product it paid for - review manually.`, details);
+    return;
+  }
+  const user = ctx.email ? await findUser(base44, ctx.email) : null;
+  if (!user) {
+    await audit(base44, `billing_${reason}_unmatched`, 'failed', '', `${reason} on charge ${ctx.chargeId}: no app user for ${ctx.email || 'unknown email'} - review manually.`, details);
+    return;
+  }
+  await base44.asServiceRole.entities.User.update(user.id, {
+    plan: 'free',
+    stripe_subscription_status: reason,
+  });
+  await audit(base44, `billing_${reason}_revoked`, 'success', user.id, `Paid access revoked after ${reason} on charge ${ctx.chargeId}. Previous plan: ${user.plan || 'unknown'}.`, { ...details, previous_plan: user.plan || null });
+}
+
 // Book sales are their own product: record the buyer as a lead, never touch their plan.
 async function recordBookPurchase(base44, session) {
   const email = String(session.customer_details?.email || session.customer_email || '').toLowerCase();
   if (!email) return;
-  const { items } = await base44.asServiceRole.entities.BookLead.filter({ email }, { limit: 1 });
+  // SDK 0.8.25: filter(query, sort, limit) returns an ARRAY (the options-object/page form only exists in >=0.8.54).
+  const items = await base44.asServiceRole.entities.BookLead.filter({ email }, '-created_date', 1);
   const patch = {
     status: 'purchased',
     purchased_at: new Date().toISOString(),
@@ -153,8 +231,8 @@ export default async function (req) {
 
   let event;
   try {
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret);
+    const verifier = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+    event = await verifier.webhooks.constructEventAsync(rawBody, sig, webhookSecret);
   } catch (err) {
     console.error('Stripe signature verification failed:', String(err?.message || err));
     return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
@@ -162,10 +240,19 @@ export default async function (req) {
 
   // ── STEP 3: use ONLY event.id, event.type, event.data.object from the VERIFIED event. ──
   const base44 = createClientFromRequest(req);
+  const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+  let unlinkedNote = null;
 
   // Skip the merchant's Base44 self-test charge — not a customer order.
   if (event.data?.object?.metadata?.base44_test_checkout === 'true') {
     return Response.json({ received: true, test: true });
+  }
+
+  // Events from another Base44 app on the same Stripe account must never change this app's users.
+  const objAppId = event.data?.object?.metadata?.base44_app_id;
+  const thisAppId = Deno.env.get('BASE44_APP_ID');
+  if (objAppId && thisAppId && objAppId !== thisAppId) {
+    return Response.json({ ignored: true, reason: 'other_app' });
   }
 
   // ── STEP 4: idempotency — replay protection by the real verified event id. ──
@@ -193,6 +280,9 @@ export default async function (req) {
     'customer.subscription.deleted',
     'invoice.paid',
     'invoice.payment_failed',
+    'charge.dispute.created',
+    'charge.dispute.closed',
+    'charge.refunded',
   ];
   if (!knownTypes.includes(event.type)) {
     return Response.json({ ignored: true });
@@ -279,7 +369,12 @@ export default async function (req) {
         const sub = event.data.object;
         const priceId = sub.items?.data?.[0]?.price?.id;
         const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
-        const email = sub.metadata?.user_email;
+        const email = await resolveEmail(stripe, sub.metadata?.user_email, sub.customer);
+        if (!email) {
+          unlinkedNote = `No email for subscription ${sub.id} (customer ${typeof sub.customer === 'string' ? sub.customer : sub.customer?.id}); not linked to a user.`;
+          await audit(base44, 'billing_subscription_unlinked', 'failed', '', unlinkedNote, { event_id: event.id, subscription_id: sub.id });
+          break;
+        }
         await upsertSubscription(base44, email, sub, plan);
         await markReferralDiscount(
           base44,
@@ -296,6 +391,9 @@ export default async function (req) {
           });
         } else if (sub.status === 'incomplete' || sub.status === 'past_due') {
           await updateUserPlan(base44, email, { stripe_subscription_status: sub.status });
+        } else if (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'incomplete_expired') {
+          // A dead subscription must not keep paid access until a separate .deleted event arrives.
+          await updateUserPlan(base44, email, { plan: 'free', stripe_subscription_status: sub.status });
         }
         break;
       }
@@ -305,9 +403,8 @@ export default async function (req) {
         const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
         const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
-          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          const email = sub.metadata?.user_email || invoice.customer_email;
+          const email = await resolveEmail(stripe, sub.metadata?.user_email || invoice.customer_email, sub.customer);
           const priceId = sub.items?.data?.[0]?.price?.id;
           const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
           await upsertSubscription(base44, email, sub, plan);
@@ -321,16 +418,49 @@ export default async function (req) {
         const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
         const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
-          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          const email = sub.metadata?.user_email || invoice.customer_email;
+          const email = await resolveEmail(stripe, sub.metadata?.user_email || invoice.customer_email, sub.customer);
           await updateUserPlan(base44, email, { stripe_subscription_status: 'payment_failed' });
+        }
+        break;
+      }
+      case 'charge.dispute.created': {
+        // Chargeback opened: revoke paid access immediately and leave an admin-visible trail.
+        const dispute = event.data.object;
+        const ctx = await chargeContext(stripe, dispute.charge);
+        await revokeAccess(base44, ctx, 'disputed', event.id);
+        break;
+      }
+      case 'charge.dispute.closed': {
+        // Won disputes are flagged for a human to restore access; lost ones stay revoked.
+        const dispute = event.data.object;
+        const ctx = await chargeContext(stripe, dispute.charge);
+        const user = ctx.email ? await findUser(base44, ctx.email) : null;
+        await audit(
+          base44,
+          `billing_dispute_closed_${dispute.status}`,
+          dispute.status === 'won' ? 'info' : 'success',
+          user?.id || '',
+          dispute.status === 'won'
+            ? `Dispute ${dispute.id} WON for ${ctx.email || 'unknown'} - review and restore access manually if the subscription is still active.`
+            : `Dispute ${dispute.id} closed with status ${dispute.status} for ${ctx.email || 'unknown'}; access stays revoked.`,
+          { event_id: event.id, dispute_id: dispute.id, charge_id: ctx.chargeId, status: dispute.status },
+        );
+        break;
+      }
+      case 'charge.refunded': {
+        const charge = event.data.object;
+        const ctx = await chargeContext(stripe, charge);
+        if (ctx.fullyRefunded) {
+          await revokeAccess(base44, ctx, 'refunded', event.id);
+        } else {
+          await audit(base44, 'billing_partial_refund', 'info', '', `Partial refund on charge ${ctx.chargeId} (${ctx.email || 'unknown'}); access unchanged.`, { event_id: event.id, charge_id: ctx.chargeId, amount_refunded: charge.amount_refunded });
         }
         break;
       }
       case 'customer.subscription.deleted': {
         const sub = event.data.object;
-        const email = sub.metadata?.user_email;
+        const email = await resolveEmail(stripe, sub.metadata?.user_email, sub.customer);
         await upsertSubscription(base44, email, sub, sub.metadata?.plan);
         await updateUserPlan(base44, email, { plan: 'free', stripe_subscription_status: 'deleted' });
         break;
@@ -340,6 +470,7 @@ export default async function (req) {
     await base44.asServiceRole.entities.BillingEvent.update(billingEvent.id, {
       status: 'processed',
       processed_at: new Date().toISOString(),
+      ...(unlinkedNote ? { error: unlinkedNote } : {}),
     });
     return Response.json({ received: true });
   } catch (error) {
@@ -348,6 +479,6 @@ export default async function (req) {
       status: 'failed',
       processed_at: new Date().toISOString(),
     }).catch(() => {});
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 }
