@@ -1,0 +1,9 @@
+{ "imports": {
+  "npm:@base44/sdk@0.8.25": "./sdk-0825.ts",
+  "npm:@base44/sdk@0.8.31": "./sdk-0825.ts",
+  "npm:@base44/sdk@0.8.44": "./sdk-0825.ts",
+  "npm:@base44/sdk@0.8.49": "./sdk-0825.ts",
+  "npm:stripe@17.5.0": "./stripe.ts",
+  "npm:stripe@14": "./stripe.ts",
+  "base44:runtime": "./runtime.ts"
+} }

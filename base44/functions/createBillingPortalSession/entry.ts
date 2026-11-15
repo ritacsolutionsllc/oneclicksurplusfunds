@@ -16,7 +16,9 @@ function appOrigin(req: Request) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    // auth.me() throws for signed-out callers; that is a 401, not a server error.
+    let user = null;
+    try { user = await base44.auth.me(); } catch (_) { user = null; }
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -54,6 +56,6 @@ Deno.serve(async (req) => {
     return Response.json({ url: session.url });
   } catch (error) {
     console.error('createBillingPortalSession error:', error?.message || error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Could not open billing portal' }, { status: 500 });
   }
 });

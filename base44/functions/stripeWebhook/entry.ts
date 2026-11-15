@@ -25,15 +25,17 @@ async function updateUserPlan(base44, email, data) {
     console.warn(`No user found for email: ${email}`);
     return null;
   }
-  await base44.asServiceRole.entities.User.update(user.id, data);
-  return user;
+  return commitUserWrite(base44, user, data);
 }
 
 async function upsertSubscription(base44, email, sub, plan) {
-  if (!email) return;
+  if (!sub?.id) return;
   const existing = await base44.asServiceRole.entities.Subscription.filter({ stripe_subscription_id: sub.id });
+  // A stored owner is never replaced by a later billing-email or metadata change.
+  const userEmail = existing[0]?.user_email || email;
+  if (!userEmail) return;
   const payload = {
-    user_email: email,
+    user_email: userEmail,
     stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
     stripe_subscription_id: sub.id,
     plan_name: plan,
@@ -67,11 +69,236 @@ async function markReferralDiscount(base44, metadata, customerId, subscriptionId
   }
 }
 
+// Ownership is a metadata user_email or a Subscription/User row keyed by Stripe id.
+// The Stripe customer's billing email is not an owner and must not reassign one.
+async function resolveOwner(base44, { metadataEmail, subscriptionId, customerId }) {
+  if (subscriptionId) {
+    const rows = await base44.asServiceRole.entities.Subscription.filter({ stripe_subscription_id: subscriptionId });
+    if (rows[0]?.user_email) return { email: String(rows[0].user_email), source: 'stored_subscription' };
+  }
+  if (customerId) {
+    const subs = await base44.asServiceRole.entities.Subscription.filter({ stripe_customer_id: customerId });
+    const linked = subs.find((row) => row.user_email);
+    if (linked?.user_email) return { email: String(linked.user_email), source: 'stored_customer' };
+    const users = await base44.asServiceRole.entities.User.filter({ stripe_customer_id: customerId });
+    if (users[0]?.email) return { email: String(users[0].email), user: users[0], source: 'stored_user' };
+  }
+  if (metadataEmail) return { email: String(metadataEmail), source: 'metadata' };
+  return { email: null, source: 'none' };
+}
+
+function customerIdOf(customer) {
+  return typeof customer === 'string' ? customer : customer?.id || null;
+}
+
+// Prefer the user row already linked by Stripe id so a lowercased copy of their email cannot miss them.
+async function findLinkedUser(base44, { email, subscriptionId, customerId }) {
+  if (customerId) {
+    const byCustomer = await base44.asServiceRole.entities.User.filter({ stripe_customer_id: customerId });
+    if (byCustomer[0]) return byCustomer[0];
+  }
+  if (subscriptionId) {
+    const bySub = await base44.asServiceRole.entities.User.filter({ stripe_subscription_id: subscriptionId });
+    if (bySub[0]) return bySub[0];
+  }
+  if (!email) return null;
+  const exact = await base44.asServiceRole.entities.User.filter({ email: String(email) });
+  return exact[0] || null;
+}
+
+// Re-read immediately before the write. A disputed/refunded hold is never replaced by a paid grant
+// or by a status that would clear it. The SDK update has no compare-and-swap.
+async function commitUserWrite(base44, user, data) {
+  const fresh = await base44.asServiceRole.entities.User.get(user.id);
+  const held = BILLING_HOLD.has(fresh.stripe_subscription_status);
+  const setsPaidPlan = data.plan && data.plan !== 'free';
+  const clearsHold = Object.prototype.hasOwnProperty.call(data, 'stripe_subscription_status')
+    && !BILLING_HOLD.has(data.stripe_subscription_status);
+  if (held && (setsPaidPlan || clearsHold)) {
+    await audit(base44, 'billing_grant_blocked', 'failed', fresh.id, `Write blocked: access is ${fresh.stripe_subscription_status} and this event would replace that hold.`, { plan: data.plan || null, status: data.stripe_subscription_status || null });
+    return fresh;
+  }
+  await base44.asServiceRole.entities.User.update(fresh.id, data);
+  return base44.asServiceRole.entities.User.get(fresh.id);
+}
+
+async function audit(base44, action, status, targetId, message, details) {
+  await base44.asServiceRole.entities.AuditLog.create({
+    actor_email: 'stripe-webhook',
+    action,
+    target_type: 'User',
+    target_id: targetId || '',
+    status,
+    details: details || {},
+    message: String(message || '').slice(0, 2000),
+  });
+}
+
+function appIdOf(metadata) {
+  const id = metadata?.base44_app_id;
+  return id ? String(id) : null;
+}
+
+function belongsToOtherApp(metadataOrAppId) {
+  const appId = typeof metadataOrAppId === 'string' || metadataOrAppId == null
+    ? metadataOrAppId
+    : appIdOf(metadataOrAppId);
+  const thisAppId = Deno.env.get('BASE44_APP_ID');
+  return !!(appId && thisAppId && appId !== thisAppId);
+}
+
+const BILLING_HOLD = new Set(['disputed', 'refunded']);
+
+// Destructive updates require the same stored entitlement id. An empty id is not a match:
+// a refund or cancellation with nothing stored is audited, not applied.
+function storedEntitlementMatches(user, fundedId) {
+  const current = String(user?.stripe_subscription_id || '');
+  const funded = String(fundedId || '');
+  return current !== '' && funded !== '' && current === funded;
+}
+
+// Disputes and refunds: who paid, and for what? Resolved from the verified charge and,
+// when available, the Checkout Session or subscription that created it.
+async function chargeContext(stripe, chargeOrId) {
+  const charge = typeof chargeOrId === 'string' ? await stripe.charges.retrieve(chargeOrId) : chargeOrId;
+  const paymentContact = charge?.billing_details?.email || charge?.receipt_email || null;
+  let session = null;
+  const pi = typeof charge?.payment_intent === 'string' ? charge.payment_intent : charge?.payment_intent?.id;
+  if (pi && stripe.checkout?.sessions?.list) {
+    const sessions = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+    session = sessions?.data?.[0] || null;
+  }
+  const md = session?.metadata || {};
+  let accountEmail = md.user_email || null;
+  let appId = appIdOf(md) || appIdOf(charge?.metadata);
+  let kind = 'unknown';
+  let subscriptionId = null;
+  if (md.product === 'surplus_book' || md.product === 'addon') kind = md.product;
+  else if (md.plan) {
+    kind = 'plan';
+    if (String(md.plan).startsWith('lifetime_') && session?.id) subscriptionId = `lifetime_${session.id}`;
+    else if (session?.subscription) {
+      subscriptionId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id;
+    }
+  }
+  // Renewal charges have no Checkout Session. The invoice points at the subscription that was billed.
+  const invoiceId = typeof charge?.invoice === 'string' ? charge.invoice : charge?.invoice?.id;
+  if (invoiceId && typeof stripe.invoices?.retrieve === 'function') {
+    const invoice = await stripe.invoices.retrieve(invoiceId);
+    const rawSub = invoice?.subscription ?? invoice?.parent?.subscription_details?.subscription;
+    const subId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
+    if (subId && typeof stripe.subscriptions?.retrieve === 'function') {
+      const sub = await stripe.subscriptions.retrieve(subId);
+      if (sub) {
+        if (!accountEmail) accountEmail = sub.metadata?.user_email || null;
+        if (!appId) appId = appIdOf(sub.metadata);
+        if (!subscriptionId) subscriptionId = sub.id;
+        if (kind === 'unknown') kind = 'plan';
+      }
+    }
+  }
+  if (kind === 'unknown' && (charge?.invoice || charge?.metadata?.plan)) kind = 'plan';
+  return {
+    chargeId: charge?.id,
+    email: accountEmail ? String(accountEmail) : null,
+    paymentContact: paymentContact || null,
+    kind,
+    fullyRefunded: !!charge?.refunded,
+    customerId: typeof charge?.customer === 'string' ? charge.customer : charge?.customer?.id,
+    appId,
+    subscriptionId,
+  };
+}
+
+// Revoke only the entitlement this charge funded. Book/add-on purchases carry no plan.
+// A payment-contact email, another app, or a different current plan is flagged instead of guessed.
+async function revokeAccess(base44, ctx, reason, eventId) {
+  const details = {
+    event_id: eventId,
+    charge_id: ctx.chargeId,
+    customer_id: ctx.customerId,
+    kind: ctx.kind,
+    subscription_id: ctx.subscriptionId || null,
+    payment_contact: ctx.paymentContact || null,
+  };
+  if (ctx.kind === 'surplus_book' || ctx.kind === 'addon') {
+    await audit(base44, `billing_${reason}_nonplan`, 'info', '', `${reason} on ${ctx.kind} charge ${ctx.chargeId} (${ctx.paymentContact || 'no email'}); no plan change.`, details);
+    return;
+  }
+  if (ctx.kind !== 'plan') {
+    await audit(base44, `billing_${reason}_review`, 'failed', '', `${reason} on charge ${ctx.chargeId} (${ctx.paymentContact || 'no email'}): could not tell which product it paid for - review manually.`, details);
+    return;
+  }
+  const owner = await resolveOwner(base44, {
+    metadataEmail: ctx.email,
+    subscriptionId: ctx.subscriptionId,
+    customerId: ctx.customerId,
+  });
+  const user = await findLinkedUser(base44, {
+    email: owner.email,
+    subscriptionId: ctx.subscriptionId,
+    customerId: ctx.customerId,
+  });
+  if (!user) {
+    await audit(base44, `billing_${reason}_review`, 'failed', '', `${reason} on charge ${ctx.chargeId}: payment contact ${ctx.paymentContact || 'none'} is not a linked account (${owner.email || 'no account email'}) - review manually.`, details);
+    return;
+  }
+  if (!storedEntitlementMatches(user, ctx.subscriptionId)) {
+    await audit(base44, `billing_${reason}_stale`, 'info', user.id, `${reason} on charge ${ctx.chargeId} funded ${ctx.subscriptionId || 'an unidentified plan'}, not ${user.stripe_subscription_id || 'a stored entitlement'}. Access unchanged.`, { ...details, previous_plan: user.plan || null });
+    return;
+  }
+  await commitUserWrite(base44, user, {
+    plan: 'free',
+    stripe_subscription_status: reason,
+    stripe_subscription_id: ctx.subscriptionId,
+  });
+  await audit(base44, `billing_${reason}_revoked`, 'success', user.id, `Paid access revoked after ${reason} on charge ${ctx.chargeId}. Previous plan: ${user.plan || 'unknown'}.`, { ...details, previous_plan: user.plan || null });
+}
+
+// A dispute/refund hold stays until a person clears it. Subscription and invoice events
+// refresh only the entitlement the user holds now. allowReplace is for a new Checkout Session.
+async function grantAccess(base44, email, data, opts = {}) {
+  const user = await findLinkedUser(base44, {
+    email,
+    subscriptionId: data.stripe_subscription_id,
+    customerId: data.stripe_customer_id,
+  });
+  if (!user) {
+    console.warn(`No user found for email: ${email}`);
+    return null;
+  }
+  const incoming = String(data.stripe_subscription_id || '');
+  const current = String(user.stripe_subscription_id || '');
+  if (!opts.allowReplace && incoming && current && incoming !== current) {
+    await audit(base44, 'billing_grant_skipped', 'info', user.id, `Ignored grant for ${incoming}; current entitlement stays ${current}.`, { incoming, current, plan: user.plan || null });
+    return user;
+  }
+  return commitUserWrite(base44, user, data);
+}
+
+async function downgradeIfCurrent(base44, email, subId, status, eventId, customerId) {
+  const user = await findLinkedUser(base44, { email, subscriptionId: subId, customerId });
+  if (!user) {
+    await audit(base44, 'billing_subscription_unlinked', 'failed', '', `No app user for subscription ${subId} (${email || 'no email'}); not downgraded.`, { event_id: eventId, subscription_id: subId, status });
+    return;
+  }
+  if (!storedEntitlementMatches(user, subId)) {
+    await audit(base44, 'billing_subscription_stale', 'info', user.id, `Subscription ${subId} is ${status} but does not match stored entitlement ${user.stripe_subscription_id || 'none'}. Access unchanged.`, { event_id: eventId, subscription_id: subId, status, previous_plan: user.plan || null });
+    return;
+  }
+  if (BILLING_HOLD.has(user.stripe_subscription_status)) {
+    await audit(base44, 'billing_hold_kept', 'info', user.id, `Subscription ${subId} is ${status}; ${user.stripe_subscription_status} hold stays in place.`, { event_id: eventId, subscription_id: subId, status });
+    return;
+  }
+  await commitUserWrite(base44, user, { plan: 'free', stripe_subscription_status: status });
+}
+
 // Book sales are their own product: record the buyer as a lead, never touch their plan.
 async function recordBookPurchase(base44, session) {
   const email = String(session.customer_details?.email || session.customer_email || '').toLowerCase();
   if (!email) return;
-  const { items } = await base44.asServiceRole.entities.BookLead.filter({ email }, { limit: 1 });
+  // SDK 0.8.25: filter(query, sort, limit) returns an ARRAY (the options-object/page form only exists in >=0.8.54).
+  const items = await base44.asServiceRole.entities.BookLead.filter({ email }, '-created_date', 1);
   const patch = {
     status: 'purchased',
     purchased_at: new Date().toISOString(),
@@ -153,8 +380,8 @@ export default async function (req) {
 
   let event;
   try {
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
-    event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret);
+    const verifier = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+    event = await verifier.webhooks.constructEventAsync(rawBody, sig, webhookSecret);
   } catch (err) {
     console.error('Stripe signature verification failed:', String(err?.message || err));
     return Response.json({ error: 'Invalid Stripe signature' }, { status: 400 });
@@ -162,10 +389,35 @@ export default async function (req) {
 
   // ── STEP 3: use ONLY event.id, event.type, event.data.object from the VERIFIED event. ──
   const base44 = createClientFromRequest(req);
+  const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+  let unlinkedNote = null;
 
   // Skip the merchant's Base44 self-test charge — not a customer order.
   if (event.data?.object?.metadata?.base44_test_checkout === 'true') {
     return Response.json({ received: true, test: true });
+  }
+
+  // Events from another Base44 app on the same Stripe account must never change this app's users.
+  const objAppId = event.data?.object?.metadata?.base44_app_id;
+  const thisAppId = Deno.env.get('BASE44_APP_ID');
+  if (objAppId && thisAppId && objAppId !== thisAppId) {
+    return Response.json({ ignored: true, reason: 'other_app' });
+  }
+
+  // Dispute and refund objects do not carry the Checkout Session's app id. Resolve the charge
+  // before any entity access so another app's charge cannot revoke a local account.
+  let chargeCtx = null;
+  if (event.type === 'charge.dispute.created' || event.type === 'charge.dispute.closed' || event.type === 'charge.refunded') {
+    try {
+      const obj = event.data.object;
+      chargeCtx = await chargeContext(stripe, event.type === 'charge.refunded' ? obj : obj.charge);
+    } catch (e) {
+      console.error('Charge lookup failed:', String(e?.message || e));
+      return Response.json({ error: 'Webhook processing failed' }, { status: 500 });
+    }
+    if (belongsToOtherApp(chargeCtx.appId)) {
+      return Response.json({ ignored: true, reason: 'other_app' });
+    }
   }
 
   // ── STEP 4: idempotency — replay protection by the real verified event id. ──
@@ -193,6 +445,9 @@ export default async function (req) {
     'customer.subscription.deleted',
     'invoice.paid',
     'invoice.payment_failed',
+    'charge.dispute.created',
+    'charge.dispute.closed',
+    'charge.refunded',
   ];
   if (!knownTypes.includes(event.type)) {
     return Response.json({ ignored: true });
@@ -249,12 +504,15 @@ export default async function (req) {
           break;
         }
         const isLifetime = plan.startsWith('lifetime_');
-        const updated = await updateUserPlan(base44, email, {
+        const entitlementId = isLifetime
+          ? `lifetime_${session.id}`
+          : (typeof session.subscription === 'string' ? session.subscription : session.subscription?.id || '');
+        const updated = await grantAccess(base44, email, {
           plan,
           stripe_customer_id: session.customer,
-          stripe_subscription_id: session.subscription || '',
+          stripe_subscription_id: entitlementId,
           stripe_subscription_status: isLifetime ? 'lifetime' : 'checkout_completed',
-        });
+        }, { allowReplace: true });
         if (isLifetime) {
           if (!updated) console.error(`Lifetime purchase (${plan}) — no user found for ${email}; needs manual fulfillment.`);
           const existing = await base44.asServiceRole.entities.Subscription.filter({
@@ -279,23 +537,36 @@ export default async function (req) {
         const sub = event.data.object;
         const priceId = sub.items?.data?.[0]?.price?.id;
         const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
-        const email = sub.metadata?.user_email;
-        await upsertSubscription(base44, email, sub, plan);
+        const customerId = customerIdOf(sub.customer);
+        const owner = await resolveOwner(base44, { metadataEmail: sub.metadata?.user_email, subscriptionId: sub.id, customerId });
+        if (!owner.email) {
+          unlinkedNote = `No metadata or stored Stripe link for subscription ${sub.id} (customer ${customerId || 'none'}); billing email was not used.`;
+          await audit(base44, 'billing_subscription_unlinked', 'failed', '', unlinkedNote, { event_id: event.id, subscription_id: sub.id });
+          break;
+        }
+        await upsertSubscription(base44, owner.email, sub, plan);
         await markReferralDiscount(
           base44,
           sub.metadata,
-          typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
+          customerId,
           sub.id,
         );
         if (sub.status === 'active' || sub.status === 'trialing') {
-          await updateUserPlan(base44, email, {
+          await grantAccess(base44, owner.email, {
             plan,
-            stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id,
+            stripe_customer_id: customerId,
             stripe_subscription_id: sub.id,
             stripe_subscription_status: sub.status,
           });
         } else if (sub.status === 'incomplete' || sub.status === 'past_due') {
-          await updateUserPlan(base44, email, { stripe_subscription_status: sub.status });
+          const user = await findLinkedUser(base44, { email: owner.email, subscriptionId: sub.id, customerId });
+          if (!user || !storedEntitlementMatches(user, sub.id)) {
+            await audit(base44, 'billing_subscription_stale', 'info', user?.id || '', `Subscription ${sub.id} is ${sub.status} but does not match a stored entitlement. Access unchanged.`, { event_id: event.id, subscription_id: sub.id });
+          } else {
+            await commitUserWrite(base44, user, { stripe_subscription_status: sub.status });
+          }
+        } else if (sub.status === 'canceled' || sub.status === 'unpaid' || sub.status === 'incomplete_expired') {
+          await downgradeIfCurrent(base44, owner.email, sub.id, sub.status, event.id, customerId);
         }
         break;
       }
@@ -305,13 +576,24 @@ export default async function (req) {
         const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
         const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
-          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          const email = sub.metadata?.user_email || invoice.customer_email;
+          if (!sub || belongsToOtherApp(sub.metadata)) break;
+          const customerId = customerIdOf(sub.customer);
+          const owner = await resolveOwner(base44, { metadataEmail: sub.metadata?.user_email, subscriptionId: sub.id, customerId });
+          if (!owner.email) {
+            unlinkedNote = `No metadata or stored Stripe link for invoice subscription ${sub.id}; billing email was not used.`;
+            await audit(base44, 'billing_subscription_unlinked', 'failed', '', unlinkedNote, { event_id: event.id, subscription_id: sub.id });
+            break;
+          }
           const priceId = sub.items?.data?.[0]?.price?.id;
           const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
-          await upsertSubscription(base44, email, sub, plan);
-          await updateUserPlan(base44, email, { plan, stripe_subscription_status: sub.status });
+          await upsertSubscription(base44, owner.email, sub, plan);
+          await grantAccess(base44, owner.email, {
+            plan,
+            stripe_customer_id: customerId,
+            stripe_subscription_id: sub.id,
+            stripe_subscription_status: sub.status,
+          });
         }
         break;
       }
@@ -321,18 +603,61 @@ export default async function (req) {
         const rawSub = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
         const subscriptionId = typeof rawSub === 'string' ? rawSub : rawSub?.id;
         if (subscriptionId) {
-          const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          const email = sub.metadata?.user_email || invoice.customer_email;
-          await updateUserPlan(base44, email, { stripe_subscription_status: 'payment_failed' });
+          if (!sub || belongsToOtherApp(sub.metadata)) break;
+          const customerId = customerIdOf(sub.customer);
+          const owner = await resolveOwner(base44, { metadataEmail: sub.metadata?.user_email, subscriptionId: sub.id, customerId });
+          const user = await findLinkedUser(base44, { email: owner.email, subscriptionId: sub.id, customerId });
+          if (!user || !storedEntitlementMatches(user, sub.id)) {
+            await audit(base44, 'billing_subscription_stale', 'info', user?.id || '', `Payment failed for subscription ${sub.id}; it is not the stored entitlement. Access unchanged.`, { event_id: event.id, subscription_id: sub.id });
+          } else {
+            await commitUserWrite(base44, user, { stripe_subscription_status: 'payment_failed' });
+          }
+        }
+        break;
+      }
+      case 'charge.dispute.created': {
+        // Chargeback opened: revoke the funded entitlement and leave an admin-visible trail.
+        await revokeAccess(base44, chargeCtx, 'disputed', event.id);
+        break;
+      }
+      case 'charge.dispute.closed': {
+        // Won disputes are flagged for a human to restore access; lost ones stay revoked.
+        const dispute = event.data.object;
+        const owner = await resolveOwner(base44, { metadataEmail: chargeCtx.email, subscriptionId: chargeCtx.subscriptionId, customerId: chargeCtx.customerId });
+        const user = await findLinkedUser(base44, { email: owner.email, subscriptionId: chargeCtx.subscriptionId, customerId: chargeCtx.customerId });
+        const email = user?.email || owner.email;
+        await audit(
+          base44,
+          `billing_dispute_closed_${dispute.status}`,
+          dispute.status === 'won' ? 'info' : 'success',
+          user?.id || '',
+          dispute.status === 'won'
+            ? `Dispute ${dispute.id} WON for ${email || chargeCtx.paymentContact || 'unknown'} - review and restore access manually if the subscription is still active.`
+            : `Dispute ${dispute.id} closed with status ${dispute.status} for ${email || chargeCtx.paymentContact || 'unknown'}; access stays revoked.`,
+          { event_id: event.id, dispute_id: dispute.id, charge_id: chargeCtx.chargeId, status: dispute.status },
+        );
+        break;
+      }
+      case 'charge.refunded': {
+        if (chargeCtx.fullyRefunded) {
+          await revokeAccess(base44, chargeCtx, 'refunded', event.id);
+        } else {
+          await audit(base44, 'billing_partial_refund', 'info', '', `Partial refund on charge ${chargeCtx.chargeId} (${chargeCtx.paymentContact || 'unknown'}); access unchanged.`, { event_id: event.id, charge_id: chargeCtx.chargeId, amount_refunded: event.data.object.amount_refunded });
         }
         break;
       }
       case 'customer.subscription.deleted': {
         const sub = event.data.object;
-        const email = sub.metadata?.user_email;
-        await upsertSubscription(base44, email, sub, sub.metadata?.plan);
-        await updateUserPlan(base44, email, { plan: 'free', stripe_subscription_status: 'deleted' });
+        const customerId = customerIdOf(sub.customer);
+        const owner = await resolveOwner(base44, { metadataEmail: sub.metadata?.user_email, subscriptionId: sub.id, customerId });
+        if (!owner.email) {
+          unlinkedNote = `No metadata or stored Stripe link for deleted subscription ${sub.id} (customer ${customerId || 'none'}); billing email was not used.`;
+          await audit(base44, 'billing_subscription_unlinked', 'failed', '', unlinkedNote, { event_id: event.id, subscription_id: sub.id });
+          break;
+        }
+        await upsertSubscription(base44, owner.email, sub, sub.metadata?.plan);
+        await downgradeIfCurrent(base44, owner.email, sub.id, 'deleted', event.id, customerId);
         break;
       }
     }
@@ -340,6 +665,7 @@ export default async function (req) {
     await base44.asServiceRole.entities.BillingEvent.update(billingEvent.id, {
       status: 'processed',
       processed_at: new Date().toISOString(),
+      ...(unlinkedNote ? { error: unlinkedNote } : {}),
     });
     return Response.json({ received: true });
   } catch (error) {
@@ -348,6 +674,6 @@ export default async function (req) {
       status: 'failed',
       processed_at: new Date().toISOString(),
     }).catch(() => {});
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 }

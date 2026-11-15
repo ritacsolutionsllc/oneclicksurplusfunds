@@ -75,6 +75,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Invalid plan' }, { status: 400 });
     }
     const isLifetime = plan.startsWith('lifetime_');
+    // The lifetime launch offer ended 2026-07-05. It is no longer for sale (and was the only
+    // unauthenticated checkout path). Legacy lifetime price IDs map here too and are refused.
+    if (isLifetime) {
+      return Response.json({ error: 'This offer has ended.', code: 'OFFER_ENDED' }, { status: 410 });
+    }
     const isProPlan = plan.startsWith('pro_');
 
     // Lock email to authenticated user — prevents referral/discount abuse.
