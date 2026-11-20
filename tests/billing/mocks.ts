@@ -61,7 +61,11 @@ export class StripeMock {
   subscriptions = { async retrieve(id: string) { return state.stripe.subscriptions?.[id]; } };
   checkout = { sessions: {
     async list(p: any) { return { data: (state.stripe.sessions || []).filter((s: any) => s.payment_intent === p.payment_intent) }; },
-    async create() { state.calls.push('stripe.checkout.sessions.create'); return { url: 'https://checkout.example/test', id: 'cs_test_x' }; },
+    async create(params?: any, options?: any) {
+      state.calls.push('stripe.checkout.sessions.create');
+      state.lastCheckoutCreate = { params, options };
+      return { url: 'https://checkout.example/test', id: 'cs_test_x' };
+    },
     async retrieve(id: string) { const s = state.stripe.sessionsById?.[id]; if (!s) throw new Error('No such checkout.session'); return s; },
   } };
   billingPortal = { sessions: { async create() { state.calls.push('portal.create'); return { url: 'https://portal.example' }; } } };

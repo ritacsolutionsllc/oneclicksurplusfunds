@@ -2,12 +2,47 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { state, reset, post } from "./mocks.ts";
 
 const handler = (await import("../../base44/functions/stripeWebhook/entry.ts")).default;
+const createBookCheckout = (await import("../../base44/functions/createBookCheckout/entry.ts")).default;
 Deno.env.set("STRIPE_WEBHOOK_SECRET", "whsec_test_dummy");
 Deno.env.set("STRIPE_SECRET_KEY", "sk_test_dummy");
 Deno.env.set("BASE44_APP_ID", "app_surplus");
 
-const ev = (id: string, type: string, object: Record<string, unknown>) => ({ id, type, data: { object } });
+const ev = (id: string, type: string, object: Record<string, unknown>) => ({
+  id,
+  type,
+  data: {
+    object: object.metadata
+      ? { ...object, metadata: { base44_app_id: "app_surplus", ...object.metadata } }
+      : object,
+  },
+});
 const send = (e: unknown) => handler(post(e, { "stripe-signature": "valid" }));
+
+Deno.test("book checkout rejects unapproved origins before creating a Stripe session", async () => {
+  reset();
+  const response = await createBookCheckout(new Request("https://app.example/createBookCheckout", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "X-Base44-App-Url": "https://evil.com",
+    },
+    body: JSON.stringify({ email: "buyer@example.com" }),
+  }));
+  assertEquals(response.status, 400);
+  assertEquals(state.calls.includes("stripe.checkout.sessions.create"), false);
+});
+
+Deno.test("book checkout creates an idempotent session for an approved origin", async () => {
+  reset();
+  const response = await createBookCheckout(post({ email: "Buyer@Example.com" }, {
+    "X-Base44-App-Url": "https://oneclicksurplusfunds.base44.app",
+  }));
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).url, "https://checkout.example/test");
+  assertEquals(state.lastCheckoutCreate.params.success_url, "https://oneclicksurplusfunds.base44.app/book/thank-you?session_id={CHECKOUT_SESSION_ID}");
+  assertEquals(state.lastCheckoutCreate.params.metadata.user_email, "buyer@example.com");
+  assertEquals(typeof state.lastCheckoutCreate.options.idempotencyKey, "string");
+});
 
 Deno.test("billing email alone does not assign or reassign a subscription", async () => {
   reset({
@@ -33,7 +68,7 @@ Deno.test("email-only customer match is audited and does not grant a plan", asyn
     User: [{ id: "u1", email: "buyer@example.com", plan: "free" }],
   }, { customers: { cus_1: { id: "cus_1", email: "buyer@example.com" } } });
   await send(ev("evt_email", "customer.subscription.updated", {
-    id: "sub_new", customer: "cus_1", status: "active", metadata: {},
+    id: "sub_new", customer: "cus_1", status: "active", metadata: { plan: "pro_monthly" },
   }));
   assertEquals(state.db.User[0].plan, "free");
   assertEquals(state.db.AuditLog[0].action, "billing_subscription_unlinked");
