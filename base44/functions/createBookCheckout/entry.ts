@@ -11,16 +11,19 @@ const ALLOWED_HOSTS = new Set([
 
 function safeOrigin(raw) {
   try {
-    const u = new URL(raw);
-    if (u.protocol !== 'https:') return null;
-    return ALLOWED_HOSTS.has(u.hostname) ? u.origin : null;
-  } catch { return null; }
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return null;
+    return ALLOWED_HOSTS.has(url.hostname) ? url.origin : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 export default async function (req: Request): Promise<Response> {
   if (req.method !== 'POST') {
     return Response.json({ error: 'Method not allowed' }, { status: 405 });
   }
+
   try {
     const origin = safeOrigin(req.headers.get('X-Base44-App-Url') || '');
     if (!origin) return Response.json({ error: 'Invalid app URL' }, { status: 400 });
@@ -28,6 +31,11 @@ export default async function (req: Request): Promise<Response> {
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || '').trim().toLowerCase();
     const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const appId = Deno.env.get('BASE44_APP_ID');
+    if (!appId) {
+      console.error('BASE44_APP_ID is not set');
+      return Response.json({ error: 'Checkout is not configured' }, { status: 500 });
+    }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
 
@@ -45,7 +53,7 @@ export default async function (req: Request): Promise<Response> {
       success_url: `${origin}/book/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/book#buy`,
       metadata: {
-        base44_app_id: Deno.env.get('BASE44_APP_ID'),
+        base44_app_id: appId,
         product: 'surplus_book',
         user_email: validEmail ? email : '',
       },
