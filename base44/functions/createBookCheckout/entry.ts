@@ -1,8 +1,8 @@
 import Stripe from 'npm:stripe@17.5.0';
 
-// Server-owned catalog: the browser can never choose the price.
 const BOOK = { name: 'Surplus Funds Secrets (Digital PDF Edition)', amount: 1900, currency: 'usd' };
 
+// The header is caller-supplied — never trust it for a redirect target.
 const ALLOWED_HOSTS = new Set([
   'oneclicksurplusfunds.base44.app',
   'surplusclickit.com',
@@ -38,6 +38,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [{
@@ -61,6 +62,7 @@ export default async function (req: Request): Promise<Response> {
         ? { idempotencyKey: `book:${email}:${Math.floor(Date.now() / 600000)}` }
         : {}),
     });
+
     return Response.json({ url: session.url });
   } catch (error) {
     console.error('createBookCheckout error:', error);
