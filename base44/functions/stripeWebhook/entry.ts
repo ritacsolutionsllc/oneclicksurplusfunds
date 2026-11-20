@@ -665,6 +665,16 @@ export default async function (req) {
             await audit(base44, 'billing_subscription_stale', 'info', user?.id || '', `Payment failed for subscription ${sub.id}; it is not the stored entitlement. Access unchanged.`, { event_id: event.id, subscription_id: sub.id });
           } else {
             await commitUserWrite(base44, user, { stripe_subscription_status: 'payment_failed' });
+            if (!invoice.hosted_invoice_url) {
+              throw new Error(`Invoice ${invoice.id} has no hosted invoice URL`);
+            }
+            await base44.asServiceRole.integrations.Core.SendEmail({
+              to: user.email,
+              from_name: 'OneClick SurplusFunds',
+              subject: "Your payment didn't go through",
+              body: `<p>We couldn't charge your card for your ${user.plan} plan.</p>
+                     <p><a href="${invoice.hosted_invoice_url}">Update your payment method</a> to keep access.</p>`,
+            });
           }
         }
         break;
