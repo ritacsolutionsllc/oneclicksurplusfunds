@@ -526,12 +526,6 @@ export default async function (req) {
         const session = event.data.object;
         const email = session.customer_email || session.metadata?.user_email || session.customer_details?.email;
 
-        // A book order is a separate product — it must never overwrite a buyer's plan.
-        if (session.metadata?.product === 'surplus_book') {
-          await recordBookPurchase(base44, session);
-          break;
-        }
-
         // Add-on orders are one-time purchases — record the order, never touch the plan.
         if (session.metadata?.product === 'addon') {
           await recordAddOnOrder(base44, session);
@@ -541,6 +535,12 @@ export default async function (req) {
         // A completed session can still be unpaid. Only confirmed payment grants access.
         if (session.mode === 'payment' && session.payment_status !== 'paid') {
           console.log(`Session ${session.id} not paid (${session.payment_status}) — deferring access grant.`);
+          break;
+        }
+
+        // A book order is a separate product — it must never overwrite a buyer's plan.
+        if (session.metadata?.product === 'surplus_book') {
+          await recordBookPurchase(base44, session);
           break;
         }
 
