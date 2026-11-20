@@ -2,12 +2,35 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
 
 const PRICE_TO_PLAN = {
-  'price_1TZfvfGjV1Qo4p4LRYkolVHt': 'starter_weekly',
-  'price_1TZfvfGjV1Qo4p4L3RqM9vVV': 'starter_monthly',
-  'price_1TZfvfGjV1Qo4p4LhZL9QbBO': 'starter_annual',
-  'price_1TZfvfGjV1Qo4p4LrCo3kKyZ': 'pro_monthly',
-  'price_1TZfvfGjV1Qo4p4LVYaCt9JU': 'pro_annual',
+  'price_1Tcjv2GjV1Qo4p4LKt36Qo1F': 'starter_monthly',
+  'price_1Tcjv3GjV1Qo4p4LJPH9Zydf': 'starter_annual',
+  'price_1Tcjv3GjV1Qo4p4LWHmc6FdI': 'pro_monthly',
+  'price_1Tcjv3GjV1Qo4p4LQqQ8i6Cg': 'pro_annual',
+  'price_1ThF5oGjV1Qo4p4LTSgY7bU4': 'lifetime_pro',
+  'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
 };
+
+const KNOWN_PLANS = new Set([
+  'free',
+  'starter_monthly',
+  'starter_annual',
+  'pro_monthly',
+  'pro_annual',
+  'agency_monthly',
+  'agency_annual',
+  'agency_plus_monthly',
+  'agency_plus_annual',
+  'lifetime_pro',
+  'lifetime_agency',
+]);
+
+function resolvePlan(items, metadataPlan) {
+  for (const item of items?.data ?? []) {
+    const plan = PRICE_TO_PLAN[item.price?.id];
+    if (plan) return plan;
+  }
+  return metadataPlan || null;
+}
 
 function toIso(seconds) {
   return seconds ? new Date(seconds * 1000).toISOString() : undefined;
@@ -258,6 +281,17 @@ async function revokeAccess(base44, ctx, reason, eventId) {
 // A dispute/refund hold stays until a person clears it. Subscription and invoice events
 // refresh only the entitlement the user holds now. allowReplace is for a new Checkout Session.
 async function grantAccess(base44, email, data, opts = {}) {
+  if (!data.plan || !KNOWN_PLANS.has(data.plan)) {
+    await audit(
+      base44,
+      'billing_unknown_plan',
+      'failed',
+      '',
+      `Unknown plan "${data.plan || ''}" for ${email}; not granted.`,
+      {},
+    );
+    return null;
+  }
   const user = await findLinkedUser(base44, {
     email,
     subscriptionId: data.stripe_subscription_id,
@@ -510,9 +544,10 @@ export default async function (req) {
           break;
         }
 
-        const plan = session.metadata?.plan;
-        if (!plan) {
-          console.warn(`Session ${session.id} has no plan metadata — skipping plan update.`);
+        const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 10 });
+        const plan = resolvePlan(lineItems, session.metadata?.plan);
+        if (!plan || !KNOWN_PLANS.has(plan)) {
+          await audit(base44, 'billing_unknown_plan', 'failed', '', `Checkout session ${session.id} resolved to unknown plan "${plan || ''}"; access unchanged.`, { event_id: event.id, session_id: session.id });
           break;
         }
         const isLifetime = plan.startsWith('lifetime_');
@@ -547,8 +582,11 @@ export default async function (req) {
       case 'customer.subscription.created':
       case 'customer.subscription.updated': {
         const sub = event.data.object;
-        const priceId = sub.items?.data?.[0]?.price?.id;
-        const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
+        const plan = resolvePlan(sub.items, sub.metadata?.plan);
+        if (!plan || !KNOWN_PLANS.has(plan)) {
+          await audit(base44, 'billing_unknown_plan', 'failed', '', `Subscription ${sub.id} resolved to unknown plan "${plan || ''}"; access unchanged.`, { event_id: event.id, subscription_id: sub.id });
+          break;
+        }
         const customerId = customerIdOf(sub.customer);
         const owner = await resolveOwner(base44, { metadataEmail: sub.metadata?.user_email, subscriptionId: sub.id, customerId });
         if (!owner.email) {
@@ -597,8 +635,11 @@ export default async function (req) {
             await audit(base44, 'billing_subscription_unlinked', 'failed', '', unlinkedNote, { event_id: event.id, subscription_id: sub.id });
             break;
           }
-          const priceId = sub.items?.data?.[0]?.price?.id;
-          const plan = sub.metadata?.plan || PRICE_TO_PLAN[priceId];
+          const plan = resolvePlan(sub.items, sub.metadata?.plan);
+          if (!plan || !KNOWN_PLANS.has(plan)) {
+            await audit(base44, 'billing_unknown_plan', 'failed', '', `Paid invoice for subscription ${sub.id} resolved to unknown plan "${plan || ''}"; access unchanged.`, { event_id: event.id, subscription_id: sub.id });
+            break;
+          }
           await upsertSubscription(base44, owner.email, sub, plan);
           await grantAccess(base44, owner.email, {
             plan,
