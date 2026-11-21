@@ -181,7 +181,10 @@ Deno.serve(async (req) => {
         metadata,
         ...(isLifetime
           ? { payment_intent_data: { metadata } }
-          : { subscription_data: { metadata, ...(sub.trial_days ? { trial_period_days: sub.trial_days } : {}) } }),
+          : {
+              subscription_data: { metadata, ...(sub.trial_days ? { trial_period_days: sub.trial_days } : {}) },
+              saved_payment_method_options: { payment_method_save: 'enabled' },
+            }),
       },
       { idempotencyKey }
     );

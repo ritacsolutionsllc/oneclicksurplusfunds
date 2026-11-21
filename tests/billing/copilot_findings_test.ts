@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { state, reset, post } from "./mocks.ts";
+import { state, reset, post, served } from "./mocks.ts";
 
 const handler = (await import("../../base44/functions/stripeWebhook/entry.ts")).default;
 const createBookCheckout = (await import("../../base44/functions/createBookCheckout/entry.ts")).default;
@@ -17,6 +17,22 @@ const ev = (id: string, type: string, object: Record<string, unknown>) => ({
   },
 });
 const send = (e: unknown) => handler(post(e, { "stripe-signature": "valid" }));
+
+Deno.test("subscription checkout allows buyers to save the default payment method", async () => {
+  reset();
+  state.user = { id: "u1", email: "buyer@example.com" };
+  await import("../../base44/functions/createCheckoutSession/entry.ts");
+  const response = await served.handler(post({
+    plan: "pro_monthly",
+  }, {
+    "X-Base44-App-Url": "https://oneclicksurplusfunds.base44.app",
+  }));
+  assertEquals(response.status, 200);
+  assertEquals(
+    state.lastCheckoutCreate.params.saved_payment_method_options,
+    { payment_method_save: "enabled" },
+  );
+});
 
 Deno.test("book checkout rejects unapproved origins before creating a Stripe session", async () => {
   reset();
