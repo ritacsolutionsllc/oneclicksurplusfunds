@@ -94,11 +94,13 @@ export default function DealShareCard({ share, currentEmail, isAdmin, onExpressI
               <Handshake className="w-3.5 h-3.5 mr-1" />
               {alreadyInterested ? 'Interest sent' : "I'm interested"}
             </Button>
-            <a href={`mailto:${share.contact_email}?subject=${encodeURIComponent('Re: ' + share.title)}`}>
-              <Button size="sm" variant="outline">
-                <Mail className="w-3.5 h-3.5" />
-              </Button>
-            </a>
+            {share.contact_email && (
+              <a href={`mailto:${share.contact_email}?subject=${encodeURIComponent('Re: ' + share.title)}`}>
+                <Button size="sm" variant="outline">
+                  <Mail className="w-3.5 h-3.5" />
+                </Button>
+              </a>
+            )}
           </>
         ) : (
           <div className="text-xs text-muted-foreground">This share is no longer open.</div>

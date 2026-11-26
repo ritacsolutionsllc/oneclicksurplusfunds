@@ -59,7 +59,21 @@
       "default": "open"
     },
     "contact_email": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "poster_name": {
       "type": "string"
@@ -69,7 +83,21 @@
       "items": {
         "type": "string"
       },
-      "description": "Emails of users who expressed interest"
+      "description": "Emails of users who expressed interest",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "required": [
