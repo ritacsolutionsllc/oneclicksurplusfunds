@@ -107,6 +107,7 @@ export default async function (req: Request): Promise<Response> {
         score,
         priority: score >= 85 ? 'P1' : score >= 65 ? 'P2' : 'P3',
         source_url: sourceUrl,
+        website: c.county_website || null,
         last_success_at: lastSuccess ? new Date(lastSuccess).toISOString().slice(0, 10) : null,
         age_days: ageDays,
       });
@@ -127,6 +128,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     const withUrl = rows.filter((r) => r.source_url).length;
+    const withWebsite = rows.filter((r) => r.website).length;
 
     return Response.json({
       summary: {
@@ -135,6 +137,7 @@ export default async function (req: Request): Promise<Response> {
         needs_scraping: rows.length,
         healthy: counties.length - rows.length,
         quick_wins: withUrl,
+        crawlable_websites: withWebsite,
         by_reason: byReason,
         by_priority: byPriority,
         by_state: Object.values(byState).sort((a: any, b: any) => b.total - a.total),

@@ -103,6 +103,31 @@ export default function CountyScrapeQueue() {
     toast.success(`Exported ${filtered.length} counties`);
   };
 
+  // Input file for the county_scraper.py crawl: county,state,website
+  const downloadScraperInput = () => {
+    const crawlable = filtered.filter((r) => r.website);
+    if (!crawlable.length) {
+      toast.error('No counties in this view have a website on file');
+      return;
+    }
+    const lines = ['county,state,website,slug,list_url'];
+    for (const r of crawlable) {
+      lines.push(
+        [r.name, r.state, r.website, r.slug, r.source_url || '']
+          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
+          .join(',')
+      );
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'counties.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${crawlable.length} counties for the scraper`);
+  };
+
   const copySlugs = async () => {
     try {
       await navigator.clipboard.writeText(filtered.map((r) => r.slug).join('\n'));
@@ -132,6 +157,9 @@ export default function CountyScrapeQueue() {
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               {isFetching ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1.5" />}
               Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={downloadScraperInput} disabled={!filtered.length}>
+              <Download className="w-4 h-4 mr-1.5" /> Scraper input
             </Button>
             <Button size="sm" onClick={downloadCsv} disabled={!filtered.length}>
               <Download className="w-4 h-4 mr-1.5" /> Export CSV
