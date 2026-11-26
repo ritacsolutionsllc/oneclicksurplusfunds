@@ -40,11 +40,15 @@ export default function StateSurplusPage() {
     enabled: !!stateCode,
   });
 
-  const { data: leads = [] } = useQuery({
+  // Public page: masked preview (count + amount ranges) from a public endpoint —
+  // signed-out visitors cannot read SurplusLead directly.
+  const { data: preview } = useQuery({
     queryKey: ['leads_by_state', stateCode],
-    queryFn: () => base44.entities.SurplusLead.filter({ state: stateUpper }, '-score', 10),
+    queryFn: async () => (await base44.functions.invoke('publicLeadPreview', { state: stateUpper })).data,
     enabled: !!stateCode,
   });
+  const leads = preview?.rows || [];
+  const leadTotal = preview?.total || 0;
 
   // If not a state slug, render the county page instead
   if (!stateCode) {
@@ -97,7 +101,10 @@ export default function StateSurplusPage() {
             </p>
             <div className="flex flex-wrap gap-4 mt-6 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-primary" />{counties.length} counties tracked</span>
-              <span className="flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-success" />{leads.length} active leads</span>
+              <span className="flex items-center gap-1.5">
+                <DollarSign className="w-4 h-4 text-success" />
+                {leadTotal > 0 ? `${leadTotal} active leads` : 'New leads added weekly'}
+              </span>
             </div>
           </div>
         </section>
@@ -134,10 +141,13 @@ export default function StateSurplusPage() {
             )}
           </section>
 
-          {/* Top leads preview */}
+          {/* Top leads preview — masked for public visitors */}
           {leads.length > 0 && (
             <section>
               <h2 className="text-xl font-semibold mb-4">Latest Leads in {displayName}</h2>
+              <p className="text-sm text-muted-foreground -mt-2 mb-4">
+                Showing {leads.length} of {leadTotal} — owner names and exact amounts are unlocked on any paid plan.
+              </p>
               <Card className="overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/30 text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -148,16 +158,14 @@ export default function StateSurplusPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {leads.map((l, i) => (
+                    {leads.map((l) => (
                       <tr key={l.id} className="hover:bg-muted/20 transition-colors">
                         <td className="px-5 py-3">
                           <Link to={`/surplus-funds/${l.county_slug}`} className="text-primary hover:underline text-sm">
                             {l.county_name || l.county_slug}
                           </Link>
                         </td>
-                        <td className="px-5 py-3 text-right font-medium">
-                          {i < 3 ? `$${(l.surplus_amount || 0).toLocaleString()}` : '•••'}
-                        </td>
+                        <td className="px-5 py-3 text-right font-medium">{l.amount_range || '—'}</td>
                         <td className="px-5 py-3 text-muted-foreground">{l.sale_date || '—'}</td>
                       </tr>
                     ))}

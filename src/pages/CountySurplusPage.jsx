@@ -25,20 +25,18 @@ export default function CountySurplusPage() {
   });
   const county = counties[0] || null;
 
-  const { data: leads = [], isLoading } = useQuery({
+  // Public page: reads the masked preview (count + ranges) from a public endpoint.
+  // Signed-out visitors cannot read SurplusLead directly, so this must not query the entity.
+  const { data: preview, isLoading } = useQuery({
     queryKey: ['county_leads', slug],
-    queryFn: () => base44.entities.SurplusLead.filter({ county_slug: slug }),
+    queryFn: async () => (await base44.functions.invoke('publicLeadPreview', { county_slug: slug })).data,
     enabled: !!slug,
   });
 
-  const totalLeads = leads.length;
-  const shownLeads = leads.slice(0, 8);
-  const avgAmount = leads.length > 0
-    ? Math.round(leads.reduce((s, l) => s + (l.surplus_amount || 0), 0) / leads.length)
-    : null;
-  const lastUpdated = leads.length > 0
-    ? leads.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0]?.created_date
-    : null;
+  const totalLeads = preview?.total || 0;
+  const shownLeads = (preview?.rows || []).slice(0, 8);
+  const avgAmount = preview?.average_amount ?? null;
+  const lastUpdated = preview?.last_updated || null;
 
   const countyDisplay = String(county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County').replace(/\s+County$/i, '');
   const stateDisplay = county?.state || slug?.slice(-2).toUpperCase() || '';
@@ -200,20 +198,14 @@ export default function CountySurplusPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {shownLeads.map((l, i) => (
+                    {shownLeads.map((l) => (
                       <tr key={l.id} className="hover:bg-muted/20 transition-colors">
                         <td className="px-5 py-3">
-                          {i < 3 ? (l.owner_name || '—') : (
-                            <span className="flex items-center gap-1.5 text-muted-foreground">
-                              <Lock className="w-3.5 h-3.5" /> {l.owner_name ? l.owner_name.split(' ')[0] + ' ***' : '—'}
-                            </span>
-                          )}
+                          <span className="flex items-center gap-1.5 text-muted-foreground">
+                            <Lock className="w-3.5 h-3.5" /> {l.owner || '—'}
+                          </span>
                         </td>
-                        <td className="px-5 py-3 text-right font-medium">
-                          {i < 5 ? `$${(l.surplus_amount || 0).toLocaleString()}` : (
-                            <span className="text-muted-foreground">${'X'.repeat(5)}+</span>
-                          )}
-                        </td>
+                        <td className="px-5 py-3 text-right font-medium">{l.amount_range || '—'}</td>
                         <td className="px-5 py-3 text-muted-foreground">{l.sale_date || '—'}</td>
                         <td className="px-5 py-3">
                           <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
@@ -229,7 +221,11 @@ export default function CountySurplusPage() {
 
             {/* CTA gate */}
             <div className="mt-4 p-5 rounded-xl border border-primary/20 bg-primary/5 text-center space-y-3">
-              <p className="font-semibold">Get full access to all {totalLeads > 0 ? totalLeads : ''} {countyDisplay} County leads</p>
+              <p className="font-semibold">
+                {totalLeads > 0
+                  ? `Get full access to all ${totalLeads} ${countyDisplay} County leads`
+                  : 'Get full access to the complete county lead database'}
+              </p>
               <p className="text-sm text-muted-foreground">See owner names, exact amounts, parcel IDs, and filing deadlines. Export to CSV.</p>
               <Link to="/signup">
                 <Button>

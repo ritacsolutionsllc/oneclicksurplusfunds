@@ -14,16 +14,19 @@ const PAGE_SLUG = '/top-surplus-leads-today';
 export default function TopSurplusLeadsToday() {
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
-  const { data: leads = [], isLoading } = useQuery({
+  // Public page: masked preview (count + amount ranges) from a public endpoint —
+  // signed-out visitors cannot read SurplusLead directly.
+  const { data: preview, isLoading } = useQuery({
     queryKey: ['top_leads_today'],
-    queryFn: () => base44.entities.SurplusLead.filter({ is_fresh: true }, '-score', 50),
+    queryFn: async () => (await base44.functions.invoke('publicLeadPreview', { fresh: true })).data,
     staleTime: 10 * 60 * 1000,
   });
 
   useEffect(() => { trackSeoEvent(PAGE_SLUG); }, []);
 
+  const leads = preview?.rows || [];
+  const freshTotal = preview?.total || 0;
   const top = leads.slice(0, 20);
-  const totalValue = leads.reduce((s, l) => s + (l.surplus_amount || 0), 0);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -48,8 +51,8 @@ export default function TopSurplusLeadsToday() {
               The highest-scored surplus funds and excess proceeds opportunities across the United States, refreshed daily from official county sources.
             </p>
             <div className="flex flex-wrap gap-6 mt-6 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5"><Flame className="w-4 h-4 text-warning" />{leads.length} fresh leads</span>
-              {totalValue > 0 && <span className="flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-success" />${(totalValue / 1000000).toFixed(1)}M+ total value</span>}
+              <span className="flex items-center gap-1.5"><Flame className="w-4 h-4 text-warning" />{freshTotal} fresh leads</span>
+              {preview?.average_amount > 0 && <span className="flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-success" />Avg ${preview.average_amount.toLocaleString()} surplus</span>}
               <span className="flex items-center gap-1.5"><TrendingUp className="w-4 h-4 text-primary" />Last updated {today}</span>
             </div>
           </div>
@@ -94,13 +97,7 @@ export default function TopSurplusLeadsToday() {
                             {l.state ? `, ${l.state}` : ''}
                           </Link>
                         </td>
-                        <td className="px-5 py-3 text-right font-semibold">
-                          {i < 5 ? `$${(l.surplus_amount || 0).toLocaleString()}` : (
-                            <span className="flex items-center justify-end gap-1 text-muted-foreground">
-                              <Lock className="w-3 h-3" />Unlock
-                            </span>
-                          )}
-                        </td>
+                        <td className="px-5 py-3 text-right font-semibold">{l.amount_range || '—'}</td>
                         <td className="px-5 py-3">
                           {(l.probability || 0) > 0 ? (
                             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${(l.probability || 0) > 80 ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>
@@ -111,9 +108,7 @@ export default function TopSurplusLeadsToday() {
                           )}
                         </td>
                         <td className="px-5 py-3 text-muted-foreground">
-                          {i < 3 ? (l.owner_name || '—') : (
-                            <span className="flex items-center gap-1"><Lock className="w-3 h-3" />Hidden</span>
-                          )}
+                          <span className="flex items-center gap-1"><Lock className="w-3 h-3" />{l.owner || 'Hidden'}</span>
                         </td>
                       </tr>
                     ))}
@@ -122,9 +117,9 @@ export default function TopSurplusLeadsToday() {
               )}
             </Card>
 
-            {leads.length > 20 && (
+            {freshTotal > top.length && (
               <p className="text-sm text-muted-foreground mt-3 text-center">
-                Showing top 20 of {leads.length} fresh leads. <Link to="/signup" className="text-primary underline">Sign up free</Link> for the full list.
+                Showing top {top.length} of {freshTotal} fresh leads. <Link to="/signup" className="text-primary underline">Sign up free</Link> for the full list.
               </p>
             )}
           </section>

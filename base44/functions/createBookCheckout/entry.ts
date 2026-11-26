@@ -2,18 +2,16 @@ import Stripe from 'npm:stripe@17.5.0';
 
 const BOOK = { name: 'Surplus Funds Secrets (Digital PDF Edition)', amount: 1900, currency: 'usd' };
 
-// The header is caller-supplied — never trust it for a redirect target.
-const ALLOWED_HOSTS = new Set([
-  'oneclicksurplusfunds.base44.app',
-  'surplusclickit.com',
-  'www.surplusclickit.com',
-]);
-
-function safeOrigin(raw) {
+// Return URLs come from the platform-set app URL header only — never from the request body,
+// Host or Origin — so a crafted request can never redirect a payer to another site.
+// The header carries whichever domain served the request, so custom domains
+// (oneclicksurplusfunds.com, oneclicksurplusfunds.online, surplusclickit.com) all work.
+function appOrigin(req: Request) {
+  const raw = req.headers.get('X-Base44-App-Url');
+  if (!raw) return null;
   try {
-    const url = new URL(raw);
-    if (url.protocol !== 'https:') return null;
-    return ALLOWED_HOSTS.has(url.hostname) ? url.origin : null;
+    const u = new URL(raw);
+    return u.protocol === 'https:' ? u.origin : null;
   } catch (_) {
     return null;
   }
@@ -25,19 +23,34 @@ export default async function (req: Request): Promise<Response> {
   }
 
   try {
-    const origin = safeOrigin(req.headers.get('X-Base44-App-Url') || '');
-    if (!origin) return Response.json({ error: 'Invalid app URL' }, { status: 400 });
+    const origin = appOrigin(req);
+    if (!origin) {
+      console.error('createBookCheckout: missing or invalid X-Base44-App-Url header');
+      return Response.json({ error: 'Invalid app URL' }, { status: 400 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || '').trim().toLowerCase();
     const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
     const appId = Deno.env.get('BASE44_APP_ID');
     if (!appId) {
-      console.error('BASE44_APP_ID is not set');
+      console.error('createBookCheckout: BASE44_APP_ID is not set');
+      return Response.json({ error: 'Checkout is not configured' }, { status: 500 });
+    }
+    const secretKey = Deno.env.get('STRIPE_SECRET_KEY');
+    if (!secretKey) {
+      console.error('createBookCheckout: STRIPE_SECRET_KEY is not set');
       return Response.json({ error: 'Checkout is not configured' }, { status: 500 });
     }
 
-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+    const stripe = new Stripe(secretKey);
+
+    // stripe-node only treats the 2nd argument as options when it is a real options hash;
+    // an empty {} is rejected as "Unknown arguments". Always pass a non-empty key.
+    const idempotencyKey = validEmail
+      ? `book:${email}:${Math.floor(Date.now() / 600000)}`
+      : `book:anon:${crypto.randomUUID()}`;
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -57,11 +70,12 @@ export default async function (req: Request): Promise<Response> {
         product: 'surplus_book',
         user_email: validEmail ? email : '',
       },
-    }, {
-      ...(validEmail
-        ? { idempotencyKey: `book:${email}:${Math.floor(Date.now() / 600000)}` }
-        : {}),
-    });
+    }, { idempotencyKey });
+
+    if (!session?.url) {
+      console.error(`createBookCheckout: session ${session?.id || 'unknown'} returned no URL`);
+      return Response.json({ error: 'Could not start checkout' }, { status: 502 });
+    }
 
     return Response.json({ url: session.url });
   } catch (error) {

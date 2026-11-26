@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
   isPro,
+  isPaid,
   canAccessCounty,
   maxVisibleLeads,
   maskOwnerName,
@@ -42,8 +43,12 @@ const PAGE_SIZE = 25;
 
 export default function LeadFinder() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
   const userPlan = user?.plan || 'free';
+  // Every paid plan (Starter, Pro, Agency) gets the full county database, unmasked.
+  // Only free accounts get the masked demo preview.
+  const hasLeadAccess = isPaid(userPlan) || user?.role === 'admin';
+  // Pro-only extras layered on top of the lead feed (conversion, bulk actions, assistant).
+  const userIsPro = isPro(userPlan) || user?.role === 'admin';
 
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
@@ -114,8 +119,8 @@ export default function LeadFinder() {
   // Server-style filtering on the client (since base44 entities)
   const filtered = useMemo(() => {
     let leads = allLeads;
-    // Plan-level county gating - free users locked to demo counties
-    if (!userIsPro) {
+    // Plan-level county gating - free users locked to the demo counties
+    if (!hasLeadAccess) {
       leads = leads.filter((l) => FREE_COUNTY_SLUGS.includes(l.county_slug));
     }
     if (state !== 'all') leads = leads.filter((l) => countyBySlug[l.county_slug]?.state === state);
@@ -135,7 +140,7 @@ export default function LeadFinder() {
       if (!isNaN(n)) leads = leads.filter((l) => (l.surplus_amount || 0) >= n);
     }
     return leads;
-  }, [allLeads, state, countySlug, minAmount, status, difficulty, userIsPro, countyBySlug]);
+  }, [allLeads, state, countySlug, minAmount, status, difficulty, hasLeadAccess, countyBySlug]);
 
   const cap = maxVisibleLeads(userPlan);
   const capped = filtered.slice(0, cap);
@@ -143,10 +148,10 @@ export default function LeadFinder() {
   const totalPages = Math.max(1, Math.ceil(capped.length / PAGE_SIZE));
 
   const states = useMemo(() => Array.from(new Set(counties.map((c) => c.state))).filter(Boolean).sort(), [counties]);
-  const availableCounties = userIsPro ? counties : counties.filter((c) => FREE_COUNTY_SLUGS.includes(c.slug));
+  const availableCounties = hasLeadAccess ? counties : counties.filter((c) => FREE_COUNTY_SLUGS.includes(c.slug));
 
   const handleExport = () => {
-    if (!userIsPro) return;
+    if (!hasLeadAccess) return;
     const headers = ['County', 'State', 'Owner', 'Parcel', 'Property', 'Amount', 'Sale Date', 'Deadline', 'Status', 'Score'];
     const rows = capped.map((l) => {
       const c = countyBySlug[l.county_slug];
@@ -222,9 +227,9 @@ export default function LeadFinder() {
       <PageHeader
         eyebrow="Lead Finder"
         title="Find surplus opportunities."
-        description={userIsPro
+        description={hasLeadAccess
           ? 'Full live feed across every covered county. Filter, sort, and export.'
-          : 'A taste of the pipeline. Upgrade to Pro for the full feed and CSV export.'}
+          : 'A taste of the pipeline. Upgrade to Starter for the full feed and CSV export.'}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -235,13 +240,13 @@ export default function LeadFinder() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
-                    <Button onClick={handleExport} disabled={!userIsPro} variant={userIsPro ? 'default' : 'outline'}>
-                      {userIsPro ? <Download className="w-4 h-4 mr-1.5" /> : <Lock className="w-4 h-4 mr-1.5" />}
+                    <Button onClick={handleExport} disabled={!hasLeadAccess} variant={hasLeadAccess ? 'default' : 'outline'}>
+                      {hasLeadAccess ? <Download className="w-4 h-4 mr-1.5" /> : <Lock className="w-4 h-4 mr-1.5" />}
                       Export CSV
                     </Button>
                   </span>
                 </TooltipTrigger>
-                {!userIsPro && <TooltipContent>CSV export is a Pro feature.</TooltipContent>}
+                {!hasLeadAccess && <TooltipContent>CSV export is included with every paid plan.</TooltipContent>}
               </Tooltip>
             </TooltipProvider>
           </div>
@@ -348,7 +353,7 @@ export default function LeadFinder() {
               </Button>
             </FilterField>
           </div>
-          {!userIsPro && (
+          {!hasLeadAccess && (
             <div className="mt-4 pt-4 border-t border-border text-xs text-muted-foreground flex items-center gap-2">
               <Lock className="w-3.5 h-3.5" />
               Free preview: {FREE_COUNTY_SLUGS.length} demo counties, {cap} leads max, owner names and amounts are masked.
@@ -371,7 +376,7 @@ export default function LeadFinder() {
             <div className="text-sm text-muted-foreground">
               {isLoading ? 'Loading…' : `${capped.length} leads${filtered.length > cap ? ` (of ${filtered.length} — upgrade for full feed)` : ''}`}
             </div>
-            {!userIsPro && capped.length > 0 && <ProBadge variant="lock" />}
+            {!hasLeadAccess && capped.length > 0 && <ProBadge variant="lock" />}
           </div>
           <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
             <table className="w-full text-sm min-w-[720px]">
@@ -410,11 +415,11 @@ export default function LeadFinder() {
                         </div>
                       </td>
                       <td className="px-5 py-3"><LeadSignalBadges lead={l} county={c} /></td>
-                      <td className="px-5 py-3">{userIsPro ? (l.owner_name || '—') : maskOwnerName(l.owner_name)}</td>
+                      <td className="px-5 py-3">{hasLeadAccess ? (l.owner_name || '—') : maskOwnerName(l.owner_name)}</td>
                       <td className="px-5 py-3 text-right font-medium">
-                        {userIsPro ? formatCurrency(l.surplus_amount) : maskAmountAsRange(l.surplus_amount)}
+                        {hasLeadAccess ? formatCurrency(l.surplus_amount) : maskAmountAsRange(l.surplus_amount)}
                       </td>
-                      <td className="px-5 py-3"><LeadNextStep lead={l} county={c} masked={!userIsPro} /></td>
+                      <td className="px-5 py-3"><LeadNextStep lead={l} county={c} masked={!hasLeadAccess} /></td>
                       <td className="px-5 py-3">
                         <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                           {l.status || 'new'}
@@ -477,7 +482,7 @@ export default function LeadFinder() {
           )}
         </Card>
 
-        {!userIsPro && <UpgradeCTA title="See every lead, unmasked" description="Real owner names, exact amounts, all counties, advanced filters, and CSV export." />}
+        {!hasLeadAccess && <UpgradeCTA title="See every lead, unmasked" description="Starter unlocks the full county database with real owner names, exact amounts, and CSV export." />}
       </div>
 
       <BulkActionBar

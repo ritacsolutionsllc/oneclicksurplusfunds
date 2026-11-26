@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, isAgency, formatCurrency, maskOwnerName, maskAmountAsRange, FREE_COUNTY_SLUGS } from '@/lib/plan';
+import { isPro, isAgency, isPaid, maxVisibleLeads, formatCurrency, maskOwnerName, maskAmountAsRange, FREE_COUNTY_SLUGS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,11 @@ const STAGES = ['new', 'in_research', 'contacted', 'claimed', 'paid', 'dead'];
 
 export default function LeadsDashboard() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan) || isAgency(user?.plan) || user?.role === 'admin';
+  const userPlan = user?.plan || 'free';
+  // Every paid plan (Starter, Pro, Agency) sees the full, unmasked lead list.
+  const hasLeadAccess = isPaid(userPlan) || user?.role === 'admin';
+  // Pro-only extras layered on top of the feed (bulk actions, stage changes).
+  const userIsPro = isPro(userPlan) || isAgency(userPlan) || user?.role === 'admin';
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeStage, setActiveStage] = useState('all');
@@ -64,7 +68,7 @@ export default function LeadsDashboard() {
   }, [counties]);
 
   const visibleLeads = useMemo(() => {
-    let list = userIsPro ? leads : leads.filter((l) => FREE_COUNTY_SLUGS.includes(l.county_slug));
+    let list = hasLeadAccess ? leads : leads.filter((l) => FREE_COUNTY_SLUGS.includes(l.county_slug));
     if (activeStage !== 'all') list = list.filter((l) => l.status === activeStage);
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -74,8 +78,8 @@ export default function LeadsDashboard() {
         (l.state || '').toLowerCase().includes(q)
       );
     }
-    return list.slice(0, 100);
-  }, [leads, activeStage, search, userIsPro]);
+    return list.slice(0, maxVisibleLeads(userPlan));
+  }, [leads, activeStage, search, hasLeadAccess, userPlan]);
 
   // Stage counts
   const stageCounts = useMemo(() => {
@@ -284,7 +288,7 @@ export default function LeadsDashboard() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium truncate">
-                          {userIsPro ? (lead.owner_name || '—') : maskOwnerName(lead.owner_name)}
+                          {hasLeadAccess ? (lead.owner_name || '—') : maskOwnerName(lead.owner_name)}
                         </span>
                         {isHot && (
                           <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-warning-soft text-warning border border-warning-soft font-medium flex-shrink-0">
@@ -304,7 +308,7 @@ export default function LeadsDashboard() {
                     </div>
                     <div className="text-right flex-shrink-0">
                       <div className="font-display text-lg">
-                        {userIsPro ? formatCurrency(lead.surplus_amount) : maskAmountAsRange(lead.surplus_amount)}
+                        {hasLeadAccess ? formatCurrency(lead.surplus_amount) : maskAmountAsRange(lead.surplus_amount)}
                       </div>
                       {lead.score != null && (
                         <div className="text-xs text-muted-foreground">Score: {lead.score}</div>
