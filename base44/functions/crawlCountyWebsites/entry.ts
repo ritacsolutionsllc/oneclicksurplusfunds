@@ -269,16 +269,27 @@ export default async function (req: Request): Promise<Response> {
       (monitorsBySlug.get(slug) || []).some((m) => m.authority === 'official');
 
     let targets: any[];
+    let rotationOffset = 0;
     if (requestedSlugs.length) {
       const wanted = new Set(requestedSlugs);
       targets = counties.filter((c) => wanted.has(c.slug));
     } else {
-      targets = counties
+      const pool = counties
         .filter((c) => c.county_website)
         .filter((c) => !hasOfficial(c.slug))
         .filter((c) => (stateFilter ? c.state === stateFilter : true))
-        .sort((a, b) => (b.population || 0) - (a.population || 0))
-        .slice(0, limit);
+        .sort((a, b) => (b.population || 0) - (a.population || 0));
+
+      // Rotate the starting point one window per day so an unattended daily run sweeps the
+      // whole backlog. Without this the highest-population counties that never yield a list
+      // would be re-crawled every morning and the rest of the queue would never be reached.
+      if (pool.length > limit) {
+        const day = body?.rotation_day != null
+          ? Number(body.rotation_day) || 0
+          : Math.floor(Date.now() / 86_400_000);
+        rotationOffset = ((day * limit) % pool.length + pool.length) % pool.length;
+      }
+      targets = [...pool.slice(rotationOffset), ...pool.slice(0, rotationOffset)].slice(0, limit);
     }
 
     const processed: any[] = [];
@@ -488,6 +499,7 @@ export default async function (req: Request): Promise<Response> {
     const crawled = processed.filter((p) => p.status === 'crawled');
     const summary = {
       counties_requested: targets.length,
+      rotation_offset: rotationOffset,
       counties_crawled: crawled.length,
       list_pages_found: crawled.filter((p) => p.list_page).length,
       forms_found: crawled.filter((p) => p.claim_form_verified).length,
