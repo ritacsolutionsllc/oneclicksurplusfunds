@@ -1,4 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import {
+  USER_AGENT, SURPLUS_TERMS, isGovHost, robotsAllows, countDollarAmounts,
+} from '../../shared/countyCrawl.ts';
 
 // Expands the surplus-funds lead supply.
 //
@@ -12,9 +15,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 // Nothing is monitored on trust: a URL only becomes an active "official" source after it
 // is robots-allowed, reachable, and its content mentions surplus/excess proceeds.
 // Non-government hosts (law firms, data vendors) are recorded as unverified and never scraped.
-
-const USER_AGENT = 'SurplusBot/1.2 (county public-records collection)';
-const SURPLUS_TERMS = /surplus\s+funds|excess\s+(proceeds|funds|monies)|overbid|unclaimed\s+(funds|proceeds)|tax\s+deed\s+surplus/i;
+//
+// robots.txt handling, host classification and list detection live in shared/countyCrawl.ts
+// so this discovery pass and crawlCountyWebsites can never drift apart.
 
 const MAX_LIST_URL_SOURCES = 15;
 const MAX_VERIFICATIONS = 30;
@@ -23,51 +26,6 @@ const CONCURRENCY = 5;
 const FETCH_TIMEOUT_MS = 12000;
 const PAGE = 2000;
 const TARGET_STATES = ['FL', 'GA', 'TX', 'CA', 'OH', 'PA', 'NY', 'NC', 'AZ', 'NV', 'SC', 'TN', 'AL', 'MS', 'OK', 'MO', 'CO'];
-
-const robotsCache = new Map();
-
-function isGovHost(host) {
-  return /\.(gov|us)$/i.test(host);
-}
-
-async function robotsAllows(url) {
-  let u;
-  try { u = new URL(url); } catch { return false; }
-  if (!robotsCache.has(u.host)) {
-    robotsCache.set(u.host, (async () => {
-      try {
-        const res = await fetch(`${u.protocol}//${u.host}/robots.txt`, {
-          headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000),
-        });
-        if (res.status >= 500) return ['/'];
-        if (!res.ok) return [];
-        const rules = [];
-        let applies = false;
-        let prevWasAgent = false;
-        for (const line of (await res.text()).split(/\r?\n/)) {
-          const [k, ...rest] = line.split('#')[0].split(':');
-          const key = (k || '').trim().toLowerCase();
-          const val = rest.join(':').trim();
-          if (!key) continue;
-          if (key === 'user-agent') {
-            const match = val === '*' || val.toLowerCase().includes('surplusbot');
-            applies = prevWasAgent ? (applies || match) : match;
-            prevWasAgent = true;
-            continue;
-          }
-          prevWasAgent = false;
-          if (applies && key === 'disallow' && val) rules.push(val);
-        }
-        return rules;
-      } catch (_) {
-        return ['/']; // unreachable robots.txt — skip the site rather than hammer it
-      }
-    })());
-  }
-  const rules = await robotsCache.get(u.host);
-  const path = u.pathname + u.search;
-  return !rules.some((p) => path.startsWith(p));
-}
 
 // A source is only accepted when it is fetchable and its content actually reads like a
 // surplus/excess-proceeds list.
@@ -111,8 +69,7 @@ async function probeSource(rawUrl) {
   // Real list pages carry the dollar figures the pipeline extracts.
   const isDocument = type.includes('pdf') || type.startsWith('image/');
   if (!isDocument) {
-    const amounts = (text.match(/\$\s?\d[\d,]*(?:\.\d{2})?/g) || []).length;
-    if (amounts < 3) return { ok: false, reason: 'no_records' };
+    if (countDollarAmounts(text) < 3) return { ok: false, reason: 'no_records' };
   }
 
   const finalHost = (() => { try { return new URL(res.url || rawUrl).host; } catch { return u.host; } })();

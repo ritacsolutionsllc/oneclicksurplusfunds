@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import {
   Radar, Download, Copy, RefreshCw, Loader2, AlertTriangle, CheckCircle2,
-  ExternalLink, Search, Flame, MapPin,
+  ExternalLink, Search, Flame, MapPin, Globe, FileCheck2,
 } from 'lucide-react';
 
 const REASON_LABEL = {
@@ -45,6 +45,8 @@ export default function CountyScrapeQueue() {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [urlOnly, setUrlOnly] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [crawling, setCrawling] = useState(false);
+  const [crawlResult, setCrawlResult] = useState(null);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['county_scrape_queue'],
@@ -103,29 +105,33 @@ export default function CountyScrapeQueue() {
     toast.success(`Exported ${filtered.length} counties`);
   };
 
-  // Input file for the county_scraper.py crawl: county,state,website
-  const downloadScraperInput = () => {
-    const crawlable = filtered.filter((r) => r.website);
+  // App-native crawl: fetches each county's own website, finds its surplus list page and
+  // claim form, and writes both into the County record + a source monitor for the lead
+  // scraper to pick up. Replaces the standalone county_scraper.py run.
+  const crawlWebsites = async () => {
+    const crawlable = filtered.filter((r) => r.website).slice(0, 6);
     if (!crawlable.length) {
       toast.error('No counties in this view have a website on file');
       return;
     }
-    const lines = ['county,state,website,slug,list_url'];
-    for (const r of crawlable) {
-      lines.push(
-        [r.name, r.state, r.website, r.slug, r.source_url || '']
-          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
-          .join(',')
+    setCrawling(true);
+    setCrawlResult(null);
+    try {
+      const res = await base44.functions.invoke('crawlCountyWebsites', {
+        county_slugs: crawlable.map((r) => r.slug),
+      });
+      const d = res.data || {};
+      const s = d.summary || {};
+      setCrawlResult(d);
+      toast.success(
+        `Crawled ${s.counties_crawled ?? 0} · ${s.list_pages_found ?? 0} lists · ${s.forms_found ?? 0} forms · ${s.monitors_created ?? 0} monitors`
       );
+      refetch();
+    } catch (e) {
+      toast.error(e?.response?.data?.error || 'Crawl failed');
+    } finally {
+      setCrawling(false);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'counties.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`Exported ${crawlable.length} counties for the scraper`);
   };
 
   const copySlugs = async () => {
@@ -158,8 +164,13 @@ export default function CountyScrapeQueue() {
               {isFetching ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1.5" />}
               Refresh
             </Button>
-            <Button variant="outline" size="sm" onClick={downloadScraperInput} disabled={!filtered.length}>
-              <Download className="w-4 h-4 mr-1.5" /> Scraper input
+            <Button
+              size="sm"
+              onClick={crawlWebsites}
+              disabled={crawling || !filtered.some((r) => r.website)}
+            >
+              {crawling ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Globe className="w-4 h-4 mr-1.5" />}
+              {crawling ? 'Crawling…' : 'Crawl websites'}
             </Button>
             <Button size="sm" onClick={downloadCsv} disabled={!filtered.length}>
               <Download className="w-4 h-4 mr-1.5" /> Export CSV
@@ -198,7 +209,9 @@ export default function CountyScrapeQueue() {
                   <CheckCircle2 className="w-3.5 h-3.5" /> Quick wins
                 </div>
                 <div className="font-display text-3xl mt-2">{summary?.quick_wins ?? 0}</div>
-                <p className="text-xs text-muted-foreground mt-1">official list URL already known</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  list URL known · {summary?.forms_found ?? 0} forms verified
+                </p>
               </Card>
               <Card className="p-5">
                 <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
@@ -208,6 +221,66 @@ export default function CountyScrapeQueue() {
                 <p className="text-xs text-muted-foreground mt-1">scraped successfully this week</p>
               </Card>
             </div>
+
+            {/* Last crawl results */}
+            {crawlResult && (
+              <Card className="p-5">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="text-sm font-semibold flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-primary" /> Last website crawl
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>{crawlResult.summary?.counties_crawled ?? 0} crawled</span>
+                    <span>·</span>
+                    <span>{crawlResult.summary?.list_pages_found ?? 0} lists</span>
+                    <span>·</span>
+                    <span>{crawlResult.summary?.forms_found ?? 0} forms</span>
+                    <span>·</span>
+                    <span>{crawlResult.summary?.monitors_created ?? 0} monitors</span>
+                    <button onClick={() => setCrawlResult(null)} className="underline underline-offset-2 ml-1">
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-3 divide-y divide-border">
+                  {(crawlResult.processed || []).map((p) => (
+                    <div key={p.slug} className="py-2.5 flex items-start justify-between gap-3 flex-wrap">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium">
+                          {p.name} <span className="text-muted-foreground font-normal">· {p.state}</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {p.status === 'crawled'
+                            ? [
+                                p.list_page && 'list page',
+                                p.claim_form_verified && 'form verified',
+                                p.mailing_address && 'mailing address',
+                                p.notarization_required === true && 'notarization required',
+                                p.supporting_docs && 'supporting docs',
+                              ].filter(Boolean).join(' · ') || 'no surplus page found on the site'
+                            : (p.reason || p.status)}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 text-xs">
+                        {p.list_page && (
+                          <a href={p.list_page} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            List
+                          </a>
+                        )}
+                        {p.claim_form_url && (
+                          <a href={p.claim_form_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                            Form
+                          </a>
+                        )}
+                        {p.status === 'crawled'
+                          ? <CheckCircle2 className="w-4 h-4 text-success" />
+                          : <AlertTriangle className="w-4 h-4 text-warning" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
 
             {/* Issue breakdown */}
             <Card className="p-5">
@@ -288,6 +361,7 @@ export default function CountyScrapeQueue() {
                       <th className="text-right px-4 py-3">Population</th>
                       <th className="text-left px-4 py-3">Last success</th>
                       <th className="text-left px-4 py-3">Source</th>
+                      <th className="text-left px-4 py-3">Form</th>
                       <th className="text-left px-4 py-3">Next step</th>
                     </tr>
                   </thead>
@@ -300,6 +374,16 @@ export default function CountyScrapeQueue() {
                           </Link>
                           <div className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
                             <MapPin className="w-3 h-3" /> {r.state} · {r.slug}
+                            {r.website && (
+                              <a
+                                href={r.website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ml-1 text-primary hover:underline"
+                              >
+                                website
+                              </a>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -332,12 +416,26 @@ export default function CountyScrapeQueue() {
                             <span className="text-xs text-muted-foreground">Not found</span>
                           )}
                         </td>
+                        <td className="px-4 py-3">
+                          {r.has_form && r.form_url ? (
+                            <a
+                              href={r.form_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-success hover:underline inline-flex items-center gap-1"
+                            >
+                              <FileCheck2 className="w-3 h-3" /> Verified
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground">{r.next_step}</td>
                       </tr>
                     ))}
                     {filtered.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="px-4 py-14 text-center text-muted-foreground">
+                        <td colSpan={8} className="px-4 py-14 text-center text-muted-foreground">
                           No counties match these filters.
                         </td>
                       </tr>

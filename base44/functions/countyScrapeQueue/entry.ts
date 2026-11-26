@@ -108,6 +108,9 @@ export default async function (req: Request): Promise<Response> {
         priority: score >= 85 ? 'P1' : score >= 65 ? 'P2' : 'P3',
         source_url: sourceUrl,
         website: c.county_website || null,
+        has_form: !!c.claim_form_url,
+        form_url: c.claim_form_url || null,
+        has_address: !!c.mailing_address,
         last_success_at: lastSuccess ? new Date(lastSuccess).toISOString().slice(0, 10) : null,
         age_days: ageDays,
       });
@@ -129,6 +132,7 @@ export default async function (req: Request): Promise<Response> {
 
     const withUrl = rows.filter((r) => r.source_url).length;
     const withWebsite = rows.filter((r) => r.website).length;
+    const withForm = rows.filter((r) => r.has_form).length;
 
     return Response.json({
       summary: {
@@ -138,6 +142,7 @@ export default async function (req: Request): Promise<Response> {
         healthy: counties.length - rows.length,
         quick_wins: withUrl,
         crawlable_websites: withWebsite,
+        forms_found: withForm,
         by_reason: byReason,
         by_priority: byPriority,
         by_state: Object.values(byState).sort((a: any, b: any) => b.total - a.total),
