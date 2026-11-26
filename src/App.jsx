@@ -69,6 +69,7 @@ const SubmissionOps = lazy(() => import('@/pages/SubmissionOps'));
 const CountyRuleEditor = lazy(() => import('@/pages/CountyRuleEditor'));
 const FormLibraryAdmin = lazy(() => import('@/pages/FormLibraryAdmin'));
 const CountyMonitorAdmin = lazy(() => import('@/pages/CountyMonitorAdmin'));
+const CountyScrapeQueue = lazy(() => import('@/pages/CountyScrapeQueue'));
 const ClaimantPortal = lazy(() => import('@/pages/ClaimantPortal'));
 const ClaimantLookup = lazy(() => import('@/pages/ClaimantLookup'));
 const Connect = lazy(() => import('@/pages/Connect'));
@@ -246,6 +247,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/rule-engine" element={<CountyRuleEditor />} />
           <Route path="/admin/form-library" element={<FormLibraryAdmin />} />
           <Route path="/admin/county-monitor" element={<CountyMonitorAdmin />} />
+          <Route path="/admin/scrape-queue" element={<CountyScrapeQueue />} />
           {/* /admin/governance redirects to admin tab */}
           <Route path="/admin/governance" element={<Navigate to="/admin" replace />} />
         </Route>

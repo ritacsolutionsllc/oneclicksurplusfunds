@@ -6,7 +6,7 @@ import { PLAN_LABELS } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Shield, Layers, Library, Activity, BarChart2, TrendingUp } from 'lucide-react';
+import { Shield, Layers, Library, Activity, BarChart2, TrendingUp, Radar } from 'lucide-react';
 import LeadInteractionAnalytics from '@/components/admin/LeadInteractionAnalytics';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -81,6 +81,7 @@ export default function Admin() {
             <TabsTrigger value="rule-engine">Rule Engine</TabsTrigger>
             <TabsTrigger value="form-library">Form Library</TabsTrigger>
             <TabsTrigger value="county-monitor">Source Monitor</TabsTrigger>
+            <TabsTrigger value="scrape-queue">Scrape Queue</TabsTrigger>
             <TabsTrigger value="seo-funnel">SEO Funnel</TabsTrigger>
             <TabsTrigger value="closers">Closers</TabsTrigger>
             <TabsTrigger value="lead-analytics">Lead Analytics</TabsTrigger>
@@ -207,6 +208,24 @@ export default function Admin() {
               <Link to="/admin/county-monitor">
                 <button className="bg-primary text-primary-foreground px-6 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
                   Open Source Monitor
+                </button>
+              </Link>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="scrape-queue">
+            <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
+              <Radar className="w-10 h-10 text-primary opacity-70" />
+              <div>
+                <div className="font-display text-2xl mb-2">County Scrape Queue</div>
+                <p className="text-muted-foreground text-sm max-w-md">
+                  Every county whose official surplus list is not being scraped successfully right now —
+                  ranked P1 to P3, with the reason, the known source URL, and the next step. Export to CSV or copy the slugs.
+                </p>
+              </div>
+              <Link to="/admin/scrape-queue">
+                <button className="bg-primary text-primary-foreground px-6 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
+                  Open Scrape Queue
                 </button>
               </Link>
             </div>
