@@ -3,6 +3,7 @@ import {
   USER_AGENT, SURPLUS_TERMS, isGovHost, hostOf, sameSite, normalizeUrl, robotsAllows,
   stripHtml, countDollarAmounts, mapLimit, sleep,
 } from '../../shared/countyCrawl.ts';
+import { listAllRecords } from '../../shared/entityPaging.ts';
 
 /**
  * Admin-only: crawls each county's official website and writes what it finds into the app.
@@ -253,9 +254,11 @@ export default async function (req: Request): Promise<Response> {
     const stateFilter = body?.state ? String(body.state).toUpperCase() : null;
 
     const svc = base44.asServiceRole;
+    // Both tables are read in full to build the rotation pool and the official-source
+    // check, so page the cursor instead of stopping at a single read's 5,000-record cap.
     const [counties, monitors] = await Promise.all([
-      svc.entities.County.list(),
-      svc.entities.CountySourceMonitor.list(),
+      listAllRecords(svc.entities.County, { sort: 'name' }),
+      listAllRecords(svc.entities.CountySourceMonitor, { sort: '-created_date' }),
     ]);
 
     const monitorsBySlug = new Map<string, any[]>();

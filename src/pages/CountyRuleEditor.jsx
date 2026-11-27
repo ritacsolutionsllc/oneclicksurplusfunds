@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { fetchAllRecords } from '@/lib/fetchAllRecords';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,25 +63,25 @@ export default function CountyRuleEditor() {
   // invalidate their key, so a short cache never shows a stale edit.
   const { data: ruleSets = [], isLoading } = useQuery({
     queryKey: ['county_rule_sets'],
-    queryFn: () => base44.entities.CountyRuleSet.list('-created_date'),
+    queryFn: () => fetchAllRecords('CountyRuleSet', { sort: '-created_date' }),
     staleTime: 60_000,
   });
 
   const { data: allRules = [] } = useQuery({
     queryKey: ['county_requirement_rules'],
-    queryFn: () => base44.entities.CountyRequirementRule.list(),
+    queryFn: () => fetchAllRecords('CountyRequirementRule'),
     staleTime: 60_000,
   });
 
   const { data: allDeadlines = [] } = useQuery({
     queryKey: ['county_deadline_rules'],
-    queryFn: () => base44.entities.CountyDeadlineRule.list(),
+    queryFn: () => fetchAllRecords('CountyDeadlineRule'),
     staleTime: 60_000,
   });
 
   const { data: allBlocks = [] } = useQuery({
     queryKey: ['county_instruction_blocks'],
-    queryFn: () => base44.entities.CountyInstructionBlock.list(),
+    queryFn: () => fetchAllRecords('CountyInstructionBlock'),
     staleTime: 60_000,
   });
 

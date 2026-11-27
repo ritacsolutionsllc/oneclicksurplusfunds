@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { listAllRecords } from '../../shared/entityPaging.ts';
 
 /**
  * Admin-only: builds the county scraping work queue.
@@ -48,10 +49,12 @@ export default async function (req: Request): Promise<Response> {
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     // Service role: the source monitors are admin-read only, and we need the
-    // complete picture rather than the caller's slice of it.
+    // complete picture rather than the caller's slice of it — so walk the cursor
+    // rather than letting a single read stop at the 5,000-record cap.
+    const svc = base44.asServiceRole.entities;
     const [counties, monitors] = await Promise.all([
-      base44.asServiceRole.entities.County.list(),
-      base44.asServiceRole.entities.CountySourceMonitor.list(),
+      listAllRecords(svc.County, { sort: 'name' }),
+      listAllRecords(svc.CountySourceMonitor, { sort: '-created_date' }),
     ]);
 
     const monitorsBySlug = new Map<string, any[]>();

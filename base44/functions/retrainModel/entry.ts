@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { listAllRecords } from '../../shared/entityPaging.ts';
 
 // ─── RETRAIN MODEL ─────────────────────────────────────────────────────────────
 // Reads all LeadOutcome records, computes gradient-style weight updates
@@ -13,7 +14,9 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const outcomes = await base44.asServiceRole.entities.LeadOutcome.list();
+    // The gradient runs over the whole outcome history, so page the cursor —
+    // a single read would silently train on only the first 5,000 samples.
+    const outcomes = await listAllRecords(base44.asServiceRole.entities.LeadOutcome, { sort: '-created_date' });
     const n = outcomes.length;
 
     if (n < 10) {

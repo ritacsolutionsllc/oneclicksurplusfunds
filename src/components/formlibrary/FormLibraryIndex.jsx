@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertTriangle, ExternalLink, Plus } from 'lucide-react';
 import { FormStatusBadge, VerificationBadge, ConfidenceBadge, SyncStatusBadge } from './FormStatusBadge';
 import { FORM_CATEGORY_LABELS, SOURCE_TYPE_LABELS, SYNC_STATUS_LABELS } from '@/lib/formLibraryEnums';
+import { fetchAllRecords } from '@/lib/fetchAllRecords';
 
 export default function FormLibraryIndex({ onSelectForm, onNewForm }) {
   const [search, setSearch] = useState('');
@@ -24,19 +25,19 @@ export default function FormLibraryIndex({ onSelectForm, onNewForm }) {
 
   const { data: sources = [] } = useQuery({
     queryKey: ['form_source_records'],
-    queryFn: () => base44.entities.FormSourceRecord.list(),
+    queryFn: () => fetchAllRecords('FormSourceRecord'),
     staleTime: 60_000,
   });
 
   const { data: syncChecks = [] } = useQuery({
     queryKey: ['form_sync_checks'],
-    queryFn: () => base44.entities.FormSyncCheck.list(),
+    queryFn: () => fetchAllRecords('FormSyncCheck'),
     staleTime: 60_000,
   });
 
   const { data: templateLinks = [] } = useQuery({
     queryKey: ['form_template_links'],
-    queryFn: () => base44.entities.FormTemplateLink.list(),
+    queryFn: () => fetchAllRecords('FormTemplateLink'),
     staleTime: 60_000,
   });
 

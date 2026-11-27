@@ -1,13 +1,13 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Loader2, TrendingUp, DollarSign, ArrowRight, Zap } from 'lucide-react';
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { trackSeoEvent } from '@/lib/seoTracking';
+import { fetchAllRecords } from '@/lib/fetchAllRecords';
 
 const PAGE_SLUG = '/best-surplus-counties';
 const AVG_SUBSCRIPTION_VALUE = 99; // Pro plan monthly
@@ -26,7 +26,8 @@ export default function BestSurplusCounties() {
 
   const { data: rawMetrics = [], isLoading } = useQuery({
     queryKey: ['county_metrics_ranked'],
-    queryFn: () => base44.entities.CountyMetrics.list(),
+    // Ranked across every county before the top 20 are taken, so page the whole set.
+    queryFn: () => fetchAllRecords('CountyMetrics'),
     staleTime: 30 * 60 * 1000,
   });
 
