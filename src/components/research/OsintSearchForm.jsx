@@ -33,6 +33,8 @@ export default function OsintSearchForm({ onSearch, isLoading, defaultLink }) {
     queryKey: ['claims', 'for-osint'],
     queryFn: () => base44.entities.Claim.list('-created_date', 50),
     enabled: linkType === 'claim',
+    // Link picker only — a minute of staleness cannot hide a claim the user just made.
+    staleTime: 60_000,
   });
   const { data: leads = [] } = useQuery({
     queryKey: ['leads', 'for-osint'],

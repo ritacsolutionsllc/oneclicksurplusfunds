@@ -19,6 +19,8 @@ export default function TemplatePicker({ claim, onApply }) {
   const { data: templates = [] } = useQuery({
     queryKey: ['outreach_templates'],
     queryFn: () => base44.entities.OutreachTemplate.list('-updated_date', 100),
+    // Mounted in every compose form; templates change only when the user edits them.
+    staleTime: 60_000,
   });
 
   const bumpUseCount = useMutation({

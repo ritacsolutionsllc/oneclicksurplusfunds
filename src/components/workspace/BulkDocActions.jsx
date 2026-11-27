@@ -30,6 +30,8 @@ export default function BulkDocActions({ claims = [] }) {
   const { data: allDocs = [], isLoading } = useQuery({
     queryKey: ['claim_documents_bulk'],
     queryFn: () => base44.entities.ClaimDocument.filter({ source: 'generated' }, '-created_date', 500),
+    // Bulk actions invalidate this key, so the list still reflects every write.
+    staleTime: 60_000,
   });
 
   const claimById = useMemo(() => {

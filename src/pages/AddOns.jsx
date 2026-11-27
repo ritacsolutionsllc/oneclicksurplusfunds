@@ -76,6 +76,8 @@ export default function AddOns() {
   const { data: addons = [], isLoading } = useQuery({
     queryKey: ['addons', isAdmin],
     queryFn: () => base44.entities.AddOn.list('sort_order', 100),
+    // Catalog edits invalidate ['addons']; prices are read server-side at checkout anyway.
+    staleTime: 60_000,
   });
   const { data: myOrders = [] } = useQuery({
     queryKey: ['my-addon-orders'],
