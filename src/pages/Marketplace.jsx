@@ -31,6 +31,8 @@ export default function Marketplace() {
   const { data: shares = [], isLoading } = useQuery({
     queryKey: ['deal_shares'],
     queryFn: () => base44.entities.DealShare.list('-created_date', 200),
+    // Every post/interest/close/delete invalidates this key, so the board stays current.
+    staleTime: 60_000,
   });
 
   const interestMutation = useMutation({

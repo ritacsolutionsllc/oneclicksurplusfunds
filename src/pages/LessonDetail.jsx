@@ -23,6 +23,7 @@ export default function LessonDetail() {
   const { data: lessons = [], isLoading } = useQuery({
     queryKey: ['lessons'],
     queryFn: () => base44.entities.Lesson.list('order', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   const lesson = React.useMemo(

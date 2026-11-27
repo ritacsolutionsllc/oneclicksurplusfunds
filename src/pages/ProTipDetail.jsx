@@ -18,6 +18,8 @@ export default function ProTipDetail() {
     queryKey: ['pro-tips'],
     queryFn: () => base44.entities.ProTip.filter({ is_draft: false }, 'week', 100),
     enabled: userIsPro,
+    // Weekly editorial content, read-only here.
+    staleTime: 5 * 60 * 1000,
   });
 
   if (!userIsPro) return <ProLocked />;

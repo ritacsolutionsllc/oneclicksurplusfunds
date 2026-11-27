@@ -59,6 +59,7 @@ export default function LeadsDashboard() {
   const { data: counties = [] } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   const countyBySlug = useMemo(() => {

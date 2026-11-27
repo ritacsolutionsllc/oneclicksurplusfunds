@@ -44,6 +44,7 @@ export default function Playbooks() {
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   const filtered = counties.filter((c) => {
