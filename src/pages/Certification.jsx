@@ -17,6 +17,8 @@ export default function Certification() {
   const { data: lessons = [], isLoading } = useQuery({
     queryKey: ['lessons_for_cert'],
     queryFn: () => base44.entities.Lesson.list('order', 300),
+    // Curriculum catalogue — reference content.
+    staleTime: 5 * 60 * 1000,
   });
   const { map: progressMap } = useLessonProgressMap(user?.email);
 

@@ -27,6 +27,8 @@ export default function CountyResearchTracker() {
   const { data: records = [], isLoading } = useQuery({
     queryKey: ['county-research'],
     queryFn: () => base44.entities.CountyResearch.list('-updated_date', 500),
+    // Every save invalidates this key, so own edits still show immediately.
+    staleTime: 60_000,
   });
 
   const saved = useMemo(

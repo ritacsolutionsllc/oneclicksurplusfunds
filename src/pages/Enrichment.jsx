@@ -26,6 +26,8 @@ export default function Enrichment() {
       const items = await base44.entities.OsintEnrichment.filter({ review_status: 'needs_review' });
       return items.length;
     },
+    // Both enrichment mutations invalidate this key, so the badge stays truthful.
+    staleTime: 60_000,
   });
 
   const enrichMutation = useMutation({

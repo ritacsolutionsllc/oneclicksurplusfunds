@@ -72,6 +72,8 @@ export default function LeadFinder() {
   const { data: counties = [] } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    // County reference table — shared key, refreshed by pull-to-refresh on this page.
+    staleTime: 5 * 60 * 1000,
   });
 
   // Shared lead pool + intake health in one round trip.

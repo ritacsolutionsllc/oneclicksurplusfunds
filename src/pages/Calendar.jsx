@@ -28,6 +28,8 @@ export default function CalendarPage() {
   const { data: counties = [] } = useQuery({
     queryKey: ['counties_for_calendar'],
     queryFn: () => base44.entities.County.list('-last_scraped', 500),
+    // County deadlines move when the monitor re-crawls, not between page views.
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: claims = [] } = useQuery({

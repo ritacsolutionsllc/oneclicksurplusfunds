@@ -19,6 +19,8 @@ export default function CountyGuides() {
   const { data: guides = [], isLoading, isError } = useQuery({
     queryKey: ['county-guides'],
     queryFn: () => base44.entities.CountyGuide.filter({ is_published: true }, 'state', 500),
+    // Public directory, verified weekly — every anonymous visitor re-read the same 500 rows.
+    staleTime: 5 * 60 * 1000,
   });
 
   const states = useMemo(() => [...new Set(guides.map((g) => g.state))].sort(), [guides]);
