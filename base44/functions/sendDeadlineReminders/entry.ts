@@ -1,16 +1,21 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-// Two-tier claim deadline alerts. Safe to run hourly:
-//   urgent — deadline within 2 days (≤48h): high-priority filing task + email
-//   filing — deadline 3–14 days out: medium-priority filing task + email
+// Three-tier claim deadline alerts. Safe to run hourly:
+//   urgent — deadline today or ≤2 days out: high-priority filing task + email
+//   final  — deadline exactly 3 days out: the dedicated "3 days left" alert
+//   filing — deadline 4–14 days out: first heads-up
 // Each (claim, tier, deadline) creates at most one task and one email, keyed by Task.auto_key,
-// so repeated runs never duplicate. Scheduler (no user token) or admins only.
+// so repeated runs never duplicate and a claim escalates filing → final → urgent.
+// Scheduler (no user token) or admins only.
 
-const URGENT_DAYS = 2;
-const FILING_DAYS = 14;
+const URGENT_DAYS = 2;   // today through 2 days out
+const FINAL_DAYS = 3;    // the dedicated 3-day warning
+const FILING_DAYS = 14;  // first heads-up
 const CLOSED_STAGES = new Set(['approved', 'denied', 'payment_pending', 'paid', 'closed', 'expired']);
 const CLOSED_STATUSES = new Set(['paid', 'closed', 'rejected']);
-const APP_URL = (Deno.env.get('APP_URL') || 'https://surplusclickit.com').replace(/\/+$/, '');
+// Published origin is read from the server-set X-Base44-App-Url header on every run;
+// this is only the last-resort fallback for a scheduler call with no header.
+const FALLBACK_APP_URL = 'https://surplusclickit.com';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => (Number(n) > 0 ? `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
@@ -25,18 +30,19 @@ function daysUntil(dateStr, now) {
 function tierFor(days) {
   if (days === null || days < 0) return null;
   if (days <= URGENT_DAYS) return 'urgent';
+  if (days === FINAL_DAYS) return 'final';
   if (days <= FILING_DAYS) return 'filing';
   return null;
 }
 
-function emailHtml(items) {
+function emailHtml(items, appUrl) {
   const rows = items.map(({ claim, days, tier }) => `
     <tr>
       <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${esc(claim.owner_name) || '—'}</td>
       <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${esc(claim.county_name) || '—'}${claim.state ? `, ${esc(claim.state)}` : ''}</td>
       <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${money(claim.amount)}</td>
-      <td style="padding:8px;border-bottom:1px solid #e5e7eb;${tier === 'urgent' ? 'color:#b91c1c;font-weight:600;' : ''}">${esc(String(claim.deadline_date).slice(0, 10))} (${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'}`})</td>
-      <td style="padding:8px;border-bottom:1px solid #e5e7eb;"><a href="${APP_URL}/workspace/${encodeURIComponent(claim.id)}" style="color:#2563eb;">Open claim</a></td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;${tier === 'urgent' ? 'color:#b91c1c;font-weight:600;' : tier === 'final' ? 'color:#b45309;font-weight:600;' : ''}">${esc(String(claim.deadline_date).slice(0, 10))} (${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'}`})</td>
+      <td style="padding:8px;border-bottom:1px solid #e5e7eb;"><a href="${appUrl}/workspace/${encodeURIComponent(claim.id)}" style="color:#2563eb;">Open claim</a></td>
     </tr>`).join('');
   return `
     <div style="font-family:-apple-system,Segoe UI,sans-serif;max-width:680px;margin:0 auto;color:#111827;">
@@ -48,7 +54,7 @@ function emailHtml(items) {
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p style="margin:20px 0 0;font-size:12px;color:#6b7280;">SurplusClickIT · automated deadline alert · <a href="${APP_URL}/workspace" style="color:#6b7280;">Manage claims</a></p>
+      <p style="margin:20px 0 0;font-size:12px;color:#6b7280;">OneClickSurplusFunds · automated deadline alert · <a href="${appUrl}/workspace" style="color:#6b7280;">Manage claims</a></p>
     </div>`;
 }
 
@@ -61,6 +67,8 @@ Deno.serve(async (req) => {
 
     const svc = base44.asServiceRole;
     const now = new Date();
+    // Links in the email must point at the running app, not a guessed host.
+    const appUrl = (req.headers.get('X-Base44-App-Url') || FALLBACK_APP_URL).replace(/\/+$/, '');
     const claims = await svc.entities.Claim.list('deadline_date', 2000);
     const due = [];
     for (const c of claims) {
@@ -96,9 +104,11 @@ Deno.serve(async (req) => {
           type: 'filing',
           title: tier === 'urgent'
             ? `URGENT: file ${claim.owner_name || 'claim'} — deadline ${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}`
-            : `File ${claim.owner_name || 'claim'} before ${String(claim.deadline_date).slice(0, 10)}`,
+            : tier === 'final'
+              ? `3 days left: file ${claim.owner_name || 'claim'} — due ${String(claim.deadline_date).slice(0, 10)}`
+              : `File ${claim.owner_name || 'claim'} before ${String(claim.deadline_date).slice(0, 10)}`,
           due_date: String(claim.deadline_date).slice(0, 10),
-          priority: tier === 'urgent' ? 'high' : 'medium',
+          priority: tier === 'urgent' || tier === 'final' ? 'high' : 'medium',
           description: `${claim.county_name || ''}${claim.state ? `, ${claim.state}` : ''} — ${money(claim.amount)}. Auto-created from the claim deadline.`.slice(0, 1000),
           source: 'system',
           auto_key: key,
@@ -117,13 +127,16 @@ Deno.serve(async (req) => {
     let emailed = 0;
     for (const [to, items] of newByUser) {
       const urgent = items.filter((i) => i.tier === 'urgent').length;
+      const final = items.filter((i) => i.tier === 'final').length;
       try {
         await svc.integrations.Core.SendEmail({
           to,
           subject: urgent
             ? `Action required: ${urgent} claim deadline${urgent === 1 ? '' : 's'} within 48 hours`
-            : `${items.length} claim deadline${items.length === 1 ? '' : 's'} in the next 2 weeks`,
-          body: emailHtml(items.sort((a, b) => a.days - b.days)),
+            : final
+              ? `3 days left: ${final} claim deadline${final === 1 ? '' : 's'} on ${String(items.find((i) => i.tier === 'final').claim.deadline_date).slice(0, 10)}`
+              : `${items.length} claim deadline${items.length === 1 ? '' : 's'} in the next 2 weeks`,
+          body: emailHtml(items.sort((a, b) => a.days - b.days), appUrl),
         });
         emailed++;
       } catch (e) {

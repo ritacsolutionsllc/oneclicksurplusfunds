@@ -8,6 +8,7 @@ import PageHeader from '@/components/common/PageHeader';
 import { Phone, MessageSquare, TrendingUp, DollarSign, CheckCircle2, Clock, Zap } from 'lucide-react';
 import { formatCurrency } from '@/lib/plan';
 import { Link } from 'react-router-dom';
+import ConversionFunnel from '@/components/closer/ConversionFunnel';
 
 const DAILY_TARGETS = { calls: 80, conversations: 15 };
 
@@ -33,6 +34,18 @@ export default function CloserDashboard() {
     queryKey: ['paid_claims_closer', user?.id],
     queryFn: () => base44.entities.Claim.filter({ status: 'paid', user_id: user?.email }, '-updated_date', 100),
     enabled: !!user?.email,
+  });
+
+  const { data: agreements = [] } = useQuery({
+    queryKey: ['closer_agreements', user?.id],
+    queryFn: () => base44.entities.Agreement.list('-created_date', 500),
+    enabled: !!user,
+  });
+
+  const { data: allClaims = [] } = useQuery({
+    queryKey: ['closer_all_claims', user?.id],
+    queryFn: () => base44.entities.Claim.list('-created_date', 500),
+    enabled: !!user,
   });
 
   const { data: hotLeads = [] } = useQuery({
@@ -106,6 +119,9 @@ export default function CloserDashboard() {
             </Card>
           ))}
         </div>
+
+        {/* Conversion funnel — contact → submission → recovery */}
+        <ConversionFunnel contactLogs={allLogs} agreements={agreements} claims={allClaims} />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Today's call list */}

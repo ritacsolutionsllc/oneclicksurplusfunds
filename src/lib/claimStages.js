@@ -120,18 +120,72 @@ export function groupClaimsByStage(claims = [], agreements = []) {
 
     const progress = getClaimProgress(c, agreements.filter((a) => a.claim_id === c.id));
 
-    groups[stageId].push({ claim: c, daysLeft, urgency, progress });
+    const stageTitle = CLAIM_STAGES.find((s) => s.id === stageId)?.title || '';
+    groups[stageId].push({ claim: c, daysLeft, urgency, progress, stageId, stageTitle });
   }
 
-  // Sort each stage: most urgent first, then highest amount.
-  const urgencyRank = { overdue: 0, critical: 1, warning: 2, none: 3 };
-  for (const id of Object.keys(groups)) {
-    groups[id].sort((a, b) => {
-      const u = urgencyRank[a.urgency] - urgencyRank[b.urgency];
-      if (u !== 0) return u;
-      return (b.claim.amount || 0) - (a.claim.amount || 0);
-    });
-  }
-
+  for (const id of Object.keys(groups)) groups[id].sort(sortByUrgency);
   return groups;
+}
+
+// Most urgent first, then highest amount.
+const URGENCY_RANK = { overdue: 0, critical: 1, warning: 2, none: 3 };
+function sortByUrgency(a, b) {
+  const u = URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency];
+  if (u !== 0) return u;
+  return (b.claim.amount || 0) - (a.claim.amount || 0);
+}
+
+// ── Phase lens ───────────────────────────────────────────────────────────────
+// The 6 stages above are the detailed journey. These 4 phases are the same claims
+// rolled up into the research → contact → submission pipeline operators think in.
+export const CLAIM_PHASES = [
+  {
+    id: 'research',
+    title: 'Research',
+    short: 'Research',
+    description: 'Verifying property, owner, and county rules',
+    tone: 'info',
+    targetStatus: 'open',
+    stageIds: ['research'],
+  },
+  {
+    id: 'contact',
+    title: 'Contact',
+    short: 'Contact',
+    description: 'Reaching the claimant, agreement out for signature',
+    tone: 'new',
+    targetStatus: 'in_progress',
+    stageIds: ['outreach', 'agreement'],
+  },
+  {
+    id: 'submission',
+    title: 'Submission',
+    short: 'Submission',
+    description: 'Filed with the county and awaiting payout',
+    tone: 'warning',
+    targetStatus: 'submitted',
+    stageIds: ['filed', 'awaiting'],
+  },
+  {
+    id: 'recovered',
+    title: 'Recovered',
+    short: 'Paid',
+    description: 'Funds disbursed — claim closed',
+    tone: 'success',
+    targetStatus: 'paid',
+    stageIds: ['recovered'],
+  },
+];
+
+export function groupClaimsByPhase(claims = [], agreements = []) {
+  const stageGroups = groupClaimsByStage(claims, agreements);
+  const phases = Object.fromEntries(CLAIM_PHASES.map((p) => [p.id, []]));
+  for (const phase of CLAIM_PHASES) {
+    for (const stageId of phase.stageIds) {
+      phases[phase.id].push(...(stageGroups[stageId] || []));
+    }
+    phases[phase.id].sort(sortByUrgency);
+  }
+  return phases;
 }

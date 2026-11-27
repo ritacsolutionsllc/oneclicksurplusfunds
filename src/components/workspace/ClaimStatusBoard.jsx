@@ -6,9 +6,15 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency } from '@/lib/plan';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { Calendar, AlertTriangle, Flame, CheckCircle2 } from 'lucide-react';
+import { Calendar, AlertTriangle, Flame, CheckCircle2, Layers, Columns3 } from 'lucide-react';
 import { trackEvent, EVENTS } from '@/lib/analytics';
-import { CLAIM_STAGES, STAGE_TONES, groupClaimsByStage } from '@/lib/claimStages';
+import {
+  CLAIM_STAGES,
+  CLAIM_PHASES,
+  STAGE_TONES,
+  groupClaimsByStage,
+  groupClaimsByPhase,
+} from '@/lib/claimStages';
 
 const URGENCY_STYLES = {
   overdue:  { ring: 'ring-1 ring-[hsl(var(--status-critical)/0.5)]', text: 'text-critical', icon: Flame,        label: (d) => `${Math.abs(d)}d overdue` },
@@ -17,11 +23,37 @@ const URGENCY_STYLES = {
   none:     { ring: '',                                              text: 'text-muted-foreground', icon: Calendar, label: (d) => (d !== null ? `${d}d` : '') },
 };
 
+// Two lenses on the same claims: the 4-phase pipeline (research → contact →
+// submission → recovered) and the detailed 6-stage journey.
+const VIEWS = {
+  phases: { label: 'Phases', icon: Layers, columns: CLAIM_PHASES, group: groupClaimsByPhase, grid: 'lg:grid-cols-4' },
+  stages: { label: 'Stages', icon: Columns3, columns: CLAIM_STAGES, group: groupClaimsByStage, grid: 'lg:grid-cols-3 xl:grid-cols-6' },
+};
+
+const VIEW_STORAGE_KEY = 'claim-board-view';
+
+function readStoredView() {
+  try {
+    const saved = localStorage.getItem(VIEW_STORAGE_KEY);
+    return VIEWS[saved] ? saved : 'phases';
+  } catch {
+    return 'phases';
+  }
+}
+
 export default function ClaimStatusBoard({ claims, agreements = [] }) {
   const qc = useQueryClient();
+  const [view, setView] = useState(readStoredView);
   const [localClaims, setLocalClaims] = useState(claims);
 
   React.useEffect(() => { setLocalClaims(claims); }, [claims]);
+
+  const active = VIEWS[view];
+
+  const switchView = (next) => {
+    setView(next);
+    try { localStorage.setItem(VIEW_STORAGE_KEY, next); } catch { /* storage unavailable */ }
+  };
 
   const updateStatus = useMutation({
     mutationFn: ({ id, status, extras = {} }) =>
@@ -33,35 +65,41 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
     },
   });
 
-  const grouped = useMemo(() => groupClaimsByStage(localClaims, agreements), [localClaims, agreements]);
+  const grouped = useMemo(
+    () => active.group(localClaims, agreements),
+    [active, localClaims, agreements]
+  );
 
-  const stageTotals = useMemo(() => {
+  const columnTotals = useMemo(() => {
     const totals = {};
-    for (const stage of CLAIM_STAGES) {
-      const items = grouped[stage.id] || [];
-      totals[stage.id] = {
+    for (const column of active.columns) {
+      const items = grouped[column.id] || [];
+      totals[column.id] = {
         count: items.length,
         amount: items.reduce((s, i) => s + (i.claim.amount || 0), 0),
       };
     }
     return totals;
-  }, [grouped]);
+  }, [active, grouped]);
 
   const onDragEnd = (result) => {
     const { source, destination, draggableId } = result;
     if (!destination) return;
     if (source.droppableId === destination.droppableId) return;
 
-    const destStage = CLAIM_STAGES.find((s) => s.id === destination.droppableId);
-    if (!destStage) return;
-    const newStatus = destStage.targetStatus;
-    const prevStatus = CLAIM_STAGES.find((s) => s.id === source.droppableId)?.targetStatus;
+    const destColumn = active.columns.find((c) => c.id === destination.droppableId);
+    if (!destColumn) return;
+    const sourceColumn = active.columns.find((c) => c.id === source.droppableId);
+    const newStatus = destColumn.targetStatus;
 
+    // Stamp the milestone dates the status alone can't express.
+    const claim = localClaims.find((c) => c.id === draggableId);
     const extras = {};
-    if (destStage.id === 'filed' && !localClaims.find((c) => c.id === draggableId)?.filed_date) {
+    const reachesSubmission = ['filed', 'submission'].includes(destColumn.id);
+    if (reachesSubmission && !claim?.filed_date) {
       extras.filed_date = new Date().toISOString().slice(0, 10);
     }
-    if (destStage.id === 'recovered') {
+    if (destColumn.id === 'recovered') {
       extras.paid_date = new Date().toISOString().slice(0, 10);
     }
 
@@ -72,38 +110,66 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
 
     trackEvent(EVENTS.CLAIM_STATUS_CHANGED, {
       claim_id: draggableId,
-      from_status: prevStatus,
+      from_status: sourceColumn?.targetStatus,
       to_status: newStatus,
-      via: 'status_board_drag',
+      via: `claim_board_drag_${view}`,
     });
     toast.success(
-      destStage.id === 'recovered'
-        ? `🎉 Recovered! Moved to ${destStage.title}`
-        : `Moved to ${destStage.title}`
+      destColumn.id === 'recovered'
+        ? `🎉 Recovered! Moved to ${destColumn.title}`
+        : `Moved to ${destColumn.title}`
     );
   };
 
   return (
     <div>
-      {/* Journey ribbon — visual summary */}
+      {/* Lens switch */}
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-border bg-card">
+          {Object.entries(VIEWS).map(([key, v]) => {
+            const Icon = v.icon;
+            const isActive = view === key;
+            return (
+              <button
+                key={key}
+                onClick={() => switchView(key)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                  isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
+                aria-pressed={isActive}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {v.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-muted-foreground hidden sm:block">
+          {view === 'phases'
+            ? 'Research → Contact → Submission → Recovered'
+            : 'The full six-stage journey'}
+        </p>
+      </div>
+
+      {/* Journey ribbon — visual summary of the active lens */}
       <div className="mb-6 hidden md:flex items-stretch rounded-xl border border-border bg-card overflow-hidden">
-        {CLAIM_STAGES.map((stage, idx) => {
-          const tone = STAGE_TONES[stage.tone];
-          const totals = stageTotals[stage.id];
+        {active.columns.map((column, idx) => {
+          const tone = STAGE_TONES[column.tone];
+          const totals = columnTotals[column.id];
           return (
-            <div key={stage.id} className="flex-1 relative group">
+            <div key={column.id} className="flex-1 relative group">
               <div className={`h-1 ${tone.bar}`} />
               <div className="px-3 py-2.5">
                 <div className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground flex items-center gap-1.5">
                   <span className={`w-1.5 h-1.5 rounded-full ${tone.dot}`} />
                   Step {idx + 1}
                 </div>
-                <div className="font-display text-sm mt-0.5 leading-tight truncate">{stage.title}</div>
+                <div className="font-display text-sm mt-0.5 leading-tight truncate">{column.title}</div>
                 <div className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
                   {totals.count} · {totals.amount > 0 ? formatCurrency(totals.amount) : '—'}
                 </div>
               </div>
-              {idx < CLAIM_STAGES.length - 1 && (
+              {idx < active.columns.length - 1 && (
                 <div className="absolute right-0 top-0 bottom-0 w-px bg-border" />
               )}
             </div>
@@ -112,13 +178,14 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {CLAIM_STAGES.map((stage) => (
-            <StageColumn
-              key={stage.id}
-              stage={stage}
-              items={grouped[stage.id] || []}
-              total={stageTotals[stage.id]}
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${active.grid} gap-4`}>
+          {active.columns.map((column) => (
+            <BoardColumn
+              key={column.id}
+              column={column}
+              items={grouped[column.id] || []}
+              total={columnTotals[column.id]}
+              showSubStage={view === 'phases'}
             />
           ))}
         </div>
@@ -127,8 +194,8 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
   );
 }
 
-function StageColumn({ stage, items, total }) {
-  const tone = STAGE_TONES[stage.tone];
+function BoardColumn({ column, items, total, showSubStage }) {
+  const tone = STAGE_TONES[column.tone];
   return (
     <div className="bg-muted/30 rounded-xl border border-border flex flex-col min-h-[320px] overflow-hidden">
       <div className={`h-1 ${tone.bar}`} />
@@ -136,18 +203,18 @@ function StageColumn({ stage, items, total }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-2 h-2 rounded-full ${tone.dot} ${items.some((i) => i.urgency === 'overdue' || i.urgency === 'critical') ? 'animate-pulse-soft' : ''}`} />
-            <div className="font-display text-sm truncate">{stage.title}</div>
+            <div className="font-display text-sm truncate">{column.title}</div>
           </div>
           <span className={`text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-full ${tone.pill}`}>
             {items.length}
           </span>
         </div>
         <div className="text-[10px] text-muted-foreground mt-1 tabular-nums">
-          {total.amount > 0 ? formatCurrency(total.amount) : stage.description}
+          {total.amount > 0 ? formatCurrency(total.amount) : column.description}
         </div>
       </div>
 
-      <Droppable droppableId={stage.id}>
+      <Droppable droppableId={column.id}>
         {(provided, snapshot) => (
           <div
             ref={provided.innerRef}
@@ -161,7 +228,8 @@ function StageColumn({ stage, items, total }) {
                     provided={prov}
                     isDragging={snap.isDragging}
                     item={item}
-                    stage={stage}
+                    stage={column}
+                    showSubStage={showSubStage}
                   />
                 )}
               </Draggable>
@@ -169,7 +237,7 @@ function StageColumn({ stage, items, total }) {
             {provided.placeholder}
             {items.length === 0 && !snapshot.isDraggingOver && (
               <div className="text-[11px] text-muted-foreground/60 italic text-center py-8 px-2">
-                Drop a claim here when it reaches {stage.short.toLowerCase()}.
+                Drop a claim here when it reaches {column.short.toLowerCase()}.
               </div>
             )}
           </div>
@@ -179,8 +247,8 @@ function StageColumn({ stage, items, total }) {
   );
 }
 
-function ClaimCard({ provided, isDragging, item, stage }) {
-  const { claim, daysLeft, urgency, progress } = item;
+function ClaimCard({ provided, isDragging, item, stage, showSubStage }) {
+  const { claim, daysLeft, urgency, progress, stageTitle } = item;
   const u = URGENCY_STYLES[urgency];
   const tone = STAGE_TONES[stage.tone];
   const UrgencyIcon = u.icon;
@@ -210,7 +278,16 @@ function ClaimCard({ provided, isDragging, item, stage }) {
           {[claim.county_name, claim.state].filter(Boolean).join(', ') || '—'}
         </div>
 
-        {/* Progress bar — shows journey completion across all 6 steps */}
+        {/* In phase view, keep the detailed sub-stage visible so nothing is lost by rolling up. */}
+        {showSubStage && stageTitle && !isRecovered && (
+          <div className="mt-1.5">
+            <span className="text-[9px] tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+              {stageTitle}
+            </span>
+          </div>
+        )}
+
+        {/* Progress bar — journey completion across all six stages */}
         {!isRecovered && (
           <div className="mt-2">
             <div className="h-1 w-full rounded-full bg-muted overflow-hidden">

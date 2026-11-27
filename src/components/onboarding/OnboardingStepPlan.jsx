@@ -9,7 +9,7 @@ const PLANS = [
   { key: 'agency', name: 'Agency', price: '$249/mo', blurb: 'Team workspace, outreach & marketplace.' },
 ];
 
-export default function OnboardingStepPlan({ value, onChange }) {
+export default function OnboardingStepPlan({ value, onChange, recommendedKey }) {
   return (
     <div>
       <h2 className="font-display text-2xl mb-1">Choose a plan to start</h2>
@@ -27,6 +27,9 @@ export default function OnboardingStepPlan({ value, onChange }) {
             {value === p.key && <Check className="w-4 h-4 text-primary absolute top-4 right-4" />}
             <div className="font-display text-xl">{p.name}</div>
             <div className="text-primary font-semibold">{p.price}</div>
+            {recommendedKey === p.key && (
+              <div className="text-[10px] tracking-[0.18em] uppercase text-primary/80 mt-1">Recommended for teams</div>
+            )}
             <div className="text-sm text-muted-foreground mt-1">{p.blurb}</div>
           </button>
         ))}
