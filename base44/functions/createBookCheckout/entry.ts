@@ -48,9 +48,12 @@ export default async function (req: Request): Promise<Response> {
 
     // stripe-node only treats the 2nd argument as options when it is a real options hash;
     // an empty {} is rejected as "Unknown arguments". Always pass a non-empty key.
+    // The origin host is part of the key so a session cached for one domain can never be
+    // replayed for a click on another domain and return the buyer to the wrong site.
+    const originHost = new URL(origin).host;
     const idempotencyKey = validEmail
-      ? `book:${email}:${Math.floor(Date.now() / 600000)}`
-      : `book:anon:${crypto.randomUUID()}`;
+      ? `book:${originHost}:${email}:${Math.floor(Date.now() / 600000)}`
+      : `book:anon:${originHost}:${crypto.randomUUID()}`;
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',

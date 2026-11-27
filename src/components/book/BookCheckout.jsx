@@ -17,8 +17,15 @@ export default function BookCheckout() {
     setLoading(true);
     try {
       const res = await base44.functions.invoke('createBookCheckout', {});
-      if (tab) tab.location.replace(res.data.url); else window.location.assign(res.data.url);
-    } catch {
+      const url = res?.data?.url || res?.url;
+      // Never navigate anywhere but Stripe's own hosted checkout.
+      if (!url || !/^https:\/\/checkout\.stripe\.com\//.test(url)) {
+        throw new Error(`createBookCheckout returned no usable Stripe URL (status ${res?.status ?? 'unknown'})`);
+      }
+      if (tab) tab.location.replace(url); else window.location.assign(url);
+    } catch (error) {
+      // Surface the real cause in the console — a bare toast made a 400 look like a mystery outage.
+      console.error('Book checkout failed:', error?.response?.status || '', error?.response?.data || error?.message || error);
       tab?.close();
       toast.error('Could not start checkout. Please try again.');
     } finally {
