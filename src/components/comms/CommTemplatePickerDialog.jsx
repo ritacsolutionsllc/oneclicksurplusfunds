@@ -33,6 +33,8 @@ export default function CommTemplatePickerDialog({ open, onOpenChange, onApply, 
     queryKey: ['comm_templates'],
     queryFn: () => base44.entities.CommTemplate.list('-created_date', 100),
     enabled: open,
+    // Reopened for every message; template edits invalidate this key.
+    staleTime: 60_000,
   });
 
   const mergeData = claim ? buildMergeData(claim) : {};

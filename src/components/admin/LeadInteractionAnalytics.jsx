@@ -100,6 +100,8 @@ export default function LeadInteractionAnalytics() {
     queryFn: () => base44.asServiceRole
       ? base44.entities.LeadInteraction.list('-created_date', 2000)
       : base44.entities.LeadInteraction.list('-created_date', 2000),
+    // Same 2,000-record scan on every visit; funnel rates don't move second to second.
+    staleTime: 60_000,
   });
 
   const funnel = useMemo(() => computeFunnel(interactions), [interactions]);

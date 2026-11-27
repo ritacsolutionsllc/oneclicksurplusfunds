@@ -58,6 +58,8 @@ export default function CountyContactsManager() {
   const { data: contacts = [], isLoading } = useQuery({
     queryKey: ['county_contacts'],
     queryFn: () => base44.entities.CountyContact.list('-created_date', 200),
+    // Save/verify mutations invalidate this key, so a short cache stays accurate.
+    staleTime: 60_000,
   });
 
   const saveMutation = useMutation({

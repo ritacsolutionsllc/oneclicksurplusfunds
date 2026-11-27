@@ -17,13 +17,16 @@ import RelatedLessonsCard from '@/components/learn/RelatedLessonsCard';
  */
 export default function ClaimLearnHelp({ claim }) {
   const { data: user } = useCurrentUser();
+  // Reference catalogues — read on every claim view, edited rarely.
   const { data: lessons = [] } = useQuery({
     queryKey: ['lessons'],
     queryFn: () => base44.entities.Lesson.list('order', 200),
+    staleTime: 5 * 60 * 1000,
   });
   const { data: counties = [] } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    staleTime: 5 * 60 * 1000,
   });
   const { map: progressMap } = useLessonProgressMap(user?.email);
 
