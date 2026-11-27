@@ -32,8 +32,12 @@ Deno.serve(async (req) => {
     const returnUrl = `${origin}/billing`;
 
     // Find the user's Stripe customer id from their Subscription record.
-    const subs = await base44.asServiceRole.entities.Subscription.filter({ user_email: user.email });
-    let customerId = subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id || user.stripe_customer_id;
+    // Only rows that already carry a Stripe customer id matter — that predicate runs in the read.
+    const subs = await base44.asServiceRole.entities.Subscription.filter({
+      user_email: user.email,
+      stripe_customer_id: { $ne: null },
+    });
+    let customerId = subs[0]?.stripe_customer_id || user.stripe_customer_id;
     if (!customerId) {
       // Fallback for customers whose Subscription record was never linked (e.g. paid before webhook hardening):
       // look the customer up by the AUTHENTICATED user's own email only.

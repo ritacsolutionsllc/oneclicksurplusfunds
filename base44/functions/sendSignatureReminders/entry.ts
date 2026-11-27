@@ -11,7 +11,11 @@ Deno.serve(async (req) => {
     const cutoff48hIso = new Date(now - 48 * HOUR).toISOString();
     const cutoff72hIso = new Date(now - 72 * HOUR).toISOString();
 
-    const candidates = await base44.asServiceRole.entities.Agreement.filter({ status: 'sent' });
+    // 48h is the earlier of the two cutoffs, so this is the superset both reminder tiers draw from.
+    const candidates = await base44.asServiceRole.entities.Agreement.filter({
+      status: 'sent',
+      sent_at: { $lte: cutoff48hIso },
+    });
     const baseUrl = new URL(req.url).origin.replace(/\/$/, '');
 
     // First reminder at 48h — only if no reminder sent yet.

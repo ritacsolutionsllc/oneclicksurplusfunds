@@ -55,15 +55,18 @@ export function evaluateCondition(conditionJson, ctx) {
  * county_override > state_default > global_default
  */
 export async function loadRuleSets({ countySlug, state, claimType }) {
-  const all = await base44.entities.CountyRuleSet.filter({ active: true });
+  if (!claimType) return []; // every rule set is claim-type scoped; without one nothing can match
+
+  // Scope, county and state are the predicates the query can express — read only those sets.
+  const scoped = [];
+  if (countySlug) scoped.push(base44.entities.CountyRuleSet.filter({ active: true, scope: 'county_override', county_slug: countySlug }));
+  if (state) scoped.push(base44.entities.CountyRuleSet.filter({ active: true, scope: 'state_default', state }));
+  scoped.push(base44.entities.CountyRuleSet.filter({ active: true, scope: 'global_default' }));
+
+  const all = (await Promise.all(scoped)).flat();
   const scored = all
-    .filter(rs => {
-      if (rs.claim_type && rs.claim_type !== claimType) return false;
-      if (rs.scope === 'county_override') return rs.county_slug === countySlug;
-      if (rs.scope === 'state_default') return rs.state === state;
-      if (rs.scope === 'global_default') return true;
-      return false;
-    })
+    // An unset claim_type on a rule set applies to every claim type, so it stays a local check.
+    .filter(rs => !rs.claim_type || rs.claim_type === claimType)
     .map(rs => ({
       ...rs,
       _precedence: rs.scope === 'county_override' ? 3 : rs.scope === 'state_default' ? 2 : 1,
@@ -77,10 +80,8 @@ export async function loadRuleSets({ countySlug, state, claimType }) {
  */
 export async function loadRules(ruleSetIds) {
   if (!ruleSetIds.length) return [];
-  const all = await base44.entities.CountyRequirementRule.filter({ active: true });
-  return all
-    .filter(r => ruleSetIds.includes(r.rule_set_id))
-    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const all = await base44.entities.CountyRequirementRule.filter({ active: true, rule_set_id: { $in: ruleSetIds } });
+  return all.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 }
 
 /**
@@ -88,8 +89,8 @@ export async function loadRules(ruleSetIds) {
  */
 export async function loadDeadlineRules(ruleSetIds) {
   if (!ruleSetIds.length) return [];
-  const all = await base44.entities.CountyDeadlineRule.filter({ active: true });
-  return all.filter(r => ruleSetIds.includes(r.rule_set_id));
+  const all = await base44.entities.CountyDeadlineRule.filter({ active: true, rule_set_id: { $in: ruleSetIds } });
+  return all;
 }
 
 /**
@@ -97,10 +98,8 @@ export async function loadDeadlineRules(ruleSetIds) {
  */
 export async function loadInstructionBlocks(ruleSetIds) {
   if (!ruleSetIds.length) return [];
-  const all = await base44.entities.CountyInstructionBlock.filter({ active: true });
-  return all
-    .filter(b => ruleSetIds.includes(b.rule_set_id))
-    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+  const all = await base44.entities.CountyInstructionBlock.filter({ active: true, rule_set_id: { $in: ruleSetIds } });
+  return all.sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
 }
 
 // ─── Context builder ──────────────────────────────────────────────────────────

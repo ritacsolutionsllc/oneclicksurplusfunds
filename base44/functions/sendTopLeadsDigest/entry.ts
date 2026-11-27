@@ -37,15 +37,19 @@ Deno.serve(async (req) => {
       return Response.json({ disabled: true, message: 'Digest kill switch active' });
     }
 
-    const leads = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
+    // Numeric quality gates run in the read. The amount fallback (surplus_amount || amount)
+    // and the owner check can't be expressed as a query, so they stay here.
+    const leads = await base44.asServiceRole.entities.SurplusLead.filter({
+      is_fresh: true,
+      score: { $gt: 70 },
+      confidence_score: { $gt: 0.6 },
+      probability: { $gt: 50 },
+    });
 
     const best = leads
       .filter((l) =>
-        (l.score || 0) > 70 &&
         (l.surplus_amount || l.amount || 0) > 5000 &&
-        (l.confidence_score || 0) > 0.6 &&
-        l.owner_name &&
-        (l.probability || 0) > 50
+        l.owner_name
       )
       .sort((a, b) => (b.score || 0) - (a.score || 0))
       .slice(0, 10);

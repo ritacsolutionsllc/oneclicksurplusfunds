@@ -177,10 +177,11 @@ Deno.serve(async (req) => {
         const savedSnap = await base44.asServiceRole.entities.CountySourceSnapshot.create(newSnap);
 
         // Load previous snapshot for comparison
-        const prevSnaps = await base44.asServiceRole.entities.CountySourceSnapshot.filter({ monitor_id: monitor.id });
-        const prevSnap = prevSnaps
-          .filter(s => s.id !== savedSnap.id)
-          .sort((a, b) => new Date(b.fetched_at) - new Date(a.fetched_at))[0] || null;
+        const prevSnap = (await base44.asServiceRole.entities.CountySourceSnapshot.filter(
+          { monitor_id: monitor.id, id: { $ne: savedSnap.id } },
+          '-fetched_at',
+          1,
+        ))[0] || null;
 
         const changeType = classifyChange(prevSnap, newSnap);
         const driftSeverity = getSeverity(changeType);

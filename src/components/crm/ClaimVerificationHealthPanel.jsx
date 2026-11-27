@@ -21,19 +21,21 @@ export default function ClaimVerificationHealthPanel({ claimId, countySlug }) {
 
   const { data: openTasks = [] } = useQuery({
     queryKey: ['county_review_tasks', countySlug],
-    queryFn: () => base44.entities.CountyReviewTask.filter({ county_slug: countySlug }),
+    queryFn: () => base44.entities.CountyReviewTask.filter({ county_slug: countySlug, status: { $in: ['open', 'in_progress'] } }),
     enabled: !!countySlug,
   });
 
   const { data: recentEvents = [] } = useQuery({
     queryKey: ['county_change_events', countySlug],
-    queryFn: () => base44.entities.CountyChangeEvent.filter({ county_slug: countySlug }),
+    queryFn: () => base44.entities.CountyChangeEvent.filter({ county_slug: countySlug, reviewed: false }, '-created_date', 3),
     enabled: !!countySlug,
   });
 
   const snap = snapshots[0];
-  const activeTasks = openTasks.filter(t => ['open', 'in_progress'].includes(t.status));
-  const unreviewedEvents = recentEvents.filter(e => !e.reviewed).slice(0, 3);
+  // Both reads already return only what the panel shows: open/in-progress tasks, and the
+  // three newest unreviewed change events.
+  const activeTasks = openTasks;
+  const unreviewedEvents = recentEvents;
 
   const status = snap?.crm_document_verification_status || 'not_started';
   const impact = snap?.readiness_impact || 'none';

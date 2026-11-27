@@ -12,8 +12,10 @@ Deno.serve(async (req) => {
 
     // Expire leads older than 7 days that are still flagged as fresh
     const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const stale = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
-    const toExpire = stale.filter(l => l.created_date < cutoff);
+    const toExpire = await base44.asServiceRole.entities.SurplusLead.filter({
+      is_fresh: true,
+      created_date: { $lt: cutoff },
+    });
 
     let expired = 0;
     for (const lead of toExpire) {

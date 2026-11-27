@@ -951,8 +951,10 @@ Deno.serve(async (req) => {
 
     // 1. Cycle stale fresh leads → available
     const oneWeekAgo = new Date(now.getTime() - 7 * 86400000);
-    const freshLeads = await base44.asServiceRole.entities.SurplusLead.filter({ is_fresh: true });
-    const toExpire = freshLeads.filter(l => new Date(l.created_date) <= oneWeekAgo);
+    const toExpire = await base44.asServiceRole.entities.SurplusLead.filter({
+      is_fresh: true,
+      created_date: { $lte: oneWeekAgo.toISOString() },
+    });
     if (toExpire.length > 0) {
       // Only send the two fields being changed — never spread the full lead record,
       // which may be missing surplus_amount on legacy rows and would fail schema validation.
@@ -966,14 +968,15 @@ Deno.serve(async (req) => {
     }
 
     // 2. Pull active monitors — skip ones in explicit cooldown
-    const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true });
-    // Only sources confirmed on an official government site are scraped.
-    const monitors = allMonitors.filter(m => m.authority === 'official').filter(m => {
+    // Only sources confirmed on an official government site are scraped — that predicate runs in the read.
+    const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true, authority: 'official' });
+    // Cooldown is a missing-or-past date check, which the query operators can't express.
+    const monitors = allMonitors.filter(m => {
       if (!m.cooldown_until) return true;
       return Date.now() > new Date(m.cooldown_until).getTime();
     });
 
-    console.log(`Processing ${monitors.length}/${allMonitors.length} monitors (${allMonitors.length - monitors.length} in cooldown, concurrency: ${CONCURRENCY})`);
+    console.log(`Processing ${monitors.length}/${allMonitors.length} official monitors (${allMonitors.length - monitors.length} in cooldown, concurrency: ${CONCURRENCY})`);
 
     // 3. Run with bounded concurrency
     const results = await runWithLimit(

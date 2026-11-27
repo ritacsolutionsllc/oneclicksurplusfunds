@@ -58,9 +58,14 @@ Deno.serve(async (req) => {
     // Load generated documents pending signature (source=generated, status=draft or sent, has generated_content)
     let safeDocs = [];
     try {
-      const allDocs = await base44.asServiceRole.entities.ClaimDocument.filter({ claim_id: claim.id });
+      // Signable generated documents only — source and status predicates run in the read.
+      const allDocs = await base44.asServiceRole.entities.ClaimDocument.filter({
+        claim_id: claim.id,
+        source: 'generated',
+        status: { $in: ['draft', 'final', 'sent'] },
+      });
       safeDocs = allDocs
-        .filter(d => d.source === 'generated' && d.generated_content && d.status !== 'signed' && d.status !== 'archived')
+        .filter(d => d.generated_content)
         .map(d => ({
           id: d.id,
           name: d.name,

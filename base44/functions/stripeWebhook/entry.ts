@@ -100,9 +100,11 @@ async function resolveOwner(base44, { metadataEmail, subscriptionId, customerId 
     if (rows[0]?.user_email) return { email: String(rows[0].user_email), source: 'stored_subscription' };
   }
   if (customerId) {
-    const subs = await base44.asServiceRole.entities.Subscription.filter({ stripe_customer_id: customerId });
-    const linked = subs.find((row) => row.user_email);
-    if (linked?.user_email) return { email: String(linked.user_email), source: 'stored_customer' };
+    const subs = await base44.asServiceRole.entities.Subscription.filter({
+      stripe_customer_id: customerId,
+      user_email: { $ne: null },
+    });
+    if (subs[0]?.user_email) return { email: String(subs[0].user_email), source: 'stored_customer' };
     const users = await base44.asServiceRole.entities.User.filter({ stripe_customer_id: customerId });
     if (users[0]?.email) return { email: String(users[0].email), user: users[0], source: 'stored_user' };
   }
