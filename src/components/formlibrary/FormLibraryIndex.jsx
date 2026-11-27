@@ -15,24 +15,29 @@ export default function FormLibraryIndex({ onSelectForm, onNewForm }) {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterState, setFilterState] = useState('');
 
+  // Four full-list reads on every visit to the index; admin edits invalidate these keys.
   const { data: forms = [], isLoading } = useQuery({
     queryKey: ['county_form_records'],
     queryFn: () => base44.entities.CountyFormRecord.list('-created_date', 200),
+    staleTime: 60_000,
   });
 
   const { data: sources = [] } = useQuery({
     queryKey: ['form_source_records'],
     queryFn: () => base44.entities.FormSourceRecord.list(),
+    staleTime: 60_000,
   });
 
   const { data: syncChecks = [] } = useQuery({
     queryKey: ['form_sync_checks'],
     queryFn: () => base44.entities.FormSyncCheck.list(),
+    staleTime: 60_000,
   });
 
   const { data: templateLinks = [] } = useQuery({
     queryKey: ['form_template_links'],
     queryFn: () => base44.entities.FormTemplateLink.list(),
+    staleTime: 60_000,
   });
 
   const filtered = useMemo(() => {

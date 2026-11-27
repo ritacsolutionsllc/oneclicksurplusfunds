@@ -40,12 +40,15 @@ export default function CloserDashboard() {
     queryKey: ['closer_agreements', user?.id],
     queryFn: () => base44.entities.Agreement.list('-created_date', 500),
     enabled: !!user,
+    // 500-row funnel feeds; a minute of staleness keeps revisits off the network.
+    staleTime: 60_000,
   });
 
   const { data: allClaims = [] } = useQuery({
     queryKey: ['closer_all_claims', user?.id],
     queryFn: () => base44.entities.Claim.list('-created_date', 500),
     enabled: !!user,
+    staleTime: 60_000,
   });
 
   const { data: hotLeads = [] } = useQuery({

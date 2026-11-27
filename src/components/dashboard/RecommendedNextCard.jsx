@@ -16,13 +16,16 @@ import {
  * Picks signal from the most recently updated active claim.
  */
 export default function RecommendedNextCard({ user, claims = [] }) {
+  // Reference catalogues — mounted on the dashboard for every user, edited rarely.
   const { data: lessons = [] } = useQuery({
     queryKey: ['lessons'],
     queryFn: () => base44.entities.Lesson.list('order', 200),
+    staleTime: 5 * 60 * 1000,
   });
   const { data: counties = [] } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    staleTime: 5 * 60 * 1000,
   });
   const { map: progressMap } = useLessonProgressMap(user?.email);
 

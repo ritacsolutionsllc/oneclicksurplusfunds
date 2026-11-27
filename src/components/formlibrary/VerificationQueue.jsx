@@ -11,6 +11,8 @@ export default function VerificationQueue({ onSelectForm }) {
   const { data: forms = [], isLoading } = useQuery({
     queryKey: ['county_form_records'],
     queryFn: () => base44.entities.CountyFormRecord.list('-created_date', 200),
+    // Same queue scan on every open; shares the key FormLibraryIndex uses.
+    staleTime: 60_000,
   });
 
   const needsFirstReview = forms.filter(f => f.current_verification_status === 'unverified');

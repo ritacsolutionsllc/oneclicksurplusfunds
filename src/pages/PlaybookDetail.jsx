@@ -21,14 +21,17 @@ export default function PlaybookDetail() {
   const { data: user } = useCurrentUser();
   const { map: progressMap } = useLessonProgressMap(user?.email);
 
+  // Reference catalogues — every playbook visit re-read the same 200 rows each.
   const { data: counties = [], isLoading } = useQuery({
     queryKey: ['counties'],
     queryFn: () => base44.entities.County.list('rank', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: lessons = [] } = useQuery({
     queryKey: ['lessons'],
     queryFn: () => base44.entities.Lesson.list('order', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   const county = counties.find((c) => c.slug === slug);

@@ -58,29 +58,36 @@ export default function CountyRuleEditor() {
   const [activeTab, setActiveTab] = useState('rules');
 
   // ── Queries ────────────────────────────────────────────────────────────────
+  // Every open of the rule engine re-reads these full lists. All mutations below
+  // invalidate their key, so a short cache never shows a stale edit.
   const { data: ruleSets = [], isLoading } = useQuery({
     queryKey: ['county_rule_sets'],
     queryFn: () => base44.entities.CountyRuleSet.list('-created_date'),
+    staleTime: 60_000,
   });
 
   const { data: allRules = [] } = useQuery({
     queryKey: ['county_requirement_rules'],
     queryFn: () => base44.entities.CountyRequirementRule.list(),
+    staleTime: 60_000,
   });
 
   const { data: allDeadlines = [] } = useQuery({
     queryKey: ['county_deadline_rules'],
     queryFn: () => base44.entities.CountyDeadlineRule.list(),
+    staleTime: 60_000,
   });
 
   const { data: allBlocks = [] } = useQuery({
     queryKey: ['county_instruction_blocks'],
     queryFn: () => base44.entities.CountyInstructionBlock.list(),
+    staleTime: 60_000,
   });
 
   const { data: counties = [] } = useQuery({
     queryKey: ['counties_for_rules'],
     queryFn: () => base44.entities.County.list('name', 200),
+    staleTime: 5 * 60 * 1000,
   });
 
   // Filtered for selected rule set
