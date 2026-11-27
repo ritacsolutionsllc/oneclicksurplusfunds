@@ -967,8 +967,8 @@ Deno.serve(async (req) => {
       console.log(`Cycled ${toExpire.length} stale leads`);
     }
 
-    // 2. Pull active monitors — skip ones in explicit cooldown
-    // Only sources confirmed on an official government site are scraped — that predicate runs in the read.
+    // 2. Pull active monitors — only sources confirmed on an official government site are scraped,
+    // and that predicate now runs in the read.
     const allMonitors = await base44.asServiceRole.entities.CountySourceMonitor.filter({ active: true, authority: 'official' });
     // Cooldown is a missing-or-past date check, which the query operators can't express.
     const monitors = allMonitors.filter(m => {
