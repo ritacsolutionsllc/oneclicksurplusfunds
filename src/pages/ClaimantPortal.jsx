@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { CheckCircle2, Clock, FileText, AlertCircle, ChevronRight, MapPin, DollarSign, Calendar, Shield, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
 import { CLAIM_STAGES } from '@/lib/claimStages';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PortalEsign from '@/components/portal/PortalEsign';
 
 // Stage info for claimant-friendly display
@@ -207,7 +208,7 @@ export default function ClaimantPortal() {
                   <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">{doc.name || doc.doc_type}</div>
                   <div
                     className="prose prose-sm max-w-none p-4 bg-white text-black rounded border border-border text-sm leading-relaxed font-serif max-h-96 overflow-y-auto"
-                    dangerouslySetInnerHTML={{ __html: doc.generated_content }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(doc.generated_content) }}
                   />
                 </Card>
                 {!signedDocIds.has(doc.id) ? (

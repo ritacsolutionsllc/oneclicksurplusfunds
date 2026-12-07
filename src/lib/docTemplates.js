@@ -311,7 +311,25 @@ export function getTemplatesForClaim(claim, county) {
   return DOC_TEMPLATES;
 }
 
-// Fill a template with provided field values
+// Escape a value so it can be safely interpolated into template HTML.
+// Field values come from claimant/claim records (including the public inquiry
+// form and scraped county data), so they must never be treated as markup.
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Fill a template with provided field values.
+// Every value is HTML-escaped here, once, for all templates — the templates
+// themselves supply the only markup (headings, sections, signature lines).
 export function fillTemplate(template, values) {
-  return template.render(values);
+  const safe = {};
+  Object.entries(values || {}).forEach(([key, value]) => {
+    safe[key] = Array.isArray(value) ? value.map(escapeHtml) : escapeHtml(value);
+  });
+  return template.render(safe);
 }

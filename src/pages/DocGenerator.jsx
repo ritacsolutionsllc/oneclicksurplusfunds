@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { ChevronLeft, Download, Save, FileText, Eye, Loader2, AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { DOC_TEMPLATES, getTemplatesForClaim, fillTemplate } from '@/lib/docTemplates';
+import { DOC_TEMPLATES, getTemplatesForClaim, fillTemplate, escapeHtml } from '@/lib/docTemplates';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 export default function DocGenerator() {
   const { id } = useParams(); // claim id
@@ -102,7 +103,7 @@ export default function DocGenerator() {
   };
 
   const handleDownload = (content, name) => {
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${name}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(name)}</title>
 <style>
   body { font-family: 'Times New Roman', serif; margin: 1in; font-size: 12pt; line-height: 1.6; color: #000; }
   h1 { font-size: 16pt; text-align: center; margin-bottom: 24pt; }
@@ -112,7 +113,7 @@ export default function DocGenerator() {
   .sig-line { border-top: 1px solid #000; width: 300px; margin-top: 48pt; }
   .sig-label { font-size: 10pt; margin-top: 4pt; }
   @media print { body { margin: 0.75in; } }
-</style></head><body>${content}</body></html>`;
+</style></head><body>${sanitizeHtml(content)}</body></html>`;
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -282,7 +283,7 @@ export default function DocGenerator() {
                   </div>
                   <div
                     className="prose prose-sm dark:prose-invert max-w-none p-6 bg-white text-black rounded border border-border text-sm leading-relaxed font-serif"
-                    dangerouslySetInnerHTML={{ __html: previewHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewHtml) }}
                   />
                 </Card>
               )}

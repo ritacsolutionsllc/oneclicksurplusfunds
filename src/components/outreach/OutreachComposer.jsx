@@ -76,8 +76,9 @@ export default function OutreachComposer({ claim, user, onSent }) {
           <MobileSelect value={templateId} onValueChange={setTemplateId} label="Template" options={TEMPLATE_OPTIONS} />
         </div>
         <div>
-          <Label>Send to (claimant email)</Label>
+          <Label>Send to (claimant email on file)</Label>
           <Input type="email" value={toEmail} onChange={(e) => setToEmail(e.target.value)} placeholder="claimant@example.com" />
+          <p className="text-xs text-muted-foreground mt-1">Must match the claimant&apos;s email saved on this claim.</p>
         </div>
       </div>
 
