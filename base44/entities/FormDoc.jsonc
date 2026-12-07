@@ -1,0 +1,62 @@
+{
+  "name": "FormDoc",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string"
+    },
+    "program_office": {
+      "type": "string"
+    },
+    "form_name": {
+      "type": "string"
+    },
+    "doc_url": {
+      "type": "string"
+    },
+    "page_url": {
+      "type": "string"
+    },
+    "matched_keyword": {
+      "type": "string"
+    },
+    "file_ext": {
+      "type": "string"
+    },
+    "local_path": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "scraped_at": {
+      "type": "string"
+    },
+    "external_key": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "state",
+    "form_name",
+    "external_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": null,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

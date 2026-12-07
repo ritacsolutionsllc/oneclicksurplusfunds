@@ -1,0 +1,76 @@
+{
+  "name": "SurplusRecord",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string"
+    },
+    "county": {
+      "type": "string"
+    },
+    "case_or_parcel_id": {
+      "type": "string"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "property_address": {
+      "type": "string"
+    },
+    "sale_date": {
+      "type": "string"
+    },
+    "surplus_amount": {
+      "type": "number"
+    },
+    "claim_deadline": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "file_last_updated": {
+      "type": "string"
+    },
+    "scraped_at": {
+      "type": "string"
+    },
+    "is_new": {
+      "type": "boolean"
+    },
+    "is_high_value": {
+      "type": "boolean"
+    },
+    "external_key": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "state",
+    "county",
+    "case_or_parcel_id",
+    "external_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
