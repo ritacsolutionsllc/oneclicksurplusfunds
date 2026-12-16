@@ -12,6 +12,10 @@ function scoreCounty(c) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    // Internal job: only platform automations / scheduled workflows (run as admin) may call this.
+    const __caller = await base44.auth.me().catch(() => null);
+    if (__caller?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
 
