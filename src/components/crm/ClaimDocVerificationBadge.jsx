@@ -1,10 +1,9 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Shield, AlertTriangle, XCircle, CheckCircle, Clock } from 'lucide-react';
+import { Shield, AlertTriangle, XCircle, CheckCircle } from 'lucide-react';
 import {
   CRM_DOC_VERIFICATION_STATUS_LABELS,
   CRM_DOC_VERIFICATION_STATUS_COLORS,
-  READINESS_IMPACT_COLORS,
 } from '@/lib/monitorEnums';
 
 export default function ClaimDocVerificationBadge({ snapshot, compact = false }) {

@@ -1,6 +1,5 @@
 import React from 'react';
-import { format } from 'date-fns';
-import { MapPin, User, Calendar, AlertTriangle, Send, ClipboardCheck, UserCheck } from 'lucide-react';
+import { MapPin, User, AlertTriangle, Send, ClipboardCheck, UserCheck } from 'lucide-react';
 import DeadlineBadge, { FollowUpBadge, StageBadge } from './DeadlineBadge';
 import { CLAIM_STAGE_LABEL, getStageGroup, STAGE_GROUP_COLORS } from '@/lib/claimStageLabels';
 import { formatCurrency } from '@/lib/plan';

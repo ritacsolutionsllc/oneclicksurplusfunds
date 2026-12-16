@@ -8,7 +8,7 @@ import PageHeader from '@/components/common/PageHeader';
 import ProBadge from '@/components/common/ProBadge';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
-import { Clock, Lock, BookOpen, ArrowRight, Sparkles } from 'lucide-react';
+import { Lock, BookOpen, ArrowRight, Sparkles } from 'lucide-react';
 import { TRACKS, groupByTrack } from '@/lib/lessonTracks';
 import { useLessonProgressMap } from '@/hooks/useLessonProgress';
 import LessonProgressChip from '@/components/learn/LessonProgressChip';

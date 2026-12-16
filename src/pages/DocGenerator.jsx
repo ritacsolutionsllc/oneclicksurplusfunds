@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro } from '@/lib/plan';
@@ -10,10 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { ChevronLeft, Download, Save, FileText, Eye, Loader2, AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Download, Save, FileText, Eye, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { DOC_TEMPLATES, getTemplatesForClaim, fillTemplate, escapeHtml } from '@/lib/docTemplates';
+import { getTemplatesForClaim, fillTemplate, escapeHtml } from '@/lib/docTemplates';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 export default function DocGenerator() {

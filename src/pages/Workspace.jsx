@@ -9,7 +9,7 @@ import EmptyState from '@/components/common/EmptyState';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Briefcase, ChevronRight, AlertCircle, LayoutGrid, List, TrendingUp, PenLine, FileText, AlertTriangle, Send, CheckCircle2, Clock } from 'lucide-react';
+import { Plus, Briefcase, AlertCircle, LayoutGrid, List, TrendingUp, PenLine, FileText, AlertTriangle, Send, CheckCircle2, Clock } from 'lucide-react';
 import BulkDocActions from '@/components/workspace/BulkDocActions';
 import BulkSignDocs from '@/components/workspace/BulkSignDocs';
 import SignaturesView from '@/components/workspace/SignaturesView';

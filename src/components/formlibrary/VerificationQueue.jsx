@@ -2,7 +2,6 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Clock, Link2Off } from 'lucide-react';
 import { FormStatusBadge, VerificationBadge, ConfidenceBadge } from './FormStatusBadge';
 import { FORM_CATEGORY_LABELS } from '@/lib/formLibraryEnums';

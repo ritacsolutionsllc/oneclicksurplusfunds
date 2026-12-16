@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/plan';
 import { buildCountyStats } from '@/lib/reportingMetrics';
-import { Search, TrendingUp, Map, Trophy, ArrowUpDown } from 'lucide-react';
+import { Search, TrendingUp, Map, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const SORTS = {

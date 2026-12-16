@@ -5,7 +5,6 @@ import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/common/PageHeader';
 import EnrichmentResultCard from '@/components/enrichment/EnrichmentResultCard';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { ChevronLeft, Inbox, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/hooks/useCurrentUser';

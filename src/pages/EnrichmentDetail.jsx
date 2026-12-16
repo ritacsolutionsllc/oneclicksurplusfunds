@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { ChevronLeft, Loader2, FileText, Database, Globe } from 'lucide-react';
 import ConfidenceBadge from '@/components/enrichment/ConfidenceBadge';
 import SourceBadge from '@/components/enrichment/SourceBadge';

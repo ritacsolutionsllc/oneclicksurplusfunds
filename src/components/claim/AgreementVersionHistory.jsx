@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
-import { History, ChevronDown, ChevronUp, Plus, ArrowRight, CheckCircle2, Send, XCircle, PenLine, Edit2, User } from 'lucide-react';
+import { History, ChevronDown, ChevronUp, Plus, ArrowRight, CheckCircle2, Send, XCircle, Edit2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const CHANGE_META = {

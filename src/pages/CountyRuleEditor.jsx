@@ -15,8 +15,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { Navigate } from 'react-router-dom';
 import {
-  Plus, Save, Copy, ChevronLeft, Settings, FileText, Clock, Info, Shield,
-  History, Play, Layers, AlertTriangle
+  Plus, Save, ChevronLeft, Settings, FileText, Clock, Info, Shield,
+  History, Play, Layers
 } from 'lucide-react';
 
 import RuleSetCard from '@/components/rules/RuleSetCard';

@@ -5,7 +5,6 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
   isPro,
   isPaid,
-  canAccessCounty,
   maxVisibleLeads,
   maskOwnerName,
   maskAmountAsRange,
@@ -21,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Download, Lock, Search, Upload, Sparkles, Zap } from 'lucide-react';
-import { format } from 'date-fns';
 import DifficultyBadge from '@/components/common/DifficultyBadge';
 import LeadSignalBadges from '@/components/leads/LeadSignalBadges';
 import LeadNextStep from '@/components/leads/LeadNextStep';

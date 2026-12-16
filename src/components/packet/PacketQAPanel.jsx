@@ -8,7 +8,7 @@ import {
   Save, Play, ClipboardCheck, Eye, FileText
 } from 'lucide-react';
 import { validateCountyRules, computeChecklist, computeRedFlags, QA_SCENARIOS } from '@/lib/packetRulesEngine';
-import { validateTemplate, QA_STATUSES } from '@/lib/pdfTemplateEngine';
+import { validateTemplate } from '@/lib/pdfTemplateEngine';
 import PdfTemplateMapper from '@/components/packet/PdfTemplateMapper';
 
 const SCENARIO_LABELS = {

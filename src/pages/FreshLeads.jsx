@@ -10,7 +10,6 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPaid, isPro, formatCurrency, maskOwnerName } from '@/lib/plan';
 import LeadProfitHover from '@/components/leads/LeadProfitHover';
 import LeadDealAssistant from '@/components/leads/LeadDealAssistant';
-import DealAssistantPanel from '@/components/leads/DealAssistantPanel';
 import UpgradeModal from '@/components/common/UpgradeModal';
 import { formatDistanceToNow } from 'date-fns';
 import { useLeadAnalytics } from '@/hooks/useLeadAnalytics';

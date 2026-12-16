@@ -2,9 +2,9 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MapPin, Calendar, CheckCircle2, AlertTriangle, Edit2, Copy, Power } from 'lucide-react';
+import { MapPin, Calendar, CheckCircle2, Edit2, Copy, Power } from 'lucide-react';
 import {
-  RULE_SCOPE, CLAIM_TYPE_LABELS, VALIDATION_STATUS_LABELS, VALIDATION_STATUS_COLORS, RULE_PRIORITY_COLORS
+  RULE_SCOPE, CLAIM_TYPE_LABELS, VALIDATION_STATUS_LABELS, VALIDATION_STATUS_COLORS
 } from '@/lib/ruleEngineEnums';
 
 export default function RuleSetCard({ ruleSet, rulesCount, deadlineCount, onEdit, onClone, onToggle, selected, onClick }) {

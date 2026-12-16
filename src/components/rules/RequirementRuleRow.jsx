@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronUp, Edit2, Trash2, GripVertical, Eye, EyeOff } from 'lucide-react';
 import {
   REQUIREMENT_TYPE_LABELS, REQUIREMENT_STATUS_LABELS, REQUIREMENT_STATUS_COLORS,
-  RULE_PRIORITY_LABELS, RULE_PRIORITY_COLORS, REQUIREMENT_KEY_LABELS
+  RULE_PRIORITY_LABELS, RULE_PRIORITY_COLORS
 } from '@/lib/ruleEngineEnums';
 
 export default function RequirementRuleRow({ rule, onEdit, onDelete, onToggle }) {

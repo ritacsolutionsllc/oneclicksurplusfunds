@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertTriangle, ExternalLink, Plus } from 'lucide-react';
 import { FormStatusBadge, VerificationBadge, ConfidenceBadge, SyncStatusBadge } from './FormStatusBadge';
-import { FORM_CATEGORY_LABELS, SOURCE_TYPE_LABELS, SYNC_STATUS_LABELS } from '@/lib/formLibraryEnums';
+import { FORM_CATEGORY_LABELS, SOURCE_TYPE_LABELS } from '@/lib/formLibraryEnums';
 import { fetchAllRecords } from '@/lib/fetchAllRecords';
 
 export default function FormLibraryIndex({ onSelectForm, onNewForm }) {

@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, Search, Phone, FileText, Send, Plus, CheckCircle2, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare, Share2, Wand2, MapPin } from 'lucide-react';
+import { ChevronLeft, Search, Phone, FileText, Send, Plus, Lock, Download, Link as LinkIcon, PenLine, Activity as ActivityIcon, GraduationCap, History as HistoryIcon, Users, AlertTriangle, DollarSign, MessageSquare, Share2, Wand2, MapPin } from 'lucide-react';
 import ClaimLearnHelp from '@/components/claim/ClaimLearnHelp';
 import CountyRulesAdvisorChat from '@/components/claim/CountyRulesAdvisorChat';
 import { format } from 'date-fns';

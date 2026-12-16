@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { Plus, Send, Package, CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Send, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { logActivity } from '@/lib/activityLogger';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 

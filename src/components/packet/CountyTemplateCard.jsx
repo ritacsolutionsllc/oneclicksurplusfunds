@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ExternalLink, FlaskConical, CheckCircle2, AlertTriangle, XCircle, FileText } from 'lucide-react';
+import { ExternalLink, FlaskConical, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { QA_STATUSES, CAPABILITY_LABELS, TEMPLATE_TYPES } from '@/lib/pdfTemplateEngine';
 
 function StatusBadge({ status, map }) {

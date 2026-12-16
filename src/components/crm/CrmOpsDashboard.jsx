@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Clock, Send, CheckCircle2, FileWarning, Users, TrendingUp, XCircle } from 'lucide-react';
+import { AlertTriangle, Clock, Send, CheckCircle2, FileWarning, TrendingUp, XCircle } from 'lucide-react';
 import { getDeadlineRisk, sortByDeadlineUrgency } from '@/lib/deadlineEngine';
 import { CLAIM_STAGE_LABEL } from '@/lib/claimStageLabels';
-import { formatCurrency } from '@/lib/plan';
 import { format } from 'date-fns';
 import DeadlineBadge from './DeadlineBadge';
 

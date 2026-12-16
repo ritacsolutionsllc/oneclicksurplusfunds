@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
-import { addDays, format, parseISO, differenceInDays } from 'date-fns';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { addDays, format } from 'date-fns';
 import { CalendarClock, DollarSign, TrendingUp } from 'lucide-react';
 
 // Days remaining in each stage before expected payout based on industry averages

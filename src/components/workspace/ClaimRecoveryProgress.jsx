@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle, Clock, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 

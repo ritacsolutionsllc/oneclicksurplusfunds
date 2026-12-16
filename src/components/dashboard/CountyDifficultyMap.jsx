@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Target, TrendingUp, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Target, ChevronDown, ChevronUp } from 'lucide-react';
 
 const TIERS = [
   { key: 'easy',   label: 'Easy',   min: 4, max: 5, color: '#22c55e', bg: 'bg-success-soft',   text: 'text-success',   border: 'border-success-soft',   desc: 'Simple mail-in process, generous deadlines, no court required.' },

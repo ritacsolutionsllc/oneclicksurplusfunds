@@ -14,8 +14,8 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import {
-  Activity, AlertTriangle, Plus, Play, CheckCircle, XCircle, Clock,
-  Save, ChevronLeft, RefreshCw, Link2Off, Shield, FileSearch, BarChart2,
+  Activity, AlertTriangle, Plus, Play, CheckCircle, XCircle,
+  Save, ChevronLeft, RefreshCw, Shield, FileSearch, BarChart2,
   TrendingUp, TrendingDown, Minus
 } from 'lucide-react';
 import {

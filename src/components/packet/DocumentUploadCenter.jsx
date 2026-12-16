@@ -1,13 +1,11 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { base44 } from '@/api/base44Client';
 import { DOC_TYPE_LIST } from '@/lib/documentTypes';
 import {
-  Upload, X, FileText, Image, CheckCircle2, Loader2, AlertTriangle,
-  Eye, RotateCcw, Lightbulb, Camera
+  Upload, X, FileText, Image, CheckCircle2, Loader2, AlertTriangle, RotateCcw, Lightbulb, Camera
 } from 'lucide-react';
 
 const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/tiff', 'image/heic', 'image/webp'];

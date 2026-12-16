@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  FileText, MapPin, Clock, AlertTriangle, CheckCircle2, Download,
-  Copy, Phone, Mail, ExternalLink, Shield, CalendarClock
+  FileText, MapPin, Clock, AlertTriangle,
+  Copy, ExternalLink, Shield, CalendarClock
 } from 'lucide-react';
 
 const ROLE_LABELS = {

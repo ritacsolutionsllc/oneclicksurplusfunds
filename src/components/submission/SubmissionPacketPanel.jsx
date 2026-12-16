@@ -16,7 +16,7 @@ import TrackingEventLogger from './TrackingEventLogger';
 import CountyAcknowledgmentCard from './CountyAcknowledgmentCard';
 import ResubmissionPanel from './ResubmissionPanel';
 import { SUBMISSION_METHOD_LABELS, PACKAGE_STATUS_LABELS, DELIVERY_STATUS_LABELS, RECEIPT_STATUS_LABELS, ACK_STATUS_LABELS, isCertifiedMail, isException } from '@/lib/submissionEnums';
-import { Package, Plus, AlertTriangle, Mail, FileCheck } from 'lucide-react';
+import { Package, Plus, AlertTriangle, Mail } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/hooks/useCurrentUser';

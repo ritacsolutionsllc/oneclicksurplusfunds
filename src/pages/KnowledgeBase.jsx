@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, ChevronRight, BookOpen, FileText, DollarSign, Users, Shield, Zap, HelpCircle, CheckCircle, ArrowRight } from 'lucide-react';
+import { Search, BookOpen, FileText, DollarSign, Users, Shield, Zap, HelpCircle, CheckCircle, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PublicNav from '@/components/public/PublicNav';
 import { Input } from '@/components/ui/input';

@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Clock, CheckCircle2, Bell, ChevronRight, CalendarDays, FileText } from 'lucide-react';
+import { AlertTriangle, Clock, Bell, ChevronRight, CalendarDays, FileText } from 'lucide-react';
 import { differenceInDays, format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';

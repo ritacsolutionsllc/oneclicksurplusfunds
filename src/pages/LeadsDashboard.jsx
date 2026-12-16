@@ -7,12 +7,11 @@ import { isPro, isAgency, isPaid, maxVisibleLeads, formatCurrency, maskOwnerName
 import PageHeader from '@/components/common/PageHeader';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import LeadConversionChart from '@/components/dashboard/LeadConversionChart';
 import LeadsBulkBar from '@/components/leads/LeadsBulkBar';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, TrendingUp, Zap, ArrowRight, RefreshCw, Loader2, Filter, Star, Clock, DollarSign } from 'lucide-react';
+import { Search, TrendingUp, Zap, ArrowRight, RefreshCw, Loader2, Filter, Star, DollarSign } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { markLeadContacted } from '@/lib/leadTasks';

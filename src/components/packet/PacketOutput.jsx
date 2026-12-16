@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2, AlertTriangle, Clock, MapPin, Gavel, ExternalLink,
-  Shield, HelpCircle, CalendarClock, Download, Copy, FileText, Info,
-  Package, Printer, Phone, Upload
+  Shield, HelpCircle, CalendarClock, Copy, FileText, Info,
+  Package, Printer, Phone
 } from 'lucide-react';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import PacketCoverSheet from '@/components/packet/PacketCoverSheet';

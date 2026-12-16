@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Loader2, Zap, Phone, Mail, FileText, ArrowRight, MessageSquare } from 'lucide-react';
+import { Loader2, Zap, Phone, FileText, ArrowRight, MessageSquare } from 'lucide-react';
 import {
   Dialog,
   DialogContent,

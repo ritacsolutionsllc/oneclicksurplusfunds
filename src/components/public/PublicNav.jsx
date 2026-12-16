@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { Menu, X, LayoutDashboard, ArrowRight, LogIn, Search, Send } from 'lucide-react';
+import { Menu, X, LayoutDashboard, LogIn, Search, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [

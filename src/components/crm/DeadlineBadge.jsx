@@ -1,6 +1,6 @@
 import React from 'react';
 import { getDeadlineRisk, formatDeadlineDelta, getFollowUpRisk } from '@/lib/deadlineEngine';
-import { AlertTriangle, Clock, CheckCircle } from 'lucide-react';
+import { AlertTriangle, Clock } from 'lucide-react';
 
 export default function DeadlineBadge({ deadlineDate, className = '' }) {
   const { risk, daysLeft } = getDeadlineRisk(deadlineDate);

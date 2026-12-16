@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ChevronLeft, ExternalLink, Plus, AlertTriangle, CheckCircle, Clock, Link } from 'lucide-react';
+import { ChevronLeft, ExternalLink, Plus, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   FORM_CATEGORY_LABELS, SOURCE_TYPE_LABELS, SOURCE_TYPE_COLORS,

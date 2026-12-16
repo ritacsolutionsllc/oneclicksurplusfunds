@@ -3,10 +3,8 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { evaluateCondition, buildEvalContext } from '@/lib/ruleEngine';
-import { REQUIREMENT_STATUS_COLORS, REQUIREMENT_STATUS_LABELS, RULE_PRIORITY_LABELS, REQUIREMENT_KEY_LABELS } from '@/lib/ruleEngineEnums';
+import { evaluateCondition } from '@/lib/ruleEngine';
+import { REQUIREMENT_STATUS_COLORS, REQUIREMENT_STATUS_LABELS } from '@/lib/ruleEngineEnums';
 import { CheckCircle2, AlertTriangle, XCircle, Play, Clock } from 'lucide-react';
 
 const SCENARIOS = {

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import MobileSelect from '@/components/common/MobileSelect';
 import { ReminderStatusBadge } from './CommsBadge';
-import { Bell, CheckCircle2, Clock, Filter } from 'lucide-react';
+import { CheckCircle2, Clock } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 

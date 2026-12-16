@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { CheckCircle2, AlertCircle, Clock, Upload, XCircle, FileText } from 'lucide-react';
+import { CheckCircle2, Clock, Upload, XCircle, FileText } from 'lucide-react';
 
 const STATUS_CONFIG = {
   missing:     { label: 'Pending',     icon: Clock,        className: 'text-warning bg-warning-soft border-warning-soft' },

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import {
-  Search, Briefcase, FileSignature, Map, Send, Fingerprint,
-  BarChart3, PenLine, Shield, Mail, Clock, Sparkles, Globe, FileText
+  Search, Briefcase, Map, Send, Fingerprint,
+  BarChart3, PenLine, Shield, Mail, Sparkles, Globe, FileText
 } from 'lucide-react';
 
 const FEATURES = [

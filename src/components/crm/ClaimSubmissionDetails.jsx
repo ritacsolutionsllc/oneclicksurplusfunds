@@ -2,13 +2,11 @@ import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
 import { toast } from 'sonner';
-import { logActivity } from '@/lib/activityLogger';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 const DEADLINE_SOURCES = [

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, DollarSign, TrendingUp } from 'lucide-react';
+import { ArrowRight, DollarSign, TrendingUp } from 'lucide-react';
 
 function rankCounty(c) {
   return (

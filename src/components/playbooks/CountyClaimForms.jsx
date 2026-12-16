@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
-import { ExternalLink, CheckCircle2, XCircle, FileText, Users, Scale, ClipboardList, BadgeCheck, AlertCircle } from 'lucide-react';
+import { ExternalLink, CheckCircle2, XCircle, FileText, Users, ClipboardList, BadgeCheck, AlertCircle } from 'lucide-react';
 
 const CLAIM_TYPE_LABELS = {
   tax_sale_excess_proceeds: 'Tax Sale — Excess Proceeds',

@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, Phone, MessageSquare, DollarSign, Award } from 'lucide-react';
+import { TrendingUp, Phone, DollarSign, Award } from 'lucide-react';
 
 export default function CloserPerformancePanel() {
   // Aggregate contact logs by assigned_to user to derive closer metrics

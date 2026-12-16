@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PackageStatusBadge, DeliveryStatusBadge, AckStatusBadge, ReceiptStatusBadge } from '@/components/submission/SubmissionStatusBadge';
-import { SUBMISSION_METHOD_LABELS, DELIVERY_STATUS_LABELS, isException } from '@/lib/submissionEnums';
+import { isException } from '@/lib/submissionEnums';
 import { Package, Mail, AlertTriangle, CheckCircle2, Clock, RotateCcw, FileCheck, Inbox } from 'lucide-react';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';

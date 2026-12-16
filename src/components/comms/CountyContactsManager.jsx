@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MobileSelect from '@/components/common/MobileSelect';
-import { Building2, Plus, Edit2, Search, CheckCircle2, AlertTriangle, Phone, Mail } from 'lucide-react';
+import { Building2, Plus, Edit2, Search, CheckCircle2, Phone, Mail } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 

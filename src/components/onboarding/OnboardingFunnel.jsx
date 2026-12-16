@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowRight, Flame, CheckCircle2, Copy, Lock, TrendingUp } from 'lucide-react';
+import { ArrowRight, Flame, CheckCircle2, Copy, TrendingUp } from 'lucide-react';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 
 // ─── Main Funnel Wrapper ───────────────────────────────────────────────────

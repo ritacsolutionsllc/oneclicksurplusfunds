@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import {
-  Zap, Search, FileText, Map, Brain, Users, TrendingUp, Shield, Clock, ArrowRight, Star, DollarSign
+import { Search, FileText, Map, Brain, TrendingUp, Clock, ArrowRight, Star, DollarSign
 } from 'lucide-react';
 
 const BENEFITS = [

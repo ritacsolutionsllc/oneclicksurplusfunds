@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Trophy, Search, ArrowUpDown } from 'lucide-react';
 import { formatCurrency } from '@/lib/plan';
 import { cn } from '@/lib/utils';

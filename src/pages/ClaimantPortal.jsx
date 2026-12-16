@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { CheckCircle2, Clock, FileText, AlertCircle, ChevronRight, MapPin, DollarSign, Calendar, Shield, PenLine } from 'lucide-react';
 import { format } from 'date-fns';
-import { CLAIM_STAGES } from '@/lib/claimStages';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PortalEsign from '@/components/portal/PortalEsign';
 
