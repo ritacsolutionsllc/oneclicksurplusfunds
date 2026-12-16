@@ -12,6 +12,10 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    // Internal job: only platform automations / scheduled workflows (run as admin) may call this.
+    const __caller = await base44.auth.me().catch(() => null);
+    if (__caller?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+
     const payload = await req.json().catch(() => ({}));
     const id = String(payload?.event?.entity_id || payload?.data?.id || '');
     if (!/^[a-f0-9]{24}$/i.test(id)) return Response.json({ skipped: 'no ticket id' });
