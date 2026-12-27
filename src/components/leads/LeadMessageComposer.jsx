@@ -20,35 +20,11 @@ export default function LeadMessageComposer({ lead, county, open, onOpenChange }
     setLoading(true);
     setMessages(null);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate 3 personalized outreach messages for a surplus funds recovery agent contacting a property owner.
-
-Lead:
-- Owner name: ${lead.owner_name || 'the owner'}
-- County: ${lead.county_name || lead.county_slug}, ${lead.state || ''}
-- Surplus amount: $${(lead.surplus_amount || 0).toLocaleString()}
-- Sale date: ${lead.sale_date || 'recent'}
-- Owner type: ${lead.owner_type || 'individual'}
-
-Rules:
-- Never mention exact legal details you can't verify
-- Sound human, not robotic or spammy
-- SMS must be under 160 characters
-- Email must have a subject line and 3–4 sentence body
-- Voicemail script should be 20–30 seconds when spoken
-
-Return JSON with exactly these keys: sms, email_subject, email_body, voicemail_script`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            sms: { type: 'string' },
-            email_subject: { type: 'string' },
-            email_body: { type: 'string' },
-            voicemail_script: { type: 'string' },
-          },
-        },
-      });
-      setMessages(result);
+      // Server-built prompt (leadAssist): the browser no longer shapes the prompt.
+      const res = await base44.functions.invoke('leadAssist', { op: 'draft_messages', lead_id: lead.id });
+      const messages = res?.data?.messages;
+      if (!messages?.sms && !messages?.email_body) throw new Error('empty');
+      setMessages(messages);
     } catch (e) {
       toast.error('Could not generate messages. Please try again.');
     }

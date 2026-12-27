@@ -40,22 +40,9 @@ export default function LeadDealAssistant({ lead, county, open, onOpenChange }) 
     setLoading(true);
     setAiAdvice('');
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a surplus funds deal assistant. Give a 2–3 sentence recommendation on the single most important next action.
-
-Lead details:
-- Owner: ${lead.owner_name || 'Unknown'}
-- County: ${lead.county_name || lead.county_slug || 'Unknown'}, ${lead.state || ''}
-- Surplus amount: $${amt.toLocaleString()}
-- Sale date: ${lead.sale_date || 'unknown'}
-- Current status: ${status}
-- Owner type: ${lead.owner_type || 'unknown'}
-- Lead score: ${lead.score ?? 'not scored'}
-- Tag: ${lead.tag || 'standard'}
-
-Be direct, specific, and actionable. Do not repeat the status — tell them what to do next and why it matters right now.`,
-      });
-      setAiAdvice(typeof result === 'string' ? result : result?.text || result?.content || JSON.stringify(result));
+      // Server-built prompt (leadAssist): the browser no longer shapes the prompt.
+      const res = await base44.functions.invoke('leadAssist', { op: 'next_best_action', lead_id: lead.id });
+      setAiAdvice(res?.data?.advice || 'Unable to generate advice right now. Use the rule-based guidance above.');
     } catch (e) {
       setAiAdvice('Unable to generate advice right now. Use the rule-based guidance above.');
     }
