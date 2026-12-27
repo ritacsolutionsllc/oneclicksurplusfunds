@@ -72,6 +72,55 @@ async function upsertSubscription(base44, email, sub, plan) {
   else await base44.asServiceRole.entities.Subscription.create(payload);
 }
 
+// Marketing KPI "New paid subscriptions".
+// Emits `first_subscription_payment` once per subscription, on its first real payment:
+// only the first invoice (billing_reason subscription_create), only live mode, only a
+// positive amount, and never a lifetime/book/add-on purchase (those carry no subscription
+// invoice). Retries of the same event are already deduped by stripe_event_id; a durable
+// AuditLog marker covers the narrow case of a crash between emitting and completing.
+const FIRST_PAYMENT_EVENT = 'first_subscription_payment';
+const FIRST_PAYMENT_MARKER = 'analytics_first_subscription_payment';
+
+async function emitFirstSubscriptionPayment(base44, { invoice, sub, plan }) {
+  if (!invoice || invoice.billing_reason !== 'subscription_create') return;
+  if (invoice.livemode === false) return;                       // test-mode invoice
+  if (!(Number(invoice.amount_paid) > 0)) return;               // free / fully-discounted invoice
+  if (!plan || String(plan).startsWith('lifetime_')) return;    // lifetime is a one-time purchase
+  if (sub?.metadata?.base44_test_checkout === 'true') return;   // Base44 self-test charge
+  const subscriptionId = String(sub?.id || '');
+  if (!subscriptionId) return;
+
+  try {
+    const prior = await base44.asServiceRole.entities.AuditLog.filter(
+      { action: FIRST_PAYMENT_MARKER, target_id: subscriptionId }, '-created_date', 1,
+    );
+    if (Array.isArray(prior) && prior.length > 0) return;
+  } catch (e) {
+    console.warn('first-payment marker check failed:', String(e?.message || e));
+  }
+
+  // The app's existing analytics call. Properties carry no personal data.
+  try {
+    base44.analytics.track({ eventName: FIRST_PAYMENT_EVENT, properties: { plan } });
+  } catch (e) {
+    console.warn('first_subscription_payment emit failed:', String(e?.message || e));
+  }
+
+  try {
+    await base44.asServiceRole.entities.AuditLog.create({
+      actor_email: 'stripe-webhook',
+      action: FIRST_PAYMENT_MARKER,
+      target_type: 'Subscription',
+      target_id: subscriptionId,
+      status: 'info',
+      details: { plan, currency: invoice.currency || null },
+      message: `Analytics: first paid invoice for subscription ${subscriptionId} (${plan}).`,
+    });
+  } catch (e) {
+    console.warn('first-payment marker write failed:', String(e?.message || e));
+  }
+}
+
 async function markReferralDiscount(base44, metadata, customerId, subscriptionId) {
   if (metadata?.referral_discount_applied !== 'true') return;
   const referralId = metadata.referral_id;
@@ -649,6 +698,8 @@ export default async function (req) {
             stripe_subscription_id: sub.id,
             stripe_subscription_status: sub.status,
           });
+          // Marketing KPI: count the subscription's first real payment, once.
+          await emitFirstSubscriptionPayment(base44, { invoice, sub, plan });
         }
         break;
       }
