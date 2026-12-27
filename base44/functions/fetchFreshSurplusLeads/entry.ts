@@ -949,22 +949,24 @@ Deno.serve(async (req) => {
     visionParsesUsed = 0;
     try {
 
-    // 1. Cycle stale fresh leads → available
+    // 1. Cycle stale fresh leads → available. One request flips up to 500 leads, so this
+    // stays far under the platform's per-minute update limit however many are waiting.
+    // Only is_fresh changes: a lead's status (for example "dead") is the user's to set.
     const oneWeekAgo = new Date(now.getTime() - 7 * 86400000);
-    const toExpire = await base44.asServiceRole.entities.SurplusLead.filter({
-      is_fresh: true,
-      created_date: { $lte: oneWeekAgo.toISOString() },
-    });
-    if (toExpire.length > 0) {
-      // Only send the two fields being changed — never spread the full lead record,
-      // which may be missing surplus_amount on legacy rows and would fail schema validation.
-      await Promise.all(
-        toExpire.map(l =>
-          base44.asServiceRole.entities.SurplusLead.update(l.id, { is_fresh: false, status: 'new' })
-            .catch(e => console.warn(`Failed to cycle lead ${l.id}: ${e.message}`))
-        )
-      );
-      console.log(`Cycled ${toExpire.length} stale leads`);
+    let cycled = 0;
+    try {
+      for (let batch = 0; batch < 40; batch++) {
+        const res = await svc.entities.SurplusLead.updateMany(
+          { is_fresh: true, created_date: { $lte: oneWeekAgo.toISOString() } },
+          { $set: { is_fresh: false } },
+        );
+        cycled += res?.updated || 0;
+        if (!res?.has_more || !res?.updated) break;
+      }
+      if (cycled) console.log(`Cycled ${cycled} stale leads`);
+    } catch (e) {
+      // Housekeeping only: never let it stop the import. The rest is picked up next run.
+      console.warn(`Cycling stale leads stopped after ${cycled}: ${e?.message || e}`);
     }
 
     // 2. Pull active monitors — only sources confirmed on an official government site are scraped,
@@ -998,7 +1000,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       success: true,
-      cycled: toExpire.length,
+      cycled,
       created,
       dupes,
       errors,
