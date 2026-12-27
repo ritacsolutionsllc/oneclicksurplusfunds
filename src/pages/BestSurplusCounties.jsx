@@ -8,6 +8,7 @@ import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { trackSeoEvent } from '@/lib/seoTracking';
 import { fetchAllRecords } from '@/lib/fetchAllRecords';
+import { jsonForScript } from '@/lib/jsonLd';
 
 const PAGE_SLUG = '/best-surplus-counties';
 const AVG_SUBSCRIPTION_VALUE = 99; // Pro plan monthly
@@ -42,7 +43,7 @@ export default function BestSurplusCounties() {
   const seoDesc = 'The top-ranked US counties for surplus funds recovery, ranked by lead volume, average payout, and success rate. Updated daily.';
   const canonicalUrl = 'https://surplusclickit.com/best-surplus-counties';
 
-  const datasetSchema = JSON.stringify({
+  const datasetSchema = jsonForScript({
     "@context": "https://schema.org",
     "@type": "ItemList",
     "name": "Best Counties for Surplus Funds 2026",

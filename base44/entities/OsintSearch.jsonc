@@ -39,6 +39,11 @@
       "type": "integer",
       "default": 0
     },
+    "from_cache": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the lookup was served from OsintCache. Only provider hits count against the daily quota."
+    },
     "description": {
       "type": "string",
       "maxLength": 1000,

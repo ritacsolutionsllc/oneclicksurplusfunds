@@ -22,6 +22,11 @@ function todayUTC() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// Only lookups that actually reached a paid provider consume the daily quota.
+function providerHits(rows) {
+  return (rows || []).filter((r) => r.from_cache !== true).length;
+}
+
 function buildEnformionPayload(type, input) {
   const { first_name, last_name, city, state, address, phone, email } = input;
   if (type === 'person') {
@@ -216,9 +221,36 @@ Deno.serve(async (req) => {
 
     // Quota check (each enrichment counts as one provider hit because we always call Enformion)
     const todaysSearches = await base44.asServiceRole.entities.OsintSearch.filter({ user_email: user.email, search_date: today });
-    if (todaysSearches.length >= quota) {
-      return Response.json({ error: 'quota_exceeded', message: `Daily limit reached (${quota} searches).`, used: todaysSearches.length, quota }, { status: 429 });
+    const usedToday = providerHits(todaysSearches);
+    if (usedToday >= quota) {
+      return Response.json({ error: 'quota_exceeded', message: `Daily limit reached (${quota} searches).`, used: usedToday, quota }, { status: 429 });
     }
+
+    // Reserve the slot BEFORE the paid calls so parallel requests cannot all pass the
+    // check above and each burn a provider credit plus a web-grounded model call.
+    // (This endpoint used to check the quota but never record usage, so the counter
+    // never moved and the cap could not be reached.)
+    let reservation: any = null;
+    try {
+      reservation = await base44.asServiceRole.entities.OsintSearch.create({
+        user_email: user.email,
+        search_date: today,
+        search_type,
+        input,
+        linked_lead_id: linked_lead_id || undefined,
+        linked_claim_id: linked_claim_id || undefined,
+        result_count: 0,
+        from_cache: false,
+      });
+    } catch (e) {
+      console.warn('quota reservation failed:', e?.message || e);
+    }
+    // Nothing reached a provider: hand the slot back.
+    const releaseReservation = async () => {
+      if (!reservation?.id) return;
+      try { await base44.asServiceRole.entities.OsintSearch.delete(reservation.id); } catch (_) {}
+      reservation = null;
+    };
 
     // Run both sources in parallel
     const [enformion, webSearch] = await Promise.all([
@@ -228,6 +260,11 @@ Deno.serve(async (req) => {
 
     const efMatches = enformion.results || [];
     const webData = webSearch.ok ? webSearch.data : null;
+    let charged = true;
+    if (!enformion.ok && !webSearch.ok) {
+      await releaseReservation();
+      charged = false;
+    }
     const hasAnyMatch = efMatches.length > 0 || !!webData?.matched_person;
 
     const { score, reasoning } = computeConfidence({ enformionMatches: efMatches, webData, input });
@@ -275,6 +312,12 @@ Deno.serve(async (req) => {
       description: `${search_type} · ${matched_person} · confidence ${score}`,
     });
 
+    // Fill in the result count on the reserved quota slot.
+    if (reservation?.id) {
+      await base44.asServiceRole.entities.OsintSearch.update(reservation.id, { result_count: efMatches.length })
+        .catch((e) => console.warn('quota reservation update failed:', e?.message || e));
+    }
+
     return Response.json({
       enrichment_id: enrichment.id,
       query_input: input,
@@ -289,7 +332,7 @@ Deno.serve(async (req) => {
       suggested_next_action: enrichment.suggested_next_action,
       enformion_results: efMatches,
       web_data: webData,
-      quota: { used: todaysSearches.length + 1, limit: quota, plan },
+      quota: { used: charged ? usedToday + 1 : usedToday, limit: quota, plan },
     });
   } catch (error) {
     console.error('osintEnrich failed', error);

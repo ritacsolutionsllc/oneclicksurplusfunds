@@ -42,6 +42,12 @@ function todayUTC() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// Only searches that actually reached the paid provider consume the daily quota;
+// cache hits are logged with from_cache and stay free.
+function providerHits(rows) {
+  return (rows || []).filter((r) => r.from_cache !== true).length;
+}
+
 // TTL by type — surplus work tolerates moderately stale data
 function ttlDays(type) {
   if (type === 'phone' || type === 'email') return 60;
@@ -248,18 +254,19 @@ Deno.serve(async (req) => {
         linked_lead_id: linked_lead_id || undefined,
         linked_claim_id: linked_claim_id || undefined,
         result_count: (cached.results || []).length,
+        from_cache: true,
       });
       const todaysProviderHits = await base44.asServiceRole.entities.OsintSearch.filter({
         user_email: user.email,
         search_date: today,
       });
-      // Note: cached searches don't count toward provider quota
+      // Cached searches never count toward the provider quota
       return Response.json({
         results: cached.results || [],
         from_cache: true,
         cached_at: cached.created_date,
         quota: {
-          used: Math.min(todaysProviderHits.length, quota),
+          used: Math.min(providerHits(todaysProviderHits), quota),
           limit: quota,
           plan,
         },
@@ -271,20 +278,45 @@ Deno.serve(async (req) => {
       user_email: user.email,
       search_date: today,
     });
-    // Only count provider-hit searches toward quota (cached entries are logged with from_cache, but we approximate by counting all logs without a cache match today — simplest: count all)
-    if (todaysSearches.length >= quota) {
+    const usedToday = providerHits(todaysSearches);
+    if (usedToday >= quota) {
       return Response.json({
         error: 'quota_exceeded',
         message: `Daily limit reached (${quota} searches). Upgrade for more.`,
-        used: todaysSearches.length,
+        used: usedToday,
         quota,
       }, { status: 429 });
     }
+
+    // Reserve the slot BEFORE the paid call, so parallel requests cannot all pass the
+    // check above and each spend a provider credit.
+    let reservation: any = null;
+    try {
+      reservation = await base44.asServiceRole.entities.OsintSearch.create({
+        user_email: user.email,
+        search_date: today,
+        search_type,
+        input,
+        linked_lead_id: linked_lead_id || undefined,
+        linked_claim_id: linked_claim_id || undefined,
+        result_count: 0,
+        from_cache: false,
+      });
+    } catch (e) {
+      console.warn('quota reservation failed:', e?.message || e);
+    }
+    // A lookup that never reached the provider costs nothing, so hand the slot back.
+    const releaseReservation = async () => {
+      if (!reservation?.id) return;
+      try { await base44.asServiceRole.entities.OsintSearch.delete(reservation.id); } catch (_) {}
+      reservation = null;
+    };
 
     const apName = Deno.env.get('ENFORMION_AP_NAME');
     const apPassword = Deno.env.get('ENFORMION_AP_PASSWORD');
     if (!apName || !apPassword) {
       console.error('Missing Enformion credentials');
+      await releaseReservation();
       return Response.json({ error: 'Provider not configured' }, { status: 500 });
     }
 
@@ -306,6 +338,7 @@ Deno.serve(async (req) => {
     if (!apiRes.ok) {
       const errText = await apiRes.text();
       console.error('Enformion error', apiRes.status, errText);
+      await releaseReservation();
       return Response.json({
         error: 'provider_error',
         message: `Enformion responded ${apiRes.status}`,
@@ -337,22 +370,29 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Log the search (for quota + audit)
-    await base44.asServiceRole.entities.OsintSearch.create({
-      user_email: user.email,
-      search_date: today,
-      search_type,
-      input,
-      linked_lead_id: linked_lead_id || undefined,
-      linked_claim_id: linked_claim_id || undefined,
-      result_count: results.length,
-    });
+    // Fill in the result count on the reserved slot (fall back to a plain log row if
+    // the reservation itself failed).
+    if (reservation?.id) {
+      await base44.asServiceRole.entities.OsintSearch.update(reservation.id, { result_count: results.length })
+        .catch((e) => console.warn('quota reservation update failed:', e?.message || e));
+    } else {
+      await base44.asServiceRole.entities.OsintSearch.create({
+        user_email: user.email,
+        search_date: today,
+        search_type,
+        input,
+        linked_lead_id: linked_lead_id || undefined,
+        linked_claim_id: linked_claim_id || undefined,
+        result_count: results.length,
+        from_cache: false,
+      }).catch((e) => console.warn('search log failed:', e?.message || e));
+    }
 
     return Response.json({
       results,
       from_cache: false,
       quota: {
-        used: todaysSearches.length + 1,
+        used: usedToday + 1,
         limit: quota,
         plan,
       },

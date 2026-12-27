@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { schedulerGate } from '../../shared/throttle.ts';
 
 // Three-tier claim deadline alerts. Safe to run hourly:
 //   urgent — deadline today or ≤2 days out: high-priority filing task + email
@@ -64,6 +65,11 @@ Deno.serve(async (req) => {
     let caller = null;
     try { caller = await base44.auth.me(); } catch (_) { /* scheduler: no user token */ }
     if (caller && caller.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    // Anonymous callers are the hourly workflow scheduler: throttle to slightly under
+    // the schedule so a public caller cannot drive the sweep off-schedule.
+    if (!caller && !(await schedulerGate(base44, 'sendDeadlineReminders', 55 * 60 * 1000))) {
+      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
+    }
 
     const svc = base44.asServiceRole;
     const now = new Date();

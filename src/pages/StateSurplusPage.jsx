@@ -9,6 +9,7 @@ import { ArrowRight, MapPin, DollarSign, Loader2 } from 'lucide-react';
 import PublicNav from '@/components/public/PublicNav';
 import AppFooter from '@/components/layout/AppFooter';
 import { trackSeoEvent } from '@/lib/seoTracking';
+import { jsonForScript } from '@/lib/jsonLd';
 
 const STATE_NAMES = {
   ca: 'California', fl: 'Florida', tx: 'Texas', az: 'Arizona', ga: 'Georgia',
@@ -69,8 +70,8 @@ export default function StateSurplusPage() {
     { q: `How long do I have to claim in ${displayName}?`, a: `Deadlines vary by county in ${displayName}. Most counties allow 1–5 years from the sale date. Always verify the specific deadline with the county office.` },
     { q: 'Who can be a surplus funds recovery agent?', a: 'Requirements vary by state. Most states allow any person with a signed agreement from the claimant to file on their behalf, while some require licensing or attorney involvement.' },
   ];
-  const faqSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqItems.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
-  const breadcrumbSchema = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "State Directory", "item": "https://surplusclickit.com/states" }, { "@type": "ListItem", "position": 2, "name": `${displayName} Surplus Funds`, "item": `https://surplusclickit.com/surplus-funds/${slug}` }] });
+  const faqSchema = jsonForScript({ "@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqItems.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
+  const breadcrumbSchema = jsonForScript({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "State Directory", "item": "https://surplusclickit.com/states" }, { "@type": "ListItem", "position": 2, "name": `${displayName} Surplus Funds`, "item": `https://surplusclickit.com/surplus-funds/${slug}` }] });
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

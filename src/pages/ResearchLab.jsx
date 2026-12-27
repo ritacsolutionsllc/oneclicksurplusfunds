@@ -140,7 +140,8 @@ export default function ResearchLab() {
     });
   };
 
-  const used = quotaInfo?.used ?? todaySearches.length;
+  // Cache hits are logged too, but only provider lookups count against the quota.
+  const used = quotaInfo?.used ?? todaySearches.filter((s) => s.from_cache !== true).length;
   const limit = quotaInfo?.limit ?? (userIsPro ? 50 : user?.plan?.startsWith('starter_') ? 10 : 2);
 
   return (

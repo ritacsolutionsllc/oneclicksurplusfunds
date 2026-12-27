@@ -11,26 +11,31 @@ import AppFooter from '@/components/layout/AppFooter';
 import { formatDistanceToNow } from 'date-fns';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 import { trackSeoEvent } from '@/lib/seoTracking';
+import { jsonForScript, safeSlug as toSafeSlug } from '@/lib/jsonLd';
 
 export default function CountySurplusPage() {
   const { slug } = useParams();
+  // The route param feeds SEO copy and JSON-LD, so only accept the slug shape the
+  // app generates; anything else is treated as an unknown county.
+  const pageSlug = toSafeSlug(slug);
   const [aiPlaybook, setAiPlaybook] = useState('');
   const [loadingPlaybook, setLoadingPlaybook] = useState(false);
   const [aiFaqs, setAiFaqs] = useState(null);
   const [loadingFaqs, setLoadingFaqs] = useState(false);
 
   const { data: counties = [] } = useQuery({
-    queryKey: ['county', slug],
-    queryFn: async () => (await base44.entities.County.filter({ slug })).filter(isPublicCounty),
+    queryKey: ['county', pageSlug],
+    queryFn: async () => (await base44.entities.County.filter({ slug: pageSlug })).filter(isPublicCounty),
+    enabled: !!pageSlug,
   });
   const county = counties[0] || null;
 
   // Public page: reads the masked preview (count + ranges) from a public endpoint.
   // Signed-out visitors cannot read SurplusLead directly, so this must not query the entity.
   const { data: preview, isLoading } = useQuery({
-    queryKey: ['county_leads', slug],
-    queryFn: async () => (await base44.functions.invoke('publicLeadPreview', { county_slug: slug })).data,
-    enabled: !!slug,
+    queryKey: ['county_leads', pageSlug],
+    queryFn: async () => (await base44.functions.invoke('publicLeadPreview', { county_slug: pageSlug })).data,
+    enabled: !!pageSlug,
   });
 
   const totalLeads = preview?.total || 0;
@@ -38,10 +43,10 @@ export default function CountySurplusPage() {
   const avgAmount = preview?.average_amount ?? null;
   const lastUpdated = preview?.last_updated || null;
 
-  const countyDisplay = String(county?.name || slug?.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County').replace(/\s+County$/i, '');
-  const stateDisplay = county?.state || slug?.slice(-2).toUpperCase() || '';
+  const countyDisplay = String(county?.name || pageSlug.replace(/-[a-z]{2}$/, '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'County').replace(/\s+County$/i, '');
+  const stateDisplay = county?.state || pageSlug.slice(-2).toUpperCase() || '';
 
-  useEffect(() => { if (slug) trackSeoEvent(`/surplus-funds/${slug}`); }, [slug]);
+  useEffect(() => { if (pageSlug) trackSeoEvent(`/surplus-funds/${pageSlug}`); }, [pageSlug]);
 
   // Nearby counties (same state, different slug)
   const { data: allCounties = [] } = useQuery({
@@ -49,25 +54,17 @@ export default function CountySurplusPage() {
     queryFn: async () => publicCounties(await base44.entities.County.filter({ state: stateDisplay })),
     enabled: !!stateDisplay,
   });
-  const nearbyCounties = allCounties.filter(c => c.slug !== slug).slice(0, 5);
+  const nearbyCounties = allCounties.filter(c => c.slug !== pageSlug).slice(0, 5);
 
+  // Model calls run in the countyInsights function: this page is public, so a
+  // browser-side InvokeLLM would let any anonymous visitor spend the app's credits.
   async function generateAiFaqs() {
+    if (!pageSlug || !stateDisplay) return;
     setLoadingFaqs(true);
-    trackEvent(EVENTS.COUNTY_PAGE_SEARCH, { slug, action: 'generate_ai_faq' });
+    trackEvent(EVENTS.COUNTY_PAGE_SEARCH, { slug: pageSlug, action: 'generate_ai_faq' });
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Generate 6 specific, helpful FAQ questions and answers about claiming surplus funds or excess proceeds in ${countyDisplay} County, ${stateDisplay}. Cover: what qualifies, who can claim, deadlines, required documents, difficulty, and tips. Return as JSON array: [{q: "...", a: "..."}]`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            faqs: {
-              type: 'array',
-              items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' } } }
-            }
-          }
-        }
-      });
-      setAiFaqs(result?.faqs || null);
+      const res = await base44.functions.invoke('countyInsights', { kind: 'faqs', slug: pageSlug, state: stateDisplay });
+      setAiFaqs(res?.data?.faqs?.length ? res.data.faqs : null);
     } catch (_) {
       setAiFaqs(null);
     }
@@ -75,24 +72,23 @@ export default function CountySurplusPage() {
   }
 
   async function generatePlaybook() {
+    if (!pageSlug || !stateDisplay) return;
     setLoadingPlaybook(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Explain exactly how to claim surplus funds or excess proceeds in ${countyDisplay} County, ${stateDisplay}. Return structured steps a professional claim filer would follow, required documents, estimated timeline, and difficulty level. Be specific and practical.`,
-      });
-      setAiPlaybook(typeof result === 'string' ? result : result?.text || '');
-    } catch (_) {
-      setAiPlaybook('Could not generate playbook at this time.');
+      const res = await base44.functions.invoke('countyInsights', { kind: 'playbook', slug: pageSlug, state: stateDisplay });
+      setAiPlaybook(res?.data?.playbook || 'Could not generate playbook at this time.');
+    } catch (e) {
+      setAiPlaybook(e?.response?.data?.error || 'Could not generate playbook at this time.');
     }
     setLoadingPlaybook(false);
   }
 
   const seoTitle = `${countyDisplay} County Surplus Funds (2026) | Excess Proceeds List`;
   const seoDesc = `Find unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}. Updated daily with new excess proceeds and tax sale overages.`;
-  const canonicalUrl = `https://surplusclickit.com/surplus-funds/${slug}`;
+  const canonicalUrl = `https://surplusclickit.com/surplus-funds/${pageSlug}`;
   const dateModified = new Date().toISOString();
 
-  const datasetSchema = JSON.stringify({
+  const datasetSchema = jsonForScript({
     "@context": "https://schema.org",
     "@type": "Dataset",
     "name": `${countyLabel(countyDisplay)} Surplus Funds`,
@@ -114,7 +110,7 @@ export default function CountySurplusPage() {
     { q: `What documents are required?`, a: `Common requirements include: government-issued photo ID, proof of ownership (recorded deed), the county's official claim form, and sometimes notarization. Heir claims may require a death certificate and probate documents.` },
   ];
 
-  const faqSchema = JSON.stringify({
+  const faqSchema = jsonForScript({
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": faqItems.map(f => ({

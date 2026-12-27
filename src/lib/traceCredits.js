@@ -16,5 +16,5 @@ export const MARKET_TRACE_COST = 0.30;
 export function tracesUsedThisMonth(searches) {
   const now = new Date();
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return (searches || []).filter((s) => (s.search_date || '').startsWith(monthKey)).length;
+  return (searches || []).filter((s) => (s.search_date || '').startsWith(monthKey) && s.from_cache !== true).length;
 }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { schedulerGate } from '../../shared/throttle.ts';
 
 function buildEmail(leads) {
   const rows = leads.map((l) => `
@@ -29,8 +30,14 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    // Auth check — admin only for scheduled/manual runs
+    // Admin only for manual runs. Anonymous callers are the workflow scheduler:
+    // gated to the job's daily schedule so nobody can POST this endpoint in a loop
+    // and mail-bomb every paying customer.
     const user = await base44.auth.me().catch(() => null);
+    if (user && user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (!user && !(await schedulerGate(base44, 'sendTopLeadsDigest', 20 * 3600 * 1000))) {
+      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
+    }
 
     const ENABLE_DIGEST = true;
     if (!ENABLE_DIGEST) {

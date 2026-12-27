@@ -1,9 +1,18 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-// Returns the SHARED SurplusLead pool to any authenticated user, using the
-// service role so the user-scoped RLS on SurplusLead (which gates by plan)
-// doesn't hide the shared pool. Only the shared lead fields are returned —
-// no PII beyond what's already public-record on the lead itself.
+// Returns the SHARED SurplusLead pool to an authenticated user. It reads with the
+// service role (so the shared pool isn't hidden by row-level rules), which means
+// the plan gate the entity's read rules apply must be enforced HERE too — a
+// signed-up free account must only ever see the demo counties.
+const DEMO_COUNTY_SLUGS = ['inyo-ca', 'alpine-ca', 'loving-tx'];
+const PAID_PLAN = /^(starter_|pro_|agency_|lifetime_)/;
+
+function hasFullPoolAccess(user) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  return PAID_PLAN.test(String(user.plan || ''));
+}
+
 const SHARED_FIELDS = [
   'id', 'created_date', 'updated_date', 'created_by_id',
   'funds_list_id', 'county_id', 'county_slug', 'county_name', 'state',
@@ -47,13 +56,17 @@ export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
 
-    // Any authenticated user may browse the shared pool.
+    // Any authenticated user may browse the pool, scoped to their plan below.
     let user = null;
     try { user = await base44.auth.me(); } catch (_) {}
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
     const { filters = {}, sort = '-created_date', limit = 50, cursor } = body;
+
+    // Plan gate — mirrors the SurplusLead read rules: free accounts get the demo
+    // counties only, paid plans and admins get the full pool.
+    const fullPool = hasFullPoolAccess(user);
 
     // Build the query — only allow safe shared-pool filters.
     const query = {};
@@ -63,6 +76,13 @@ export default async function (req) {
     if (typeof filters.min_amount === 'number') query.surplus_amount = { $gte: filters.min_amount };
     if (filters.tag) query.tag = filters.tag;
     if (filters.status) query.status = filters.status;
+
+    if (!fullPool) {
+      const requested = typeof filters.county_slug === 'string' ? filters.county_slug : '';
+      query.county_slug = DEMO_COUNTY_SLUGS.includes(requested)
+        ? requested
+        : { $in: DEMO_COUNTY_SLUGS };
+    }
 
     const limitN = Math.min(limit, 200);
     // Positional signature — this SDK build does not accept an options object here.
@@ -82,9 +102,16 @@ export default async function (req) {
       return out;
     });
 
-    const intake = body.include_status ? await buildIntakeStatus(base44) : null;
+    // Intake health is an operator view; free accounts don't get it.
+    const intake = body.include_status && fullPool ? await buildIntakeStatus(base44) : null;
 
-    return Response.json({ items, next_cursor, has_more, ...(intake ? { intake } : {}) });
+    return Response.json({
+      items,
+      next_cursor,
+      has_more,
+      restricted: !fullPool,
+      ...(intake ? { intake } : {}),
+    });
   } catch (error) {
     console.error('listSharedSurplusLeads error:', error);
     return Response.json({ error: error.message }, { status: 500 });
