@@ -81,6 +81,8 @@ export default function LeadFinder() {
       const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200, include_status: true });
       return { items: res.data.items || [], intake: res.data.intake || null };
     },
+    // Scan for new leads, status changes and pull-to-refresh invalidate this key.
+    staleTime: 60 * 1000,
   });
   const allLeads = leadFeed?.items || [];
   const intake = leadFeed?.intake;

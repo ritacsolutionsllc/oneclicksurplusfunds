@@ -7,14 +7,35 @@ import { formatCurrency } from '@/lib/plan';
 import { Zap, ArrowRight, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
-export default function NewLeadsIntakeQueue({ userIsPro }) {
-  const [leads, setLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
+// Short-lived module cache: coming back to the dashboard within a minute reuses the
+// last intake payload instead of invoking listSharedSurplusLeads again. The realtime
+// subscription below keeps the cached list current, and refresh forces a fresh read.
+const INTAKE_CACHE_MS = 60 * 1000;
+let intakeCache = { at: 0, items: null };
 
-  const fetchLeads = async () => {
+export default function NewLeadsIntakeQueue({ userIsPro }) {
+  const [leads, setLeads] = useState(() => intakeCache.items || []);
+  const [loading, setLoading] = useState(() => !intakeCache.items);
+
+  const cacheAndSet = (updater) => {
+    setLeads((prev) => {
+      const next = updater(prev);
+      intakeCache = { at: Date.now(), items: next };
+      return next;
+    });
+  };
+
+  const fetchLeads = async (force = false) => {
+    const fresh = intakeCache.items && Date.now() - intakeCache.at < INTAKE_CACHE_MS;
+    if (!force && fresh) {
+      setLeads(intakeCache.items);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: { status: 'new', is_fresh: true }, sort: '-created_date', limit: 8 });
       const data = res.data.items || [];
+      intakeCache = { at: Date.now(), items: data };
       setLeads(data);
     } catch (_) {}
     setLoading(false);
@@ -25,10 +46,10 @@ export default function NewLeadsIntakeQueue({ userIsPro }) {
     // Subscribe to real-time new leads
     const unsub = base44.entities.SurplusLead.subscribe((event) => {
       if (event.type === 'create' && event.data?.status === 'new') {
-        setLeads((prev) => [event.data, ...prev].slice(0, 8));
+        cacheAndSet((prev) => [event.data, ...prev].slice(0, 8));
       }
       if (event.type === 'update') {
-        setLeads((prev) => prev.map((l) => l.id === event.data?.id ? { ...l, ...event.data } : l));
+        cacheAndSet((prev) => prev.map((l) => l.id === event.data?.id ? { ...l, ...event.data } : l));
       }
     });
     return unsub;
@@ -46,7 +67,7 @@ export default function NewLeadsIntakeQueue({ userIsPro }) {
             <p className="text-xs text-muted-foreground">Fresh leads — auto-updates as they arrive</p>
           </div>
         </div>
-        <button onClick={fetchLeads} className="text-muted-foreground hover:text-foreground transition-colors p-1">
+        <button onClick={() => fetchLeads(true)} className="text-muted-foreground hover:text-foreground transition-colors p-1">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>

@@ -14,9 +14,12 @@ export default function SuggestionRewardsCard() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
+  // Shares the referral card's query key + cache so the dashboard makes one
+  // referralDashboard call instead of two (each one is several entity reads).
   const { data } = useQuery({
-    queryKey: ['referral_dashboard_suggestions'],
+    queryKey: ['referral_dashboard'],
     queryFn: async () => (await base44.functions.invoke('referralDashboard', {})).data,
+    staleTime: 5 * 60 * 1000,
   });
 
   const submit = useMutation({
@@ -25,7 +28,6 @@ export default function SuggestionRewardsCard() {
       toast.success('Suggestion submitted');
       setTitle('');
       setDescription('');
-      qc.invalidateQueries({ queryKey: ['referral_dashboard_suggestions'] });
       qc.invalidateQueries({ queryKey: ['referral_dashboard'] });
     },
     onError: (error) => toast.error(error?.response?.data?.error || 'Could not submit suggestion'),

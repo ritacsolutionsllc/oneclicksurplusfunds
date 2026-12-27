@@ -19,6 +19,7 @@ export default function ConversionMetrics({ claims = [] }) {
       const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200 });
       return res.data.items || [];
     },
+    staleTime: 60 * 1000,
   });
 
   const { data: activities = [] } = useQuery({

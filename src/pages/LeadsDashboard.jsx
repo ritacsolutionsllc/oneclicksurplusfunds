@@ -47,6 +47,9 @@ export default function LeadsDashboard() {
       return res.data.items || [];
     },
     enabled: !!user,
+    // Reuse the feed briefly instead of re-reading the pool on every visit.
+    // Status changes and "Pull fresh leads" invalidate this key explicitly.
+    staleTime: 60 * 1000,
   });
 
   const { data: claims = [] } = useQuery({

@@ -12,6 +12,8 @@ export default function ReferralDashboardCard() {
   const { data, isLoading } = useQuery({
     queryKey: ['referral_dashboard'],
     queryFn: async () => (await base44.functions.invoke('referralDashboard', {})).data,
+    // Referral data changes rarely — reuse it instead of re-fetching on every visit.
+    staleTime: 5 * 60 * 1000,
   });
 
   const referralLink = data?.referral_link || '';

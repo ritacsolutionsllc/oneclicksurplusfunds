@@ -53,6 +53,7 @@ export default function ActionQueues({ claims = [], user }) {
       return res.data.items || [];
     },
     enabled: !!user,
+    staleTime: 60 * 1000,
   });
 
   const overdue = useMemo(() => buildOverdueTasks(tasks, claims), [tasks, claims]);

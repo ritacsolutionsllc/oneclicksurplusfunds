@@ -76,6 +76,7 @@ export default function Dashboard() {
       return res.data.items || [];
     },
     enabled: !!user && userIsPro,
+    staleTime: 60 * 1000,
   });
 
   const activeClaims = claims.filter((c) => ACTIVE_CLAIM_STATUSES.includes(c.status));
