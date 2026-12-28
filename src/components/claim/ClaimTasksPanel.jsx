@@ -126,6 +126,7 @@ export default function ClaimTasksPanel({ claim }) {
         <div>
           <Input
             placeholder="Add a task… (e.g. Mail packet to county)"
+            aria-label="New task"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
@@ -139,6 +140,7 @@ export default function ClaimTasksPanel({ claim }) {
         />
         <Input
           type="date"
+          aria-label="Task due date"
           value={form.due_date}
           onChange={(e) => setForm({ ...form, due_date: e.target.value })}
         />
