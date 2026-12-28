@@ -54,7 +54,7 @@ export default function FeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-2.5 text-sm hover:bg-primary/90 transition-colors"
+        className="fixed bottom-24 right-24 lg:bottom-8 z-40 inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground shadow-lg px-4 py-2.5 text-sm hover:bg-primary/90 transition-colors"
         aria-label="Send feedback"
       >
         <MessageSquare className="w-4 h-4" />
