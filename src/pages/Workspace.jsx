@@ -207,7 +207,7 @@ export default function Workspace() {
         title="Work every claim, end to end."
         description="Research, contact, prepare docs, and submit — all tracked in one place."
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="text-xs text-muted-foreground hidden sm:block">
               {activeClaims.length} of {userIsPro ? '∞' : max} active
             </div>
@@ -217,7 +217,7 @@ export default function Workspace() {
                 <TrendingUp className="w-3.5 h-3.5 mr-1.5" /> Reports
               </Button>
             </Link>
-            <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
+            <div className="inline-flex max-w-full rounded-md border border-border bg-card overflow-x-auto">
               <button
                 type="button"
                 aria-pressed={view === 'kanban'}

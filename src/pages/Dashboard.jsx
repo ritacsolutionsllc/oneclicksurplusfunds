@@ -125,8 +125,8 @@ export default function Dashboard() {
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10 space-y-10">
-        {/* Announcement banner */}
-        <AnnouncementBanner />
+        {/* Trial pitch: not for people who already pay */}
+        {user && !isPaid(user.plan) && <AnnouncementBanner />}
 
         {/* First-run guidance for brand-new accounts */}
         {isNewUser && <FirstRunGuide />}

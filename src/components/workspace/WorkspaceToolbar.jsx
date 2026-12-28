@@ -55,6 +55,8 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
       <div className="relative flex-1 min-w-[200px]">
         <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
+          type="search"
+          aria-label="Search claims"
           value={filters.query}
           onChange={(e) => update({ query: e.target.value })}
           placeholder="Search owner, county, parcel…"
@@ -63,14 +65,14 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
       </div>
 
       <Select value={filters.status} onValueChange={(v) => update({ status: v })}>
-        <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Status" className="w-[150px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {STATUS_OPTIONS.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
         </SelectContent>
       </Select>
 
       <Select value={filters.priority} onValueChange={(v) => update({ priority: v })}>
-        <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Priority" className="w-[140px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {PRIORITY_OPTIONS.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
         </SelectContent>
@@ -78,7 +80,7 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
 
       {states.length > 0 && (
         <Select value={filters.state} onValueChange={(v) => update({ state: v })}>
-          <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="State" className="w-[120px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All states</SelectItem>
             {states.map((s) => (<SelectItem key={s} value={s}>{s}</SelectItem>))}
@@ -87,14 +89,14 @@ export default function WorkspaceToolbar({ filters, setFilters, states = [], res
       )}
 
       <Select value={filters.difficulty || 'all'} onValueChange={(v) => update({ difficulty: v })}>
-        <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="County difficulty" className="w-[150px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {DIFFICULTY_OPTIONS.map((o) => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}
         </SelectContent>
       </Select>
 
       <Select value={filters.sort} onValueChange={(v) => update({ sort: v })}>
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger aria-label="Sort claims" className="w-[180px]">
           <ArrowDownUp className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
           <SelectValue />
         </SelectTrigger>
