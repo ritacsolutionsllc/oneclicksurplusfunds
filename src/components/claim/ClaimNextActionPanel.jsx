@@ -55,6 +55,7 @@ export default function ClaimNextActionPanel({ claim }) {
       qc.invalidateQueries({ queryKey: ['claims'] });
       qc.invalidateQueries({ queryKey: ['activities', claim.id] });
     },
+    onError: () => toast.error('Could not save. Please try again.'),
   });
 
   const saveAction = () => {

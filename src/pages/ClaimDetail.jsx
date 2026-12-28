@@ -92,6 +92,7 @@ export default function ClaimDetail() {
       qc.invalidateQueries({ queryKey: ['activities', id] });
       toast.success('Saved');
     },
+    onError: () => toast.error('Could not save. Please try again.'),
   });
 
   const currentStage = getCurrentStage(claim);

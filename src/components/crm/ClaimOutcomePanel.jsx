@@ -53,6 +53,7 @@ export default function ClaimOutcomePanel({ claim }) {
       qc.invalidateQueries({ queryKey: ['claims'] });
       toast.success('Outcome updated');
     },
+    onError: () => toast.error('Could not save. Please try again.'),
   });
 
   const save = (field, value) => {
