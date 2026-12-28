@@ -162,7 +162,7 @@ export default function Playbooks() {
           </Card>
         )}
 
-        {!userIsPro && <UpgradeCTA title="Unlock all 50+ counties" description="Rules text, official list URLs, county-specific checklists, fee caps, and filing offices." />}
+        {!userIsPro && <UpgradeCTA title="Unlock every county playbook" description="Rules text, official list URLs, county-specific checklists, fee caps, and filing offices." />}
 
         {/* Help Section */}
         <Card className="border-border">

@@ -17,6 +17,7 @@ import { Navigate } from 'react-router-dom';
 // Auth pages
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
+import SignupRedirect from '@/components/auth/SignupRedirect';
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 
@@ -51,6 +52,7 @@ const Upgrade = lazy(() => import('@/pages/Upgrade'));
 const Billing = lazy(() => import('@/pages/Billing'));
 const Onboarding = lazy(() => import('@/pages/Onboarding'));
 const Pricing = lazy(() => import('@/pages/Pricing'));
+const Features = lazy(() => import('@/pages/Features'));
 const Admin = lazy(() => import('@/pages/Admin'));
 const ProHub = lazy(() => import('@/pages/ProHub'));
 const Templates = lazy(() => import('@/pages/Templates'));
@@ -114,6 +116,7 @@ const AuthenticatedApp = () => {
       {/* ── PUBLIC ROUTES (no auth required) ── */}
       <Route path="/" element={<Landing />} />
       <Route path="/how-it-works" element={<HowItWorks />} />
+      <Route path="/features" element={<Features />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/states" element={<StateDirectory />} />
       <Route path="/about" element={<About />} />
@@ -193,6 +196,12 @@ const AuthenticatedApp = () => {
           {/* Billing & Onboarding */}
           <Route path="/upgrade" element={<Upgrade />} />
           <Route path="/billing" element={<Billing />} />
+          {/* Old or guessed addresses that people still open */}
+          <Route path="/settings" element={<Navigate to="/billing" replace />} />
+          <Route path="/opportunities" element={<Navigate to="/workspace" replace />} />
+          <Route path="/outreach/claimant-portal" element={<Navigate to="/portal" replace />} />
+          <Route path="/learning" element={<Navigate to="/learn" replace />} />
+          <Route path="/learning/playbooks" element={<Navigate to="/playbooks" replace />} />
           <Route path="/onboarding" element={<Onboarding />} />
 
           {/* Learn (Pro+); Certification is Pro+ */}

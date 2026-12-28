@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { startOfMonth } from 'date-fns';
@@ -98,8 +99,8 @@ export default function Billing() {
 
         <Card className="p-6 bg-muted/40 border-dashed">
           <div className="text-sm text-muted-foreground">
-            Need to change plans? Visit <a href="/upgrade" className="text-primary font-medium underline">Upgrade</a> to
-            compare Starter, Pro, and Agency tiers. Payments and invoices are handled securely by Stripe.
+            Need to change plans? Visit <Link to="/upgrade" className="text-primary font-medium underline">Plans</Link> to
+            compare every plan. Payments and invoices are handled securely by Stripe.
           </div>
         </Card>
       </div>

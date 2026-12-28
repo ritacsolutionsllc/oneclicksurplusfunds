@@ -23,7 +23,7 @@ export default function ReferralSignupBanner() {
       <Gift className="w-5 h-5 text-accent-foreground mt-0.5" />
       <div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="font-medium">You were referred to OneClickSurplusFunds.</div>
+          <div className="font-medium">You were referred to OneClick Surplus Funds.</div>
           <Badge className="bg-accent text-accent-foreground border-0">50% off Pro for 3 months</Badge>
         </div>
         <p className="text-sm text-muted-foreground mt-1">

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const SITE = 'https://surplusclickit.com';
-const BRAND = 'OneClickSurplusFunds';
+const BRAND = 'OneClick Surplus Funds';
 
 // Route-by-route SEO metadata for every PUBLIC page.
 // Any route NOT listed here (and not matching a public prefix) is treated as
@@ -95,7 +95,7 @@ const PUBLIC_META = {
   },
   '/outreach-scripts': {
     title: `Owner Outreach Scripts for Surplus Funds Recovery | ${BRAND}`,
-    description: 'Proven call, letter, and email scripts for contacting property owners about surplus funds and excess proceeds claims — organized by funnel stage.',
+    description: 'Call, letter, and email scripts for contacting property owners about surplus funds and excess proceeds claims — organized by funnel stage.',
   },
   '/property-search': {
     title: `Property & Owner Lookup | ${BRAND}`,

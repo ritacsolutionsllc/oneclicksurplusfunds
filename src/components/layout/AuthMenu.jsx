@@ -32,11 +32,11 @@ export default function AuthMenu({ compact = false }) {
           <LogIn className="w-4 h-4 mr-1.5" /> Log in
         </Button>
         <Button
+          asChild
           size="sm"
-          onClick={() => base44.auth.redirectToLogin()}
           className="bg-accent text-accent-foreground hover:bg-accent/90"
         >
-          Get started free
+          <Link to="/register">Start Free</Link>
         </Button>
         {!compact && (
           <Link to="/upgrade" className="hidden md:inline-flex">
@@ -60,7 +60,7 @@ export default function AuthMenu({ compact = false }) {
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-muted transition-colors">
+          <button aria-label="Account menu" className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-muted transition-colors">
             <div className="relative w-8 h-8 shrink-0">
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-display text-sm">
                 {initial}
@@ -116,12 +116,12 @@ export default function AuthMenu({ compact = false }) {
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
-            <Link to="/upgrade" className="cursor-pointer">
+            <Link to="/billing" className="cursor-pointer">
               <CreditCard className="w-4 h-4 mr-2" /> Plans & billing
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/" className="cursor-pointer">
+            <Link to="/dashboard" className="cursor-pointer">
               <UserIcon className="w-4 h-4 mr-2" /> Dashboard
             </Link>
           </DropdownMenuItem>

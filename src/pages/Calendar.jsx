@@ -55,7 +55,7 @@ export default function CalendarPage() {
       <PageHeader
         eyebrow="National Calendar"
         title="Upcoming deadlines & auctions"
-        description="Every claim deadline and county window in one timeline. Never miss a filing date."
+        description="Every claim deadline and county window in one timeline. Confirm each date with the county."
       />
 
       <div className="max-w-6xl mx-auto px-6 lg:px-10 py-8">

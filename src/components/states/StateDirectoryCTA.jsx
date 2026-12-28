@@ -18,7 +18,7 @@ export default function StateDirectoryCTA() {
             Stop searching one state at a time.
           </div>
           <p className="text-sm opacity-90 mt-1 max-w-md">
-            Use the Lead Finder to surface high-surplus claims across every county, then reach owners
+            Use the Lead Finder to surface high-surplus claims across covered counties, then reach owners
             with the built-in Outreach tools.
           </p>
         </div>

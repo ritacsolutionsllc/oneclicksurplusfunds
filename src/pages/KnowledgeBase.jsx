@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { PLAN_CATALOG, planSummary } from '@/lib/planCatalog';
 import { Search, BookOpen, FileText, DollarSign, Users, Shield, Zap, HelpCircle, CheckCircle, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import PublicNav from '@/components/public/PublicNav';
@@ -20,7 +21,7 @@ const CATEGORIES = [
       },
       {
         q: 'How do I get started?',
-        a: 'Start by creating a free account at surplusclickit.com/register. The free plan lets you explore demo counties, view sample leads (masked), and access educational content. When ready, upgrade to Starter ($49/mo) to unlock live county data, claim tracking, and your document vault.',
+        a: 'Create a free account with Start Free at the top of any page. The free plan lets you track up to 2 active claims, preview masked leads, and read the county claim guides. When you are ready, Starter unlocks the full lead database, 20 active claims, and your document vault.',
       },
       {
         q: 'Do I need any special license or certification?',
@@ -32,7 +33,7 @@ const CATEGORIES = [
       },
       {
         q: 'Can I use the platform to search for leads myself without the paid plan?',
-        a: 'Free accounts can view a masked preview of leads in demo counties. To access real leads across all available states and counties, you need at minimum a Starter plan. The state directory at /states links to all official free government portals — those are always free to use directly.',
+        a: 'Free accounts see a masked preview of leads. To open full lead records across covered counties, you need at least a Starter plan. The state directory at /states links to all official free government portals — those are always free to use directly.',
       },
     ],
   },
@@ -45,27 +46,27 @@ const CATEGORIES = [
     articles: [
       {
         q: 'What are the plan tiers?',
-        a: 'Free: Demo access, masked leads, educational content. Starter ($49/mo): 20 active claims, full 47-state database, claim tracking, templates, doc vault (50 docs). Pro ($99/mo): Unlimited claims, OSINT/skip tracing, outreach playbooks, Pro Hub, AI lead scoring, deal marketplace, priority support. Agency ($249/mo): Everything in Pro + 5 team seats, team workspace, bulk enrichment queue, white-label claimant portal, dedicated Slack support. Agency Plus ($499/mo): Everything in Agency + up to 15 team seats, a done-with-you onboarding session, and priority same-day support.',
+        a: PLAN_CATALOG.map((p) => planSummary(p.id)).join(' '),
       },
       {
         q: 'What is the difference between Starter and Pro?',
-        a: 'Starter is for individuals who are just getting started filing claims — it covers the core claim tracking, county database access, and document tools for up to 20 active claims. Pro is for active recovery businesses and serious filers — it adds unlimited claims, AI-powered OSINT research, skip tracing, outreach automation, the Pro Hub resource library, and deal sharing with other operators.',
+        a: 'Starter is for individuals who are just getting started filing claims — it covers the core claim tracking, county database access, and document tools for up to 20 active claims. Pro is for active recovery businesses. It adds unlimited claims, OSINT research, skip tracing, outreach with e-signature agreements, lessons and county playbooks, the Pro Hub, and deal sharing with other operators.',
       },
       {
         q: 'Can I cancel or change my plan at any time?',
-        a: 'Yes. All plans are billed through Stripe and you can upgrade, downgrade, or cancel at any time from the Billing page in your account. If you cancel, your access continues until the end of your current billing period.',
+        a: 'Yes. You can cancel at any time from the Billing page. To move between paid plans, contact support so your current subscription is switched and you are not billed for both. If you cancel, your access continues until the end of your current billing period.',
       },
       {
         q: 'Is there a free trial?',
-        a: 'Yes, most paid plans include a free trial period. Check the current offer on the Pricing page. The free account is available indefinitely with limited access.',
+        a: 'Yes. Every paid plan starts with a 7-day free trial. The free account has no time limit.',
       },
       {
         q: 'What payment methods are accepted?',
-        a: 'All major credit and debit cards (Visa, Mastercard, Amex, Discover) via Stripe. ACH bank transfers may be available for Agency plans — contact support.',
+        a: 'All major credit and debit cards (Visa, Mastercard, Amex, Discover) through Stripe.',
       },
       {
         q: 'Are there discounts for annual billing?',
-        a: 'Yes — annual billing plans are available at a significant discount (approximately 20% off). These are shown on the Pricing page. For Agency teams or large volume, contact us for a custom quote.',
+        a: 'Yes. Annual billing costs about 20% less than paying monthly. Both prices are on the Pricing page. For Agency teams or large volume, contact us for a custom quote.',
       },
     ],
   },

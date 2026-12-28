@@ -147,7 +147,7 @@ export default function OutreachScripts() {
           </div>
           <h1 className="font-display text-4xl text-foreground">Outreach Scripts</h1>
           <p className="text-muted-foreground max-w-md mx-auto">
-            Proven scripts to move prospects from curious → signed up → paying.
+            Scripts to move prospects from curious → signed up → paying.
             Copy, paste, and customize with your name and lead details.
           </p>
         </div>

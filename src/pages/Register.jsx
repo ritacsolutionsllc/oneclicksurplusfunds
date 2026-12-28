@@ -49,7 +49,7 @@ export default function Register() {
         base44.auth.setToken(result.access_token);
       }
       const dest = safeReturnTo();
-      window.location.href = dest === "/" ? "/dashboard" : dest;
+      window.location.href = dest === "/" ? "/onboarding" : dest;
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {

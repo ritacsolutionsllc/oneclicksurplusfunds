@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'Can I cancel anytime?',
-    a: 'Yes. All Starter and Pro plans are managed through Stripe and can be cancelled from your billing portal. Pro monthly includes a 14-day trial; annual plans include a 7-day trial.',
+    a: 'Yes. Paid plans are managed through Stripe and can be cancelled from Billing. Every paid plan starts with a 7-day free trial.',
   },
   {
     q: 'Do you provide skip tracing?',

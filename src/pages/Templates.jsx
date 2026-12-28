@@ -58,7 +58,7 @@ export default function Templates() {
             </div>
             <Link to="/upgrade">
               <Button className="gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Start 14-day trial
+                <Sparkles className="w-3.5 h-3.5" /> Start 7-day trial
               </Button>
             </Link>
           </Card>
