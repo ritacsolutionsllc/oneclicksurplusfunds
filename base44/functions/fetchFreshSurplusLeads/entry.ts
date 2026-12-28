@@ -84,6 +84,29 @@ function makeHash(lead) {
   return (h >>> 0).toString(16);
 }
 
+// ─── REPEAT CHECK (same list entry, number read differently) ─────────────────
+
+// A lead with a sale date is keyed by amount (in cents) + date; one without, by amount + owner.
+// Stored leads are indexed under both, because either reading may be missing the date.
+function repeatKeys(l) {
+  const cents = Math.round(Number(l.surplus_amount ?? l.amount ?? 0) * 100);
+  if (!cents) return [];
+  const owner = String(l.owner_name || '').toUpperCase().replace(/[^A-Z]/g, '');
+  return [
+    ...(l.sale_date ? [`d|${cents}|${String(l.sale_date).slice(0, 10)}`] : []),
+    ...(owner ? [`o|${cents}|${owner}`] : []),
+  ];
+}
+
+// Uses up one stored lead that matches this row. Returns false when none is left.
+function useStored(counts, lead) {
+  const keys = repeatKeys(lead);
+  const hit = keys.find((k) => k.startsWith(lead.sale_date ? 'd|' : 'o|') && counts.get(k) > 0);
+  if (!hit) return false;
+  for (const k of keys) if (counts.get(k) > 0) counts.set(k, counts.get(k) - 1);
+  return true;
+}
+
 // ─── CONTENT HASH (for change detection) ─────────────────────────────────────
 
 function hashContent(text) {
@@ -807,20 +830,34 @@ async function processSource(base44, monitor, now) {
     // De-duplication: load this county's existing hashes once (entities have no unique
     // constraint), then de-dupe in memory — one query per 5,000 leads instead of one per row.
     const knownHashes = new Set();
+    // The AI can read a parcel/case number differently each time a list is re-read, which
+    // changes the hash. So also count the leads already stored per amount + sale date, and
+    // only insert what the document holds beyond that count. Counting (rather than blocking
+    // every match) keeps genuine cases where one owner has several parcels at one amount.
+    const storedCounts = new Map();
     for (let skip = 0; ; skip += 5000) {
       const page = await base44.asServiceRole.entities.SurplusLead.filter({ county_slug: monitor.county_slug }, '-created_date', 5000, skip);
-      page.forEach((l) => l.dedupe_hash && knownHashes.add(l.dedupe_hash));
+      page.forEach((l) => {
+        if (l.dedupe_hash) knownHashes.add(l.dedupe_hash);
+        for (const k of repeatKeys(l)) storedCounts.set(k, (storedCounts.get(k) || 0) + 1);
+      });
       if (page.length < 5000) break;
     }
 
     const toInsert = [];
     let remaining = 0;
+    // First pass: exact matches use up their stored lead, so they can't hide a new row.
+    const unmatched = [];
     for (const raw of rawLeads) {
       const lead = normalizeLead(raw, monitor);
       if (!isValidLead(lead) || !lead.surplus_amount) continue;
       const dedupe_hash = makeHash(lead);
-      if (knownHashes.has(dedupe_hash)) { dupes++; continue; }
+      if (knownHashes.has(dedupe_hash)) { dupes++; useStored(storedCounts, lead); continue; }
       knownHashes.add(dedupe_hash);
+      unmatched.push({ lead, dedupe_hash });
+    }
+    for (const { lead, dedupe_hash } of unmatched) {
+      if (useStored(storedCounts, lead)) { dupes++; continue; }
       if (toInsert.length >= MAX_NEW_LEADS_PER_MONITOR_RUN) { remaining++; continue; }
       const score = scoreLead(lead, confidence, method);
       toInsert.push({
