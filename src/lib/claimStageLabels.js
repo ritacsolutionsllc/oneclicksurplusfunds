@@ -69,3 +69,93 @@ export function legacyStatusToStage(status) {
     default:            return 'new_intake';
   }
 }
+
+// Stage names used before the 18-stage pipeline. Some saved claims still carry them.
+const RETIRED_STAGES = {
+  intake: 'new_intake',
+  researching: 'county_selected',
+  outreach: 'docs_in_progress',
+  packet_prep: 'packet_generated',
+  submitted: 'submitted_to_county',
+  awaiting_response: 'county_review',
+  closed_lost: 'closed',
+};
+
+/** Translate a retired stage name into its current one. */
+export function normalizeStage(stage) {
+  return RETIRED_STAGES[stage] || stage;
+}
+
+const ENDED_STAGES = ['paid', 'closed', 'expired', 'denied'];
+const ENDED_STATUSES = ['paid', 'closed', 'rejected'];
+
+/**
+ * The stage a claim is really in. `new_intake` is the field default, so a claim
+ * still on it falls back to its status, and an ended status always wins.
+ */
+export function currentStage(claim) {
+  const stage = normalizeStage(claim?.claim_stage);
+  if (ENDED_STAGES.includes(stage)) return stage;
+  if (!stage || stage === 'new_intake' || ENDED_STATUSES.includes(claim?.status)) {
+    return legacyStatusToStage(claim?.status);
+  }
+  return stage;
+}
+
+const STAGE_STATUS = {
+  docs_in_progress: 'in_progress',
+  docs_ready: 'in_progress',
+  packet_generated: 'in_progress',
+  sent_for_signature: 'in_progress',
+  ready_to_submit: 'in_progress',
+  submitted_to_county: 'submitted',
+  county_review: 'submitted',
+  county_info_requested: 'submitted',
+  approved: 'submitted',
+  payment_pending: 'submitted',
+  paid: 'paid',
+  denied: 'rejected',
+  closed: 'closed',
+  expired: 'closed',
+};
+
+/** Fields to save when a claim changes stage, so stage and status never disagree. */
+export function stageUpdate(stage) {
+  return { claim_stage: stage, status: STAGE_STATUS[stage] || 'open' };
+}
+
+// Which working guide (checklist, suggested action, lessons) fits each stage.
+const STAGE_GUIDE = {
+  new_intake: 'intake',
+  claimant_qualified: 'researching',
+  county_selected: 'researching',
+  requirements_generated: 'researching',
+  docs_in_progress: 'outreach',
+  sent_for_signature: 'outreach',
+  docs_ready: 'packet_prep',
+  packet_generated: 'packet_prep',
+  ready_to_submit: 'packet_prep',
+  submitted_to_county: 'submitted',
+  county_review: 'awaiting_response',
+  county_info_requested: 'awaiting_response',
+  approved: 'approved',
+  payment_pending: 'approved',
+  paid: 'paid',
+  closed: 'closed_lost',
+  expired: 'closed_lost',
+  denied: 'closed_lost',
+};
+
+export function stageGuide(stage) {
+  return STAGE_GUIDE[normalizeStage(stage)] || 'intake';
+}
+
+/** The next stage in the normal order, or null when the claim has ended. */
+export function nextStage(stage) {
+  if (ENDED_STAGES.includes(stage)) return null;
+  if (stage === 'county_review') return 'approved';
+  if (stage === 'county_info_requested') return 'county_review';
+  if (stage === 'approved') return 'payment_pending';
+  const i = CLAIM_STAGES.findIndex((s) => s.value === stage);
+  return i >= 0 ? CLAIM_STAGES[i + 1].value : null;
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { isActiveClaim } from '@/lib/dashboardQueues';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -31,7 +32,7 @@ export default function RecommendedNextCard({ user, claims = [] }) {
 
   // Pick freshest non-closed claim as the signal.
   const activeClaim = [...claims]
-    .filter((c) => !['paid', 'closed_lost', 'closed'].includes(c.claim_stage || c.status))
+    .filter(isActiveClaim)
     .sort((a, b) => new Date(b.updated_date || b.created_date) - new Date(a.updated_date || a.created_date))[0];
 
   const recommendedLessons = activeClaim

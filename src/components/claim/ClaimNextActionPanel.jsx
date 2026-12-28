@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Zap, AlertTriangle, Clock, FileWarning, Flame, Check, Pencil } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
 import { toast } from 'sonner';
-import { CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, currentStage, stageGuide } from '@/lib/claimStageLabels';
 import { logActivity } from '@/lib/activityLogger';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
@@ -37,9 +37,9 @@ export default function ClaimNextActionPanel({ claim }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(claim?.next_action || '');
 
-  const stage = claim?.claim_stage || legacyStatusToStage(claim?.status);
+  const stage = currentStage(claim);
   const priority = claim?.priority || 'medium';
-  const nextAction = claim?.next_action || STAGE_SUGGESTION[stage] || 'Set the next action for this claim';
+  const nextAction = claim?.next_action || STAGE_SUGGESTION[stageGuide(stage)];
   const hasOwnAction = !!claim?.next_action;
 
   // Deadline math

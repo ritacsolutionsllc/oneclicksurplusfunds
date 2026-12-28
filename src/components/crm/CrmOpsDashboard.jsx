@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Clock, Send, CheckCircle2, FileWarning, TrendingUp, XCircle } from 'lucide-react';
 import { getDeadlineRisk, sortByDeadlineUrgency } from '@/lib/deadlineEngine';
-import { CLAIM_STAGE_LABEL } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, currentStage } from '@/lib/claimStageLabels';
 import { format } from 'date-fns';
 import DeadlineBadge from './DeadlineBadge';
 
@@ -37,7 +37,7 @@ export default function CrmOpsDashboard() {
     queryFn: () => base44.entities.ClaimDeficiency.filter({ resolved: false }, '-created_date', 50),
   });
 
-  const activeClaims = claims.filter(c => !['paid', 'closed', 'expired'].includes(c.claim_stage));
+  const activeClaims = claims.filter(c => !['paid', 'closed', 'expired'].includes(currentStage(c)));
   const dueSoon = activeClaims.filter(c => {
     if (!c.deadline_date) return false;
     const { daysLeft } = getDeadlineRisk(c.deadline_date);
@@ -49,15 +49,15 @@ export default function CrmOpsDashboard() {
     return daysLeft !== null && daysLeft < 0;
   });
   const missingDocs = activeClaims.filter(c => (c.missing_docs_count || 0) > 0);
-  const awaitingCounty = claims.filter(c => ['submitted_to_county', 'county_review'].includes(c.claim_stage));
+  const awaitingCounty = claims.filter(c => ['submitted_to_county', 'county_review'].includes(currentStage(c)));
   const deficiencyOpen = deficiencies.length;
-  const approvedPending = claims.filter(c => ['approved', 'payment_pending'].includes(c.claim_stage));
-  const paid = claims.filter(c => c.claim_stage === 'paid');
-  const denied = claims.filter(c => c.claim_stage === 'denied');
+  const approvedPending = claims.filter(c => ['approved', 'payment_pending'].includes(currentStage(c)));
+  const paid = claims.filter(c => currentStage(c) === 'paid');
+  const denied = claims.filter(c => currentStage(c) === 'denied');
 
   const stageGroups = {};
   for (const c of activeClaims) {
-    const s = c.claim_stage || 'new_intake';
+    const s = currentStage(c);
     stageGroups[s] = (stageGroups[s] || 0) + 1;
   }
 
@@ -95,7 +95,7 @@ export default function CrmOpsDashboard() {
                     <div className="text-xs text-muted-foreground">{c.county_name}, {c.state}</div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <span className="text-xs text-muted-foreground hidden sm:block">{CLAIM_STAGE_LABEL[c.claim_stage] || c.claim_stage}</span>
+                    <span className="text-xs text-muted-foreground hidden sm:block">{CLAIM_STAGE_LABEL[currentStage(c)]}</span>
                     <DeadlineBadge deadlineDate={c.deadline_date} />
                   </div>
                 </Link>

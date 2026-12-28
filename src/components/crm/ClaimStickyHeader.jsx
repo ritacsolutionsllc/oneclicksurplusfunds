@@ -1,11 +1,11 @@
 import React from 'react';
 import { MapPin, User, AlertTriangle, Send, ClipboardCheck, UserCheck } from 'lucide-react';
 import DeadlineBadge, { FollowUpBadge, StageBadge } from './DeadlineBadge';
-import { CLAIM_STAGE_LABEL, getStageGroup, STAGE_GROUP_COLORS } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, currentStage, getStageGroup, STAGE_GROUP_COLORS } from '@/lib/claimStageLabels';
 import { formatCurrency } from '@/lib/plan';
 
 export default function ClaimStickyHeader({ claim }) {
-  const stage = claim.claim_stage || 'new_intake';
+  const stage = currentStage(claim);
   const group = getStageGroup(stage);
   const groupColors = STAGE_GROUP_COLORS[group];
 

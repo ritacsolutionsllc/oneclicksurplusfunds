@@ -26,6 +26,7 @@ import ClaimWizard from '@/components/workspace/ClaimWizard';
 import ClaimInboxViews from '@/components/workspace/ClaimInboxViews';
 import RecoveryVsFeesChart from '@/components/workspace/RecoveryVsFeesChart';
 import { filterClaimsByView } from '@/lib/dashboardQueues';
+import { currentStage } from '@/lib/claimStageLabels';
 import DeficiencyTracker from '@/components/workspace/DeficiencyTracker';
 import DocDueDateTracker from '@/components/workspace/DocDueDateTracker';
 import EmailTemplateLibrary from '@/components/workspace/EmailTemplateLibrary';
@@ -427,7 +428,7 @@ function ClaimStatusBadge({ claim }) {
   if (claim.claim_stage === 'sent_for_signature') {
     return <span className="text-[10px] tracking-widest uppercase px-2 py-0.5 rounded-full bg-warning-soft text-warning border border-warning-soft font-medium whitespace-nowrap">✍ Pending Sig.</span>;
   }
-  const stage = claim.claim_stage || claim.status;
+  const stage = currentStage(claim);
   const map = {
     new_intake:            ['bg-muted text-muted-foreground', 'New'],
     claimant_qualified:    ['bg-new-soft text-status-new border border-new-soft', 'Qualified'],

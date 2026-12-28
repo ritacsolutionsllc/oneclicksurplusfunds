@@ -1,3 +1,4 @@
+import { normalizeStage } from '@/lib/claimStageLabels';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -125,7 +126,7 @@ export default function ClaimantPortal() {
     );
   }
 
-  const stage = claim.claim_stage || 'new_intake';
+  const stage = normalizeStage(claim.claim_stage) || 'new_intake';
   const stageInfo = PORTAL_STAGES[stage] || PORTAL_STAGES['new_intake'];
   const nextSteps = NEXT_STEPS[stage] || [];
   const isComplete = stage === 'paid' || stage === 'closed';

@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { format } from 'date-fns';
-
-const ACTIVE_STATUSES = ['intake', 'researching', 'outreach', 'packet_prep', 'submitted', 'awaiting_response', 'approved'];
+import { isActiveClaim } from '@/lib/dashboardQueues';
 
 function escapeCsv(val) {
   if (val === null || val === undefined) return '';
@@ -49,7 +48,7 @@ export default function ExportClaimsButton({ claims = [], filterActive = false }
   function handleExport() {
     setLoading(true);
     try {
-      const toExport = filterActive ? claims.filter(c => ACTIVE_STATUSES.includes(c.status)) : claims;
+      const toExport = filterActive ? claims.filter(isActiveClaim) : claims;
       const csv = buildCsv(toExport);
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

@@ -1,7 +1,9 @@
 // Central mapping between in-app stages/tools and lesson slugs.
 // Keeps recommendation logic in one place so pages stay thin.
 
-// Default lesson recommendations per claim lifecycle stage.
+import { currentStage, stageGuide } from '@/lib/claimStageLabels';
+
+// Default lesson recommendations per working guide (see stageGuide).
 // First slug wins as the "next recommended" call-out.
 export const STAGE_TO_LESSON_SLUGS = {
   intake: ['claim-lifecycle', 'choosing-your-first-3-counties'],
@@ -47,14 +49,15 @@ export function pickFirstAvailableLesson(slugs = [], lessons = []) {
 
 // Pull lessons for a claim: priority is related_claim_stage match, then tool match.
 export function recommendedLessonsForClaim(claim, lessons = []) {
-  const stage = claim?.claim_stage || 'intake';
-  const slugs = STAGE_TO_LESSON_SLUGS[stage] || [];
+  const stage = currentStage(claim);
+  const guide = stageGuide(stage);
+  const slugs = STAGE_TO_LESSON_SLUGS[guide] || [];
   const matched = slugs
     .map((s) => lessons.find((l) => l.slug === s))
     .filter(Boolean);
 
   // Add any lesson explicitly tagged to this stage.
-  const tagged = lessons.filter((l) => l.related_claim_stage === stage && !matched.includes(l));
+  const tagged = lessons.filter((l) => [stage, guide].includes(l.related_claim_stage) && !matched.includes(l));
   return [...matched, ...tagged].slice(0, 4);
 }
 

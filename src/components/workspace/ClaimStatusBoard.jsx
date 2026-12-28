@@ -8,12 +8,14 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { Calendar, AlertTriangle, Flame, CheckCircle2, Layers, Columns3 } from 'lucide-react';
 import { trackEvent, EVENTS } from '@/lib/analytics';
+import MoveClaimSelect from '@/components/workspace/MoveClaimSelect';
 import {
   CLAIM_STAGES,
   CLAIM_PHASES,
   STAGE_TONES,
   groupClaimsByStage,
   groupClaimsByPhase,
+  columnMove,
 } from '@/lib/claimStages';
 
 const URGENCY_STYLES = {
@@ -55,9 +57,8 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
     try { localStorage.setItem(VIEW_STORAGE_KEY, next); } catch { /* storage unavailable */ }
   };
 
-  const updateStatus = useMutation({
-    mutationFn: ({ id, status, extras = {} }) =>
-      base44.entities.Claim.update(id, { status, ...extras }),
+  const moveMutation = useMutation({
+    mutationFn: ({ id, update }) => base44.entities.Claim.update(id, update),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['claims'] }),
     onError: () => {
       toast.error('Could not update claim');
@@ -87,28 +88,15 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
     const destColumn = active.columns.find((c) => c.id === toColumnId);
     if (!destColumn) return;
     const sourceColumn = active.columns.find((c) => c.id === fromColumnId);
-    const newStatus = destColumn.targetStatus;
+    const update = columnMove(localClaims.find((c) => c.id === claimId), destColumn);
 
-    // Stamp the milestone dates the status alone can't express.
-    const claim = localClaims.find((c) => c.id === claimId);
-    const extras = {};
-    const reachesSubmission = ['filed', 'submission'].includes(destColumn.id);
-    if (reachesSubmission && !claim?.filed_date) {
-      extras.filed_date = new Date().toISOString().slice(0, 10);
-    }
-    if (destColumn.id === 'recovered') {
-      extras.paid_date = new Date().toISOString().slice(0, 10);
-    }
-
-    setLocalClaims((prev) => prev.map((c) =>
-      c.id === claimId ? { ...c, status: newStatus, ...extras } : c
-    ));
-    updateStatus.mutate({ id: claimId, status: newStatus, extras });
+    setLocalClaims((prev) => prev.map((c) => (c.id === claimId ? { ...c, ...update } : c)));
+    moveMutation.mutate({ id: claimId, update });
 
     trackEvent(EVENTS.CLAIM_STATUS_CHANGED, {
       claim_id: claimId,
       from_status: sourceColumn?.targetStatus,
-      to_status: newStatus,
+      to_status: update.status,
       via: `claim_board_${method}_${view}`,
     });
     toast.success(
@@ -326,17 +314,12 @@ function ClaimCard({ provided, isDragging, item, stage, showSubStage, columns, o
           ) : null}
         </div>
       </Link>
-      {/* Same move as dragging, for keyboard, screen reader, and touch users */}
-      <select
-        aria-label={`Move ${claim.owner_name || 'claim'} to`}
-        value={stage.id}
-        onChange={(e) => onMove(claim.id, stage.id, e.target.value, 'menu')}
-        className="mt-2 w-full h-8 rounded-md border border-border bg-card px-2 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {columns.map((c) => (
-          <option key={c.id} value={c.id}>{c.id === stage.id ? `In ${c.title}` : `Move to ${c.title}`}</option>
-        ))}
-      </select>
+      <MoveClaimSelect
+        claim={claim}
+        columns={columns}
+        columnId={stage.id}
+        onMove={(toId) => onMove(claim.id, stage.id, toId, 'menu')}
+      />
     </div>
   );
 }

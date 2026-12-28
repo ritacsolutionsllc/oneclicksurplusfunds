@@ -4,28 +4,19 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { formatCurrency } from '@/lib/plan';
-import { legacyStatusToStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGES, columnMove, getClaimStageId } from '@/lib/claimStages';
+import MoveClaimSelect from '@/components/workspace/MoveClaimSelect';
 import { toast } from 'sonner';
 import { trackEvent, EVENTS } from '@/lib/analytics';
 
-// Stage columns shown on the dashboard kanban. Dragging into a column
-// updates the claim's claim_stage to the column's stage value.
-const COLUMNS = [
-  { id: 'intake', title: 'Intake', stages: ['intake'] },
-  { id: 'researching', title: 'Research', stages: ['researching'] },
-  { id: 'outreach', title: 'Outreach', stages: ['outreach'] },
-  { id: 'packet_prep', title: 'Signing', stages: ['packet_prep'] },
-  { id: 'submitted', title: 'Submitted', stages: ['submitted', 'awaiting_response', 'approved'] },
-  { id: 'paid', title: 'Paid', stages: ['paid'] },
-];
-
-export default function ClaimsStageKanban({ claims }) {
+// Same six columns and move rules as the workspace board.
+export default function ClaimsStageKanban({ claims, agreements = [] }) {
   const qc = useQueryClient();
   const [localClaims, setLocalClaims] = useState(claims);
   useEffect(() => { setLocalClaims(claims); }, [claims]);
 
-  const updateStage = useMutation({
-    mutationFn: ({ id, stage }) => base44.entities.Claim.update(id, { claim_stage: stage }),
+  const moveMutation = useMutation({
+    mutationFn: ({ id, update }) => base44.entities.Claim.update(id, update),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['claims'] }),
     onError: () => {
       toast.error('Could not update claim stage');
@@ -34,44 +25,42 @@ export default function ClaimsStageKanban({ claims }) {
   });
 
   const grouped = useMemo(() => {
-    const g = Object.fromEntries(COLUMNS.map((c) => [c.id, []]));
-    for (const c of localClaims) {
-      const stage = c.claim_stage || legacyStatusToStage(c.status);
-      const col = COLUMNS.find((col) => col.stages.includes(stage));
-      if (col) g[col.id].push(c);
-    }
+    const g = Object.fromEntries(CLAIM_STAGES.map((c) => [c.id, []]));
+    for (const c of localClaims) g[getClaimStageId(c, agreements)].push(c);
     return g;
-  }, [localClaims]);
+  }, [localClaims, agreements]);
 
-  const onDragEnd = (result) => {
-    const { source, destination, draggableId } = result;
-    if (!destination) return;
-    if (source.droppableId === destination.droppableId) return;
-
-    const newStage = destination.droppableId;
-    setLocalClaims((prev) => prev.map((c) => (c.id === draggableId ? { ...c, claim_stage: newStage } : c)));
-    updateStage.mutate({ id: draggableId, stage: newStage });
+  const moveClaim = (claimId, fromId, toId, method) => {
+    if (fromId === toId) return;
+    const column = CLAIM_STAGES.find((c) => c.id === toId);
+    const update = columnMove(localClaims.find((c) => c.id === claimId), column);
+    setLocalClaims((prev) => prev.map((c) => (c.id === claimId ? { ...c, ...update } : c)));
+    moveMutation.mutate({ id: claimId, update });
     trackEvent(EVENTS.CLAIM_STATUS_CHANGED, {
-      claim_id: draggableId,
-      from_status: source.droppableId,
-      to_status: newStage,
-      via: 'dashboard_kanban_drag',
+      claim_id: claimId,
+      from_status: fromId,
+      to_status: toId,
+      via: `dashboard_kanban_${method}`,
     });
-    toast.success(`Moved to ${COLUMNS.find((c) => c.id === newStage)?.title}`);
+    toast.success(`Moved to ${column.title}`);
+  };
+
+  const onDragEnd = ({ source, destination, draggableId }) => {
+    if (destination) moveClaim(draggableId, source.droppableId, destination.droppableId, 'drag');
   };
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
-        {COLUMNS.map((col) => (
-          <KanbanColumn key={col.id} column={col} claims={grouped[col.id]} />
+        {CLAIM_STAGES.map((col) => (
+          <KanbanColumn key={col.id} column={col} claims={grouped[col.id]} onMove={moveClaim} />
         ))}
       </div>
     </DragDropContext>
   );
 }
 
-function KanbanColumn({ column, claims }) {
+function KanbanColumn({ column, claims, onMove }) {
   const total = claims.reduce((sum, c) => sum + (c.amount || 0), 0);
   return (
     <div className="bg-muted/30 rounded-xl border border-border flex flex-col min-h-[280px] w-64 flex-shrink-0">
@@ -105,6 +94,12 @@ function KanbanColumn({ column, claims }) {
                       </div>
                       <div className="font-medium text-sm mt-2">{c.amount ? formatCurrency(c.amount) : '—'}</div>
                     </Link>
+                    <MoveClaimSelect
+                      claim={c}
+                      columns={CLAIM_STAGES}
+                      columnId={column.id}
+                      onMove={(toId) => onMove(c.id, column.id, toId, 'menu')}
+                    />
                   </div>
                 )}
               </Draggable>

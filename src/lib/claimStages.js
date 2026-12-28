@@ -4,6 +4,7 @@
 
 import { differenceInCalendarDays } from 'date-fns';
 import { getClaimProgress } from '@/lib/claimProgress';
+import { normalizeStage, stageUpdate } from '@/lib/claimStageLabels';
 
 export const CLAIM_STAGES = [
   {
@@ -13,6 +14,7 @@ export const CLAIM_STAGES = [
     description: 'Verifying property, owner, and county rules',
     tone: 'info',
     targetStatus: 'open',
+    targetStage: 'county_selected',
     // New-pipeline stages that map to this Kanban column
     mappedStages: ['new_intake', 'claimant_qualified', 'county_selected', 'requirements_generated'],
   },
@@ -23,6 +25,7 @@ export const CLAIM_STAGES = [
     description: 'Reaching out to the claimant',
     tone: 'new',
     targetStatus: 'in_progress',
+    targetStage: 'docs_in_progress',
     mappedStages: ['docs_in_progress', 'docs_ready', 'sent_for_signature'],
   },
   {
@@ -32,6 +35,7 @@ export const CLAIM_STAGES = [
     description: 'Fee agreement sent or signed',
     tone: 'teal',
     targetStatus: 'in_progress',
+    targetStage: 'packet_generated',
     mappedStages: ['packet_generated', 'ready_to_submit'],
   },
   {
@@ -41,6 +45,7 @@ export const CLAIM_STAGES = [
     description: 'Claim packet submitted to county',
     tone: 'warning',
     targetStatus: 'submitted',
+    targetStage: 'submitted_to_county',
     mappedStages: ['submitted_to_county', 'county_review', 'county_info_requested'],
   },
   {
@@ -50,6 +55,7 @@ export const CLAIM_STAGES = [
     description: 'Submitted and waiting on disbursement',
     tone: 'warning',
     targetStatus: 'submitted',
+    targetStage: 'payment_pending',
     mappedStages: ['approved', 'payment_pending'],
   },
   {
@@ -59,6 +65,7 @@ export const CLAIM_STAGES = [
     description: 'Funds disbursed — claim closed',
     tone: 'success',
     targetStatus: 'paid',
+    targetStage: 'paid',
     mappedStages: ['paid', 'closed', 'expired', 'denied'],
   },
 ];
@@ -74,9 +81,11 @@ export const STAGE_TONES = {
 // Given a claim and its agreements, decide which Kanban stage bucket it belongs in.
 export function getClaimStageId(claim, agreements = []) {
   // Use new claim_stage if set, map to Kanban column via mappedStages
-  if (claim.claim_stage && claim.claim_stage !== 'new_intake') {
+  if (claim.status === 'paid') return 'recovered';
+  const stage = normalizeStage(claim.claim_stage);
+  if (stage && stage !== 'new_intake') {
     for (const s of CLAIM_STAGES) {
-      if (s.mappedStages?.includes(claim.claim_stage)) return s.id;
+      if (s.mappedStages?.includes(stage)) return s.id;
     }
   }
 
@@ -94,6 +103,19 @@ export function getClaimStageId(claim, agreements = []) {
   if (hasSentOrSigned || hasSigned) return 'agreement';
   if (hasAgreement || claim.status === 'in_progress') return 'outreach';
   return 'research';
+}
+
+/**
+ * Fields to save when a claim is moved to a board column (stage or phase).
+ * Stage and status change together: the board reads the stage first, so saving
+ * only the status would send the card back to its old column.
+ */
+export function columnMove(claim, column) {
+  const today = new Date().toISOString().slice(0, 10);
+  const update = stageUpdate(column.targetStage);
+  if (['filed', 'submission'].includes(column.id) && !claim?.filed_date) update.filed_date = today;
+  if (column.id === 'recovered') update.paid_date = today;
+  return update;
 }
 
 // Groups claims into stage buckets and pre-computes per-claim deadline urgency.
@@ -147,6 +169,7 @@ export const CLAIM_PHASES = [
     description: 'Verifying property, owner, and county rules',
     tone: 'info',
     targetStatus: 'open',
+    targetStage: 'county_selected',
     stageIds: ['research'],
   },
   {
@@ -156,6 +179,7 @@ export const CLAIM_PHASES = [
     description: 'Reaching the claimant, agreement out for signature',
     tone: 'new',
     targetStatus: 'in_progress',
+    targetStage: 'docs_in_progress',
     stageIds: ['outreach', 'agreement'],
   },
   {
@@ -165,6 +189,7 @@ export const CLAIM_PHASES = [
     description: 'Filed with the county and awaiting payout',
     tone: 'warning',
     targetStatus: 'submitted',
+    targetStage: 'submitted_to_county',
     stageIds: ['filed', 'awaiting'],
   },
   {
@@ -174,6 +199,7 @@ export const CLAIM_PHASES = [
     description: 'Funds disbursed — claim closed',
     tone: 'success',
     targetStatus: 'paid',
+    targetStage: 'paid',
     stageIds: ['recovered'],
   },
 ];

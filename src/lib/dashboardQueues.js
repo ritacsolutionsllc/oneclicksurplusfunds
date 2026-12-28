@@ -2,16 +2,18 @@
 // Reads directly from Claim, Task, ClaimDocument, SurplusLead, Activity.
 
 import { differenceInCalendarDays, startOfWeek, isAfter } from 'date-fns';
-import { legacyStatusToStage } from '@/lib/claimStageLabels';
+import { currentStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGES } from '@/lib/claimStages';
 
 // --- stage helpers -----------------------------------------------------------
 
-export function effectiveStage(claim) {
-  return claim?.claim_stage || legacyStatusToStage(claim?.status);
-}
+export const effectiveStage = currentStage;
 
-const ACTIVE_STAGES = ['intake', 'researching', 'outreach', 'packet_prep', 'submitted', 'awaiting_response', 'approved'];
-const CLOSED_STAGES = ['paid', 'closed_lost'];
+// Inbox views share their stage groups with the claim board, so both agree.
+const stagesIn = (...columnIds) =>
+  CLAIM_STAGES.filter((c) => columnIds.includes(c.id)).flatMap((c) => c.mappedStages);
+
+const ACTIVE_STAGES = stagesIn('research', 'outreach', 'agreement', 'filed', 'awaiting');
 
 export function isActiveClaim(claim) {
   return ACTIVE_STAGES.includes(effectiveStage(claim));
@@ -72,7 +74,7 @@ export function buildLeadsReadyToConvert(leads = []) {
 export function buildAwaitingResponseQueue(claims = []) {
   const today = new Date();
   return claims
-    .filter((c) => ['submitted', 'awaiting_response'].includes(effectiveStage(c)))
+    .filter((c) => stagesIn('filed').includes(effectiveStage(c)))
     .map((c) => ({
       claim: c,
       daysSinceFiled: c.filed_date ? differenceInCalendarDays(today, new Date(c.filed_date)) : null,
@@ -106,10 +108,10 @@ export function computeConversionMetrics({ leads = [], claims = [], activities =
 
 export const INBOX_VIEWS = [
   { id: 'all_active', label: 'All active', stages: ACTIVE_STAGES },
-  { id: 'researching', label: 'Researching', stages: ['intake', 'researching'] },
-  { id: 'outreach', label: 'Outreach', stages: ['outreach'] },
-  { id: 'packet_prep', label: 'Packet prep', stages: ['packet_prep'] },
-  { id: 'submitted', label: 'Submitted', stages: ['submitted', 'awaiting_response', 'approved'] },
+  { id: 'researching', label: 'Researching', stages: stagesIn('research') },
+  { id: 'outreach', label: 'Outreach', stages: stagesIn('outreach') },
+  { id: 'packet_prep', label: 'Packet prep', stages: stagesIn('agreement') },
+  { id: 'submitted', label: 'Submitted', stages: stagesIn('filed', 'awaiting') },
   { id: 'paid', label: 'Paid', stages: ['paid'] },
   { id: 'at_risk', label: 'At risk', stages: null /* computed */ },
 ];

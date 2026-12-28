@@ -39,7 +39,7 @@ export async function convertLeadToClaim({ lead, county, overrides = {}, user })
     parcel_id: overrides.parcel_id || lead.parcel_id || '',
     amount: overrides.amount ?? lead.surplus_amount ?? null,
     deadline_date: overrides.deadline_date || lead.deadline_date || null,
-    claim_stage: 'intake',
+    claim_stage: 'new_intake',
     priority: overrides.priority || 'medium',
     lead_id: lead.id,
     notes: overrides.notes || lead.notes || '',

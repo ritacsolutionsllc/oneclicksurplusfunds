@@ -10,7 +10,7 @@ import { Search, Users, FileText, LayoutDashboard, Plus } from 'lucide-react';
 import ClaimDocVerificationBadge from '@/components/crm/ClaimDocVerificationBadge';
 import DeadlineBadge, { StageBadge } from '@/components/crm/DeadlineBadge';
 import CrmOpsDashboard from '@/components/crm/CrmOpsDashboard';
-import { CLAIM_STAGE_LABEL, getStageGroup } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, currentStage, getStageGroup } from '@/lib/claimStageLabels';
 import { formatCurrency } from '@/lib/plan';
 import { format } from 'date-fns';
 import MobileSelect from '@/components/common/MobileSelect';
@@ -71,7 +71,7 @@ export default function Crm() {
 
   const filteredClaims = useMemo(() => {
     return claims.filter(c => {
-      if (stageFilter && c.claim_stage !== stageFilter) return false;
+      if (stageFilter && currentStage(c) !== stageFilter) return false;
       if (stateFilter && c.state !== stateFilter) return false;
       if (search) {
         const q = search.toLowerCase();
@@ -152,7 +152,7 @@ export default function Crm() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {filteredClaims.map(c => {
-                      const group = getStageGroup(c.claim_stage || 'new_intake');
+                      const group = getStageGroup(currentStage(c));
                       return (
                         <tr key={c.id} className="hover:bg-muted/20 cursor-pointer" onClick={() => window.location.href = `/workspace/${c.id}`}>
                           <td className="px-4 py-3">
@@ -161,7 +161,7 @@ export default function Crm() {
                           </td>
                           <td className="px-4 py-3 text-muted-foreground">{c.county_name}{c.state ? `, ${c.state}` : ''}</td>
                           <td className="px-4 py-3">
-                            <StageBadge stage={group} label={CLAIM_STAGE_LABEL[c.claim_stage] || c.claim_stage || 'Intake'} />
+                            <StageBadge stage={group} label={CLAIM_STAGE_LABEL[currentStage(c)]} />
                           </td>
                           <td className="px-4 py-3 font-medium">{c.amount ? formatCurrency(c.amount) : '—'}</td>
                           <td className="px-4 py-3">

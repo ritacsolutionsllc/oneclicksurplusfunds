@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, Clock, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { currentStage } from '@/lib/claimStageLabels';
 
 const STAGES = [
   { key: 'new_intake',             label: 'Intake',        desc: 'Claim created' },
@@ -17,18 +18,19 @@ const STAGES = [
 
 const STAGE_ORDER = STAGES.map((s) => s.key);
 
+// Stages without their own step count as the step they belong to.
+const STEP_FOR_STAGE = {
+  county_selected: 'claimant_qualified',
+  docs_ready: 'docs_in_progress',
+  sent_for_signature: 'packet_generated',
+  county_info_requested: 'county_review',
+  payment_pending: 'approved',
+  closed: 'paid',
+};
+
 function getStageIndex(claim) {
-  const stage = claim.claim_stage || claim.status;
-  // Map legacy statuses
-  const legacyMap = {
-    open:        'new_intake',
-    in_progress: 'docs_in_progress',
-    submitted:   'submitted_to_county',
-    rejected:    'denied',
-    closed:      'paid',
-  };
-  const normalized = legacyMap[stage] || stage;
-  const idx = STAGE_ORDER.indexOf(normalized);
+  const stage = currentStage(claim);
+  const idx = STAGE_ORDER.indexOf(STEP_FOR_STAGE[stage] || stage);
   return idx >= 0 ? idx : 0;
 }
 

@@ -1,3 +1,4 @@
+import { currentStage } from '@/lib/claimStageLabels';
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -25,7 +26,7 @@ const STAGE_DAYS_TO_PAYOUT = {
 };
 
 function getDaysToClose(claim) {
-  const stage = claim.claim_stage || claim.status || 'new_intake';
+  const stage = currentStage(claim);
   return STAGE_DAYS_TO_PAYOUT[stage] ?? 120;
 }
 
@@ -57,7 +58,7 @@ const ACTIVE_STAGES = new Set([
   'ready_to_submit','submitted_to_county','county_review','county_info_requested',
   'approved','payment_pending',
 ]);
-function isActive(c) { return ACTIVE_STAGES.has(c.claim_stage) || ['open','in_progress','submitted'].includes(c.status); }
+function isActive(c) { return ACTIVE_STAGES.has(currentStage(c)); }
 
 function fmt(n) {
   if (!n) return '$0';

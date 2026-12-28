@@ -1,3 +1,4 @@
+import { stageUpdate } from '@/lib/claimStageLabels';
 import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -176,15 +177,15 @@ export default function ClaimOutcomePanel({ claim }) {
         {/* Quick actions */}
         <div className="mt-5 pt-4 border-t border-border flex flex-wrap gap-2">
           <Button size="sm" variant="outline"
-            onClick={() => { updateMutation.mutate({ outcome: 'approved_full', claim_stage: 'approved' }); }}>
+            onClick={() => { updateMutation.mutate({ outcome: 'approved_full', ...stageUpdate('approved') }); }}>
             <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-success" /> Mark Approved
           </Button>
           <Button size="sm" variant="outline"
-            onClick={() => { updateMutation.mutate({ outcome: 'paid', claim_stage: 'paid', paid_date: new Date().toISOString().slice(0, 10) }); }}>
+            onClick={() => { updateMutation.mutate({ outcome: 'paid', ...stageUpdate('paid'), paid_date: new Date().toISOString().slice(0, 10) }); }}>
             <DollarSign className="w-3.5 h-3.5 mr-1.5 text-success" /> Mark Paid
           </Button>
           <Button size="sm" variant="outline"
-            onClick={() => { updateMutation.mutate({ outcome: 'denied', claim_stage: 'denied' }); }}>
+            onClick={() => { updateMutation.mutate({ outcome: 'denied', ...stageUpdate('denied') }); }}>
             <XCircle className="w-3.5 h-3.5 mr-1.5 text-critical" /> Mark Denied
           </Button>
         </div>

@@ -7,7 +7,7 @@ import { MapPin, ArrowRight, Lightbulb } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLessonProgressMap } from '@/hooks/useLessonProgress';
 import { recommendedLessonsForClaim, recommendedPlaybookForClaim } from '@/lib/learnPlaybookLinks';
-import { CLAIM_STAGE_LABEL } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, currentStage } from '@/lib/claimStageLabels';
 import RelatedLessonsCard from '@/components/learn/RelatedLessonsCard';
 
 /**
@@ -34,7 +34,7 @@ export default function ClaimLearnHelp({ claim }) {
 
   if (relevant.length === 0 && !playbook) return null;
 
-  const stageLabel = CLAIM_STAGE_LABEL[claim?.claim_stage] || 'this stage';
+  const stageLabel = CLAIM_STAGE_LABEL[currentStage(claim)] || 'this stage';
 
   return (
     <div className="space-y-4">

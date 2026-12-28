@@ -1,7 +1,7 @@
 import React from 'react';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { CalendarClock, Flag, GitBranch } from 'lucide-react';
-import { CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, currentStage } from '@/lib/claimStageLabels';
 
 const PRIORITY_TONE = {
   urgent: 'text-critical bg-critical-soft border-critical-soft',
@@ -28,7 +28,7 @@ function Chip({ icon: Icon, label, value, tone }) {
 }
 
 export default function ClaimKeyFacts({ claim }) {
-  const stage = claim?.claim_stage || legacyStatusToStage(claim?.status);
+  const stage = currentStage(claim);
   const priority = claim?.priority || 'medium';
 
   let deadlineValue = 'Not set';

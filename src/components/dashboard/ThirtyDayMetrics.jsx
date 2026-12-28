@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { formatCurrency, ACTIVE_CLAIM_STATUSES } from '@/lib/plan';
+import { formatCurrency } from '@/lib/plan';
+import { isActiveClaim } from '@/lib/dashboardQueues';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { subDays, isAfter, format, startOfWeek } from 'date-fns';
 import { DollarSign, Activity, Percent } from 'lucide-react';
@@ -13,10 +14,7 @@ export default function ThirtyDayMetrics({ claims }) {
     const paidIn30 = claims.filter((c) => c.paid_date && isAfter(new Date(c.paid_date), cutoff));
     const recovered = paidIn30.reduce((s, c) => s + (c.paid_amount || c.amount || 0), 0);
 
-    const active = claims.filter((c) =>
-      ACTIVE_CLAIM_STATUSES.includes(c.status) ||
-      ['intake', 'researching', 'outreach', 'packet_prep', 'submitted', 'awaiting_response', 'approved'].includes(c.claim_stage)
-    );
+    const active = claims.filter(isActiveClaim);
 
     const createdIn30 = claims.filter((c) => c.created_date && isAfter(new Date(c.created_date), cutoff));
     const wonIn30 = paidIn30.length;

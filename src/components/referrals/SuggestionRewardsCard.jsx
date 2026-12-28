@@ -53,7 +53,7 @@ export default function SuggestionRewardsCard() {
             submit.mutate();
           }}
         >
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Suggestion title" maxLength={200} />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Suggestion title" aria-label="Suggestion title" maxLength={200} />
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the improvement and why it matters…" rows={5} maxLength={4000} />
           <Button type="submit" disabled={submit.isPending}>{submit.isPending ? 'Submitting…' : 'Submit suggestion'}</Button>
         </form>

@@ -22,11 +22,11 @@ export default function About() {
         <p>
           <strong>OneClick Surplus Funds</strong> is an end-to-end training and operations platform for the
           surplus-funds recovery business. When a property is sold at a tax or mortgage foreclosure
-          auction for more than the debt owed, the leftover money — the <em>surplus</em> — legally
-          belongs to the previous owner. In practice, that money sits in county accounts for months
+          auction for more than the debt owed, the leftover money — the <em>surplus</em> — can usually be
+          claimed by the former owner, heirs, or lienholders. In practice, that money sits in county accounts for months
           or years because owners never realize it's there. Our platform teaches recovery
-          professionals how to find those funds, locate the rightful claimant, and shepherd a
-          legally compliant claim through to a paid check.
+          professionals how to find those funds, locate the rightful claimant, and track a
+          claim through county review.
         </p>
         <p>
           We built this for two kinds of people. The first is the <strong>new recovery agent</strong> —

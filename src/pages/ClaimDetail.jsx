@@ -38,7 +38,7 @@ import { logActivity } from '@/lib/activityLogger';
 import { evaluateFeeCap } from '@/lib/feeCapRules';
 import { Checkbox } from '@/components/ui/checkbox';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
-import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGES, CLAIM_PRIORITIES, CLAIM_STAGE_LABEL, CLAIM_PRIORITY_LABEL, currentStage as getCurrentStage, stageUpdate } from '@/lib/claimStageLabels';
 import ClaimStickyHeader from '@/components/crm/ClaimStickyHeader';
 import ClaimantPanel from '@/components/crm/ClaimantPanel';
 import SubmissionPanel from '@/components/crm/SubmissionPanel';
@@ -94,11 +94,11 @@ export default function ClaimDetail() {
     },
   });
 
-  const currentStage = claim?.claim_stage || legacyStatusToStage(claim?.status);
+  const currentStage = getCurrentStage(claim);
 
   const handleStageChange = (next) => {
     if (next === currentStage) return;
-    updateMutation.mutate({ claim_stage: next });
+    updateMutation.mutate(stageUpdate(next));
     logActivity({
       claim_id: id,
       activity_type: 'stage_change',

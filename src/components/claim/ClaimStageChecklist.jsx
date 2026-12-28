@@ -5,14 +5,13 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Circle, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { CLAIM_STAGE_LABEL, legacyStatusToStage } from '@/lib/claimStageLabels';
+import { CLAIM_STAGE_LABEL, currentStage, nextStage, stageGuide, stageUpdate } from '@/lib/claimStageLabels';
 import { logActivity } from '@/lib/activityLogger';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
-// Per-stage checklist + the suggested next stage to advance to.
+// Checklist for each working guide (see stageGuide).
 const STAGE_PLAYBOOK = {
   intake: {
-    next: 'researching',
     title: 'Intake checklist',
     blurb: 'Confirm the basics before spending research time.',
     items: [
@@ -22,7 +21,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   researching: {
-    next: 'outreach',
     title: 'Researching checklist',
     blurb: 'Build a complete picture of the rightful claimant.',
     items: [
@@ -33,7 +31,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   outreach: {
-    next: 'packet_prep',
     title: 'Outreach checklist',
     blurb: 'Reach the claimant and secure agreement to proceed.',
     items: [
@@ -44,7 +41,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   packet_prep: {
-    next: 'submitted',
     title: 'Packet prep checklist',
     blurb: 'Assemble a clean, county-ready packet.',
     items: [
@@ -56,7 +52,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   submitted: {
-    next: 'awaiting_response',
     title: 'Submitted checklist',
     blurb: 'Track the filing and confirm receipt.',
     items: [
@@ -66,7 +61,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   awaiting_response: {
-    next: 'approved',
     title: 'Awaiting response checklist',
     blurb: 'Keep the file warm with the county.',
     items: [
@@ -76,7 +70,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   approved: {
-    next: 'paid',
     title: 'Approved checklist',
     blurb: 'Move from approval to funds in hand.',
     items: [
@@ -86,7 +79,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   paid: {
-    next: null,
     title: 'Paid — wrap-up checklist',
     blurb: 'Close the loop cleanly.',
     items: [
@@ -97,7 +89,6 @@ const STAGE_PLAYBOOK = {
     ],
   },
   closed_lost: {
-    next: null,
     title: 'Closed — debrief checklist',
     blurb: 'Capture lessons for the next claim.',
     items: [
@@ -111,25 +102,28 @@ const STAGE_PLAYBOOK = {
 export default function ClaimStageChecklist({ claim }) {
   const qc = useQueryClient();
   const { data: user } = useCurrentUser();
-  const stage = claim?.claim_stage || legacyStatusToStage(claim?.status);
-  const plan = STAGE_PLAYBOOK[stage] || STAGE_PLAYBOOK.intake;
+  const stage = currentStage(claim);
+  const guide = stageGuide(stage);
+  const plan = STAGE_PLAYBOOK[guide];
+  const next = nextStage(stage);
 
   const advance = useMutation({
-    mutationFn: (next) => base44.entities.Claim.update(claim.id, { claim_stage: next }),
-    onSuccess: (_res, next) => {
+    mutationFn: (to) => base44.entities.Claim.update(claim.id, stageUpdate(to)),
+    onSuccess: (_res, to) => {
       qc.invalidateQueries({ queryKey: ['claim', claim.id] });
       qc.invalidateQueries({ queryKey: ['claims'] });
       qc.invalidateQueries({ queryKey: ['activities', claim.id] });
       logActivity({
         claim_id: claim.id,
         activity_type: 'stage_change',
-        summary: `Stage: ${CLAIM_STAGE_LABEL[stage] || stage} → ${CLAIM_STAGE_LABEL[next] || next}`,
-        meta: { from: stage, to: next, via: 'checklist_advance' },
+        summary: `Stage: ${CLAIM_STAGE_LABEL[stage] || stage} → ${CLAIM_STAGE_LABEL[to] || to}`,
+        meta: { from: stage, to, via: 'checklist_advance' },
         actor_email: user?.email,
         actor_name: user?.full_name,
       });
-      toast.success(`Moved to ${CLAIM_STAGE_LABEL[next] || next}`);
+      toast.success(`Moved to ${CLAIM_STAGE_LABEL[to] || to}`);
     },
+    onError: () => toast.error('Could not update claim stage'),
   });
 
   return (
@@ -142,14 +136,14 @@ export default function ClaimStageChecklist({ claim }) {
           <h3 className="font-display text-xl mt-1.5">{plan.title}</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xl">{plan.blurb}</p>
         </div>
-        {plan.next && (
+        {next && (
           <Button
             size="sm"
             variant="outline"
-            onClick={() => advance.mutate(plan.next)}
+            onClick={() => advance.mutate(next)}
             disabled={advance.isPending}
           >
-            Move to {CLAIM_STAGE_LABEL[plan.next]} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+            Move to {CLAIM_STAGE_LABEL[next]} <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
           </Button>
         )}
       </div>
@@ -157,7 +151,7 @@ export default function ClaimStageChecklist({ claim }) {
       <ul className="mt-4 space-y-2.5">
         {plan.items.map((item, i) => (
           <li key={i} className="flex items-start gap-3 text-foreground/90">
-            {stage === 'paid' || stage === 'closed_lost' ? (
+            {guide === 'paid' || guide === 'closed_lost' ? (
               <CheckCircle2 className="w-5 h-5 text-success mt-0.5 flex-shrink-0" />
             ) : (
               <Circle className="w-5 h-5 text-muted-foreground/40 mt-0.5 flex-shrink-0" />

@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, isAgency, isPaid, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
 import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
+import { effectiveStage } from '@/lib/dashboardQueues';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
@@ -175,9 +176,12 @@ export default function Dashboard() {
           <div>
             <div className="flex items-end justify-between mb-5">
               <h2 className="font-display text-2xl">Claims pipeline</h2>
-              <span className="text-sm text-muted-foreground">Drag cards to update stage</span>
+              <span className="text-sm text-muted-foreground">Drag a card or use its menu to change stage</span>
             </div>
-            <ClaimsStageKanban claims={claims.filter((c) => (c.claim_stage || c.status) !== 'closed_lost' && c.status !== 'closed' && c.status !== 'rejected')} />
+            <ClaimsStageKanban
+              agreements={agreements}
+              claims={claims.filter((c) => !['closed', 'denied', 'expired'].includes(effectiveStage(c)))}
+            />
           </div>
         )}
 
