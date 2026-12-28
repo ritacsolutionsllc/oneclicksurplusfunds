@@ -38,7 +38,7 @@ export default function CountySuccessTable({ rows }) {
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter county…" className="pl-8 h-9 w-44" />
+            <Input aria-label="Filter counties" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter county…" className="pl-8 h-9 w-44" />
           </div>
         </div>
       </div>

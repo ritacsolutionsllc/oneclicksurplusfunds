@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, isAgency, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
+import { isPro, isAgency, isPaid, ACTIVE_CLAIM_STATUSES, PLAN_LABELS, formatCurrency, maxActiveClaims } from '@/lib/plan';
 import { computeOpsMetrics, statusBreakdown } from '@/lib/dashboardMetrics';
 import PageHeader from '@/components/common/PageHeader';
 import UpgradeCTA from '@/components/common/UpgradeCTA';

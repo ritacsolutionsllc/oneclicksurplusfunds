@@ -67,7 +67,7 @@ export default function NewLeadsIntakeQueue({ userIsPro }) {
             <p className="text-xs text-muted-foreground">Fresh leads — auto-updates as they arrive</p>
           </div>
         </div>
-        <button onClick={() => fetchLeads(true)} className="text-muted-foreground hover:text-foreground transition-colors p-1">
+        <button type="button" aria-label="Refresh leads" onClick={() => fetchLeads(true)} className="text-muted-foreground hover:text-foreground transition-colors p-1">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>

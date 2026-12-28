@@ -120,7 +120,7 @@ export default function CountyPerformanceView({ claims }) {
             ))}
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search county…" className="pl-8 h-8 w-36 text-xs" />
+              <Input aria-label="Search counties" value={q} onChange={e => setQ(e.target.value)} placeholder="Search county…" className="pl-8 h-8 w-36 text-xs" />
             </div>
           </div>
         </div>

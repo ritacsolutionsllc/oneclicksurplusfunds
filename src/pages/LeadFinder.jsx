@@ -302,7 +302,7 @@ export default function LeadFinder() {
               </MobileSelect>
             </FilterField>
             <FilterField label="Min amount">
-              <Input type="number" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} onBlur={(e) => { if (e.target.value) trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'min_amount', value: e.target.value }); }} />
+              <Input type="number" aria-label="Minimum amount" placeholder="$0" value={minAmount} onChange={(e) => { setMinAmount(e.target.value); setPage(0); }} onBlur={(e) => { if (e.target.value) trackEvent(EVENTS.LEAD_FILTER_APPLIED, { filter: 'min_amount', value: e.target.value }); }} />
             </FilterField>
             <FilterField label="Status">
               <MobileSelect

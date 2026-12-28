@@ -10,7 +10,7 @@ export const RESOURCE_LINKS = [
   { to: '/county-guides', label: 'County Guides' },
   { to: '/states', label: 'State Directory' },
   { to: '/glossary', label: 'Glossary' },
-  { to: '/book', label: 'Free Guide' },
+  { to: '/book', label: 'Book & Free Chapter' },
 ];
 
 export const OWNER_LINK = { to: '/find-funds', label: 'For Property Owners' };
