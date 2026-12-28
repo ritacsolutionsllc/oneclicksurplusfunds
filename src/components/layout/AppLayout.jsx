@@ -267,7 +267,7 @@ export default function AppLayout() {
       </AnimatePresence>
 
       {/* Main content */}
-      <main className="flex-1 lg:ml-64 pt-14 pb-16 lg:pb-0 min-h-screen flex flex-col">
+      <main className="flex-1 min-w-0 lg:ml-64 pt-14 pb-16 lg:pb-0 min-h-screen flex flex-col">
         <div className="flex-1">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
