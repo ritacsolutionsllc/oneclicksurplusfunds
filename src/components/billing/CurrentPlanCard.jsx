@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,7 @@ export default function CurrentPlanCard({ plan, status, onManageBilling, portalL
           <p className="text-sm text-muted-foreground mt-2">
             {isPaid
               ? 'Manage your subscription, payment method, and invoices in the Stripe billing portal.'
-              : 'You are on the free plan. Upgrade to unlock the full recovery platform.'}
+              : 'You are on the free plan. Paid plans add leads, research tools, and more active claims.'}
           </p>
         </div>
         <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -32,9 +33,9 @@ export default function CurrentPlanCard({ plan, status, onManageBilling, portalL
       </div>
 
       <div className="flex flex-wrap gap-3 mt-6">
-        <a href="/upgrade">
-          <Button>{isPaid ? 'Change plan' : 'Upgrade now'}</Button>
-        </a>
+        <Button asChild>
+          <Link to="/upgrade">{isPaid ? 'Change plan' : 'Compare plans'}</Link>
+        </Button>
         {isPaid && (
           <Button variant="outline" onClick={onManageBilling} disabled={portalLoading}>
             {portalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}

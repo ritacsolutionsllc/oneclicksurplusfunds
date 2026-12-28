@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import TaskCards from '@/components/kb/TaskCards';
+import AppFooter from '@/components/layout/AppFooter';
 import { PLAN_CATALOG, planSummary } from '@/lib/planCatalog';
 import { Search, BookOpen, FileText, DollarSign, Users, Shield, Zap, HelpCircle, CheckCircle, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -16,8 +18,8 @@ const CATEGORIES = [
     bg: 'bg-blue-500/10',
     articles: [
       {
-        q: 'What is OneClickSurplusFunds?',
-        a: 'OneClickSurplusFunds is a professional surplus funds recovery platform built for claim filers, recovery businesses, and attorneys. It provides AI-powered lead discovery, OSINT skip tracing, county playbooks, claim tracking, document automation, and outreach tools — all in one place. It is not a government website and is not affiliated with any state treasury.',
+        q: 'What is OneClick Surplus Funds?',
+        a: 'OneClick Surplus Funds is a professional surplus funds recovery platform built for claim filers, recovery businesses, and attorneys. It brings together lead search, owner research, county playbooks, claim tracking, documents, and outreach. What you can use depends on your plan. It is not a government website and is not affiliated with any state treasury.',
       },
       {
         q: 'How do I get started?',
@@ -83,7 +85,7 @@ const CATEGORIES = [
       },
       {
         q: 'What is the claim lifecycle / stages?',
-        a: 'Claims move through these stages: New Intake → Claimant Qualified → County Selected → Requirements Generated → Docs In Progress → Docs Ready → Packet Generated → Sent for Signature → Ready to Submit → Submitted to County → County Review → Approved/Denied → Payment Pending → Paid. You can manually advance stages or use the checklist-driven workflow.',
+        a: 'Your board groups claims into four phases: Research, Contact, Submission, and Recovered. Inside each claim there is a more detailed status: New Intake → Claimant Qualified → County Selected → Requirements Generated → Docs In Progress → Docs Ready → Packet Generated → Sent for Signature → Ready to Submit → Submitted to County → County Review → Approved/Denied → Payment Pending → Paid. You can manually advance stages or use the checklist-driven workflow.',
       },
       {
         q: 'How does the Packet Generator work?',
@@ -91,7 +93,7 @@ const CATEGORIES = [
       },
       {
         q: 'How do I track deadlines?',
-        a: 'Every claim has a deadline field. The system automatically flags approaching deadlines with color-coded alerts in your Workspace and Dashboard. The Calendar view (Pro+) shows all upcoming deadlines in a monthly/weekly view. You can also set automated reminders via the Reminders panel in each claim.',
+        a: 'Every claim has a deadline field. Approaching deadlines are flagged in your Workspace and Dashboard. Deadlines can change, so confirm each one with the county. The Calendar view (Pro+) shows all upcoming deadlines in a monthly/weekly view. You can also set automated reminders via the Reminders panel in each claim.',
       },
       {
         q: 'Can I manage multiple claimants per claim?',
@@ -99,7 +101,7 @@ const CATEGORIES = [
       },
       {
         q: 'How does the document vault work?',
-        a: 'Each claim has a Documents panel where you can upload, organize, and track the status of all required documents. The system uses OCR to auto-classify uploaded documents and flags missing or unverified items. Starter accounts get 50 document slots; Pro and Agency have unlimited document storage.',
+        a: 'Each claim has a Documents panel where you can upload, organize, and track the status of all required documents. Missing or unverified items are flagged on the claim. Starter includes 50 documents.',
       },
       {
         q: 'What is the Submission Ops center?',
@@ -132,7 +134,7 @@ const CATEGORIES = [
       },
       {
         q: 'What is the Fresh Leads feed?',
-        a: 'Fresh Leads (Starter+) shows newly ingested leads from the past 7 days, sorted by recency. This is useful for staying on top of new county sale results as they come in. New leads are typically added within 1–3 business days of a county posting results.',
+        a: 'Fresh Leads (Starter+) shows newly ingested leads from the past 7 days, sorted by recency. This is useful for staying on top of new county sale results as they come in. How soon a lead appears depends on when the county publishes its list.',
       },
     ],
   },
@@ -149,15 +151,15 @@ const CATEGORIES = [
       },
       {
         q: 'What are County Playbooks?',
-        a: 'County Playbooks (Pro+) are detailed, operator-written guides for filing in specific counties. Each playbook covers: exact forms required, filing office details, deadlines, common pitfalls, fee caps, notarization requirements, mailing instructions, and pro tips from successful filers. They are kept updated as county rules change.',
+        a: 'County Playbooks (Pro+) are detailed, operator-written guides for filing in specific counties. Each playbook covers: exact forms required, filing office details, deadlines, common pitfalls, fee caps, notarization requirements, mailing instructions, and practical tips. County rules change, so confirm the details with the county before you file.',
       },
       {
         q: 'How does the Rule Engine work?',
-        a: 'The Rule Engine powers automatic document requirement generation. When you create a claim for a specific county and claimant type, the engine evaluates all applicable rules for that county and generates a tailored checklist of required documents, forms, and instructions. This ensures you never miss a county-specific requirement.',
+        a: 'The Rule Engine powers automatic document requirement generation. When you create a claim for a specific county and claimant type, the engine evaluates all applicable rules for that county and generates a tailored checklist of required documents, forms, and instructions. Treat the checklist as a starting point and confirm it with the county.',
       },
       {
         q: 'How do I know if a county form is current?',
-        a: 'Each county form in the system has a verification status and last-verified date. The County Monitor system automatically checks official county websites for form changes and flags stale or broken links. Forms marked "Verified Current" have been manually confirmed by our team within the past 90 days.',
+        a: 'Each county form in the system has a verification status and last-verified date. The County Monitor system automatically checks official county websites for form changes and flags stale or broken links. Check the last-verified date, and download the form from the county site if it is not recent.',
       },
       {
         q: 'What is the fee cap?',
@@ -174,15 +176,15 @@ const CATEGORIES = [
     articles: [
       {
         q: 'What is the Agency plan designed for?',
-        a: 'The Agency plan ($249/mo) is built for recovery businesses with multiple team members. It includes 5 team seats, a shared team workspace where all members can see and work on the same claims, a bulk enrichment queue, white-label claimant portal links, and dedicated Slack support from our team.',
+        a: 'The Agency plan ($249/mo) is built for recovery businesses with multiple team members. It includes 5 team seats, a shared team workspace where all members can see and work on the same claims, teammate roles and permissions, and dedicated support. Everything in Pro is included too.',
       },
       {
         q: 'How do team seats work?',
         a: 'The Agency admin invites team members via email. Each invited user gets their own login and can access the shared team workspace. Permissions are role-based — admins can see and manage all team claims; members see only claims assigned to them or the shared workspace. Data is scoped to your team and never shared with other organizations.',
       },
       {
-        q: 'What is the white-label claimant portal?',
-        a: 'The claimant portal is a read-only status link you can send to your clients (claimants) so they can check the status of their claim without needing an account. Agency plans can customize this portal with their business name. The portal never exposes other clients\' data — each link is unique and token-protected.',
+        q: 'What is the claimant portal?',
+        a: 'The claimant portal is a read-only status link you can send to your clients (claimants) so they can check the status of their claim without needing an account. The portal never exposes other clients\' data — each link is unique and token-protected.',
       },
       {
         q: 'Can I add more than 5 team seats?',
@@ -199,10 +201,10 @@ const CATEGORIES = [
     articles: [
       {
         q: 'Is my data secure?',
-        a: 'Yes. All data is encrypted in transit (TLS 1.3) and at rest. Each user can only access their own claims and data — our row-level security model enforces strict data isolation between accounts. Agency teams share data within their team only. We do not sell or share user data with third parties.',
+        a: 'Data is encrypted in transit. Each user can only access their own claims and data — our row-level security model enforces strict data isolation between accounts. Agency teams share data within their team only. We do not sell or share user data with third parties.',
       },
       {
-        q: 'Is OneClickSurplusFunds a government website?',
+        q: 'Is OneClick Surplus Funds a government website?',
         a: 'No. We are a private software company. We are not affiliated with any government agency, state treasury, county, or court. We do not hold, disburse, or verify surplus funds directly — we provide research and workflow tools to help professionals file claims with the appropriate government agencies.',
       },
       {
@@ -211,11 +213,11 @@ const CATEGORIES = [
       },
       {
         q: 'How is claimant personal information protected?',
-        a: 'Claimant data (names, addresses, SSN fragments) stored in the platform is accessible only to the user who created the claim record and, for Agency plans, their team. We apply field-level encryption for sensitive fields and enforce strict access control on all data queries.',
+        a: 'Claimant data is accessible to the user who created the claim, their team on Agency plans, and platform administrators who need it for support. Access rules are enforced on the server for every request. Avoid storing full Social Security numbers in notes or uploads unless a county form requires them.',
       },
       {
         q: 'What happens to my data if I cancel?',
-        a: 'Your data is retained for 90 days after cancellation, during which you can export your claims and documents. After 90 days, data is permanently deleted from our systems. We recommend exporting a full backup before canceling.',
+        a: 'Your account moves to the Free plan at the end of the billing period, and your existing claims stay in it. Export your claims from Workspace if you want your own copy. To delete your data, use Delete account in the account menu or contact support. The Privacy Policy explains what we keep and why.',
       },
     ],
   },
@@ -224,6 +226,11 @@ const CATEGORIES = [
 export default function KnowledgeBase() {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('getting-started');
+
+  const openCategory = (id) => {
+    setActiveCategory(id);
+    document.getElementById('kb-articles')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const filteredCategories = useMemo(() => {
     if (!search.trim()) return CATEGORIES;
@@ -252,17 +259,13 @@ export default function KnowledgeBase() {
             How can we help you?
           </h1>
           <p className="text-muted-foreground text-lg mb-8">
-            Everything you need to know about surplus funds recovery and using OneClickSurplusFunds.
+            Everything you need to know about surplus funds recovery and using OneClick Surplus Funds.
           </p>
-          <Link to="/county-guides" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mb-6">
-            Browse county-by-county claim guides <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link to="/county-guides" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mb-6">
-            Browse county-by-county claim guides <ArrowRight className="w-4 h-4" />
-          </Link>
           <div className="relative max-w-xl mx-auto">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
+              type="search"
+              aria-label="Search help articles"
               placeholder="Search articles… e.g. 'deadlines', 'packet generator', 'fee cap'"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -270,7 +273,7 @@ export default function KnowledgeBase() {
             />
           </div>
           {isSearching && (
-            <p className="text-sm text-muted-foreground mt-3">
+            <p role="status" className="text-sm text-muted-foreground mt-3">
               {totalResults} result{totalResults !== 1 ? 's' : ''} for "{search}"
             </p>
           )}
@@ -312,7 +315,9 @@ export default function KnowledgeBase() {
           </div>
         ) : (
           /* Normal browseable layout */
-          <div className="flex gap-8 lg:gap-12">
+          <>
+          <TaskCards onPick={openCategory} />
+          <div id="kb-articles" className="flex flex-col lg:flex-row gap-8 lg:gap-12 scroll-mt-24">
             {/* Sidebar */}
             <aside className="hidden lg:block w-56 shrink-0">
               <div className="sticky top-24 space-y-1">
@@ -320,6 +325,7 @@ export default function KnowledgeBase() {
                 {CATEGORIES.map(cat => (
                   <button
                     key={cat.id}
+                    aria-pressed={activeCategory === cat.id}
                     onClick={() => setActiveCategory(cat.id)}
                     className={cn(
                       'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-left transition-colors',
@@ -343,6 +349,7 @@ export default function KnowledgeBase() {
               {CATEGORIES.map(cat => (
                 <button
                   key={cat.id}
+                  aria-pressed={activeCategory === cat.id}
                   onClick={() => setActiveCategory(cat.id)}
                   className={cn(
                     'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors',
@@ -390,7 +397,7 @@ export default function KnowledgeBase() {
                 <CheckCircle className="w-8 h-8 text-primary mx-auto mb-3" />
                 <h3 className="font-display text-xl mb-2">Still have questions?</h3>
                 <p className="text-muted-foreground text-sm mb-5">
-                  Our support team is available via live chat or email — typically responds within a few hours.
+                  Email us or use the contact page. We usually reply within one business day.
                 </p>
                 <div className="flex items-center justify-center gap-3 flex-wrap">
                   <a
@@ -409,8 +416,10 @@ export default function KnowledgeBase() {
               </div>
             </div>
           </div>
+          </>
         )}
       </div>
+      <AppFooter />
     </div>
   );
 }

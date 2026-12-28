@@ -49,7 +49,8 @@ export default function LeadFinder() {
   const userIsPro = hasProAccess(userPlan) || user?.role === 'admin';
 
   const queryClient = useQueryClient();
-  const [importOpen, setImportOpen] = useState(false);
+  // Links such as the empty pipeline's Import CSV button open the importer with ?import=1.
+  const [importOpen, setImportOpen] = useState(() => new URLSearchParams(window.location.search).get('import') === '1');
   const [convertLead, setConvertLead] = useState(null);
   const [assistLead, setAssistLead] = useState(null);
   const [state, setState] = useState(() => localStorage.getItem('lf_state') || 'all');

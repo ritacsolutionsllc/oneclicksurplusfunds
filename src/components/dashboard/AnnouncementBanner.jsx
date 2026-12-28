@@ -25,7 +25,7 @@ Built for surplus-funds operators
             Replace spreadsheets with a repeatable recovery workflow.
           </h2>
           <p className="text-primary-foreground/85 mt-3 max-w-2xl leading-relaxed">
-            OneClickSurplusFunds helps you move from county research to claimant outreach, document prep,
+            OneClick Surplus Funds helps you move from county research to claimant outreach, document prep,
             filing reminders, and case tracking — with the structure generic CRMs do not provide.
           </p>
 

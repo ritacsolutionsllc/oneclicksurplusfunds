@@ -82,18 +82,15 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
     return totals;
   }, [active, grouped]);
 
-  const onDragEnd = (result) => {
-    const { source, destination, draggableId } = result;
-    if (!destination) return;
-    if (source.droppableId === destination.droppableId) return;
-
-    const destColumn = active.columns.find((c) => c.id === destination.droppableId);
+  const moveClaim = (claimId, fromColumnId, toColumnId, method) => {
+    if (fromColumnId === toColumnId) return;
+    const destColumn = active.columns.find((c) => c.id === toColumnId);
     if (!destColumn) return;
-    const sourceColumn = active.columns.find((c) => c.id === source.droppableId);
+    const sourceColumn = active.columns.find((c) => c.id === fromColumnId);
     const newStatus = destColumn.targetStatus;
 
     // Stamp the milestone dates the status alone can't express.
-    const claim = localClaims.find((c) => c.id === draggableId);
+    const claim = localClaims.find((c) => c.id === claimId);
     const extras = {};
     const reachesSubmission = ['filed', 'submission'].includes(destColumn.id);
     if (reachesSubmission && !claim?.filed_date) {
@@ -104,21 +101,25 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
     }
 
     setLocalClaims((prev) => prev.map((c) =>
-      c.id === draggableId ? { ...c, status: newStatus, ...extras } : c
+      c.id === claimId ? { ...c, status: newStatus, ...extras } : c
     ));
-    updateStatus.mutate({ id: draggableId, status: newStatus, extras });
+    updateStatus.mutate({ id: claimId, status: newStatus, extras });
 
     trackEvent(EVENTS.CLAIM_STATUS_CHANGED, {
-      claim_id: draggableId,
+      claim_id: claimId,
       from_status: sourceColumn?.targetStatus,
       to_status: newStatus,
-      via: `claim_board_drag_${view}`,
+      via: `claim_board_${method}_${view}`,
     });
     toast.success(
       destColumn.id === 'recovered'
-        ? `🎉 Recovered! Moved to ${destColumn.title}`
+        ? `Recovered. Moved to ${destColumn.title}`
         : `Moved to ${destColumn.title}`
     );
+  };
+
+  const onDragEnd = ({ source, destination, draggableId }) => {
+    if (destination) moveClaim(draggableId, source.droppableId, destination.droppableId, 'drag');
   };
 
   return (
@@ -186,6 +187,8 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
               items={grouped[column.id] || []}
               total={columnTotals[column.id]}
               showSubStage={view === 'phases'}
+              columns={active.columns}
+              onMove={moveClaim}
             />
           ))}
         </div>
@@ -194,7 +197,7 @@ export default function ClaimStatusBoard({ claims, agreements = [] }) {
   );
 }
 
-function BoardColumn({ column, items, total, showSubStage }) {
+function BoardColumn({ column, items, total, showSubStage, columns, onMove }) {
   const tone = STAGE_TONES[column.tone];
   return (
     <div className="bg-muted/30 rounded-xl border border-border flex flex-col min-h-[320px] overflow-hidden">
@@ -230,6 +233,8 @@ function BoardColumn({ column, items, total, showSubStage }) {
                     item={item}
                     stage={column}
                     showSubStage={showSubStage}
+                    columns={columns}
+                    onMove={onMove}
                   />
                 )}
               </Draggable>
@@ -247,7 +252,7 @@ function BoardColumn({ column, items, total, showSubStage }) {
   );
 }
 
-function ClaimCard({ provided, isDragging, item, stage, showSubStage }) {
+function ClaimCard({ provided, isDragging, item, stage, showSubStage, columns, onMove }) {
   const { claim, daysLeft, urgency, progress, stageTitle } = item;
   const u = URGENCY_STYLES[urgency];
   const tone = STAGE_TONES[stage.tone];
@@ -321,6 +326,17 @@ function ClaimCard({ provided, isDragging, item, stage, showSubStage }) {
           ) : null}
         </div>
       </Link>
+      {/* Same move as dragging, for keyboard, screen reader, and touch users */}
+      <select
+        aria-label={`Move ${claim.owner_name || 'claim'} to`}
+        value={stage.id}
+        onChange={(e) => onMove(claim.id, stage.id, e.target.value, 'menu')}
+        className="mt-2 w-full h-8 rounded-md border border-border bg-card px-2 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {columns.map((c) => (
+          <option key={c.id} value={c.id}>{c.id === stage.id ? `In ${c.title}` : `Move to ${c.title}`}</option>
+        ))}
+      </select>
     </div>
   );
 }

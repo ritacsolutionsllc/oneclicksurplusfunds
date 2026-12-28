@@ -19,7 +19,7 @@ const SECTIONS = [
   ['How we share information', [
     'We do not sell your personal information.',
     'We share data with service providers that help us operate (such as Stripe for payments and our cloud hosting and email providers), only as needed to deliver the service and under appropriate data agreements.',
-    'We may disclose information when required by law, court order, or to protect the rights, property, or safety of OneClickSurplusFunds, our users, or others.',
+    'We may disclose information when required by law, court order, or to protect the rights, property, or safety of OneClick Surplus Funds, our users, or others.',
     'Aggregated or de-identified data that can no longer reasonably identify you may be used for analytics and product improvement.',
   ]],
   ['Data security and retention', [
@@ -52,7 +52,7 @@ export default function Privacy() {
         <div className="text-[11px] tracking-[0.24em] uppercase text-primary mb-3">Legal</div>
         <h1 className="font-display text-4xl lg:text-5xl leading-tight">Privacy Policy</h1>
         <p className="text-muted-foreground mt-4 text-lg">
-          Your privacy matters. This policy explains what OneClickSurplusFunds collects, how we use it, and the choices you have.
+          Your privacy matters. This policy explains what OneClick Surplus Funds collects, how we use it, and the choices you have.
         </p>
         <p className="text-xs text-muted-foreground mt-3">Last updated: October 27, 2026</p>
 
@@ -74,7 +74,7 @@ export default function Privacy() {
 
         <Card className="p-6 mt-8 border-primary/30 bg-primary/5">
           <p className="text-sm text-foreground/85 leading-relaxed">
-            OneClickSurplusFunds is an education and operations platform. We are not a law firm and this policy is not legal advice.
+            OneClick Surplus Funds is an education and operations platform. We are not a law firm and this policy is not legal advice.
             If you have a question about how your data is handled, contact us through the Contact page.
           </p>
         </Card>

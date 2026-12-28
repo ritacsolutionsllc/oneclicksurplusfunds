@@ -14,7 +14,7 @@ export default function BookFooter() {
         <p id="disclaimer" className="mt-5 text-xs text-white/60 max-w-3xl">
           Disclaimer: This book and website are for general education only. They are not legal, tax, accounting, or financial advice and do not create an attorney-client relationship. Examples are illustrative and not predictions of income. Laws vary by state and county and change often. Consult a licensed attorney and tax professional before acting.
         </p>
-        <p className="mt-3 text-xs text-white/50">© 2026 OneClickSurplusFunds. All rights reserved.</p>
+        <p className="mt-3 text-xs text-white/50">© 2026 OneClick Surplus Funds. All rights reserved.</p>
       </div>
     </footer>
   );

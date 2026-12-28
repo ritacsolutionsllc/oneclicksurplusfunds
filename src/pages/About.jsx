@@ -2,21 +2,25 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import PublicNav from '@/components/public/PublicNav';
+import AppFooter from '@/components/layout/AppFooter';
 import { GraduationCap, Search, Microscope, Briefcase, Sparkles } from 'lucide-react';
 
 export default function About() {
   return (
-    <div className="max-w-4xl mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
+    <div className="min-h-screen bg-background flex flex-col">
+    <PublicNav />
+    <main className="flex-1 max-w-4xl w-full mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
       <div className="text-[11px] tracking-[0.24em] uppercase text-accent-foreground/80 mb-3">
         About
       </div>
       <h1 className="font-display text-4xl lg:text-5xl leading-tight">
-        We help everyday people recover unclaimed surplus funds.
+        Software for surplus funds recovery work.
       </h1>
 
       <div className="prose prose-elegant max-w-none mt-8 text-foreground/90 space-y-5 text-lg leading-relaxed">
         <p>
-          <strong>OneClickIT SurplusFunds</strong> is an end-to-end training and operations platform for the
+          <strong>OneClick Surplus Funds</strong> is an end-to-end training and operations platform for the
           surplus-funds recovery business. When a property is sold at a tax or mortgage foreclosure
           auction for more than the debt owed, the leftover money — the <em>surplus</em> — legally
           belongs to the previous owner. In practice, that money sits in county accounts for months
@@ -42,10 +46,9 @@ export default function About() {
           system tracks deadlines and progress along the way.
         </p>
         <p>
-          OneClickIT SurplusFunds is built and operated by the team at <strong>OneClickIT</strong>, a
-          small studio focused on software for niche, high-margin service businesses. We're
-          practitioners as much as developers — every feature in this app started as a friction
-          point we hit ourselves while working real surplus claims.
+          OneClick Surplus Funds is built and operated by <strong>OneClickIT</strong>. It is a
+          private software company, not a government agency or a law firm. For product help, billing, or a compliance
+          question, use the <Link to="/contact">contact page</Link>.
         </p>
       </div>
 
@@ -62,9 +65,9 @@ export default function About() {
             <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-primary-foreground/80">
               <Sparkles className="w-3.5 h-3.5" /> Get started
             </div>
-            <div className="font-display text-2xl mt-2">Ready to recover your first claim?</div>
+            <div className="font-display text-2xl mt-2">See if it fits how you work</div>
             <p className="text-sm text-primary-foreground/80 mt-2 max-w-md">
-              Tour the platform on the free plan or jump straight into Pro with the full toolset.
+              The free plan has no time limit and needs no card.
             </p>
           </div>
           <div className="flex gap-2">
@@ -73,7 +76,7 @@ export default function About() {
                 Contact us
               </Button>
             </Link>
-            <Link to="/upgrade">
+            <Link to="/pricing">
               <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
                 See plans
               </Button>
@@ -81,6 +84,8 @@ export default function About() {
           </div>
         </div>
       </Card>
+    </main>
+    <AppFooter />
     </div>
   );
 }

@@ -166,7 +166,7 @@ export default function Trust() {
         </div>
         <h2 className="font-display text-2xl mt-2">We are not a law firm.</h2>
         <p className="text-sm text-foreground/85 mt-2 leading-relaxed">
-          OneClickSurplusFunds is an <strong>education and operations platform</strong>. We are not
+          OneClick Surplus Funds is an <strong>education and operations platform</strong>. We are not
           attorneys, we do not represent you, and nothing in this app — including playbooks, lessons,
           checklists, generated agreements, or AI responses — is legal advice. State laws governing
           surplus-funds recovery vary significantly, and individual claims often involve title,

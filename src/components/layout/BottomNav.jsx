@@ -27,6 +27,7 @@ export default function BottomNav() {
 
   return (
     <nav
+      aria-label="Quick access"
       className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-sidebar text-sidebar-foreground border-t border-sidebar-border select-none-ui"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -37,6 +38,7 @@ export default function BottomNav() {
             <button
               key={to}
               type="button"
+              aria-current={active ? 'page' : undefined}
               onClick={() => handleTabClick(to)}
               className={cn(
                 'flex flex-col items-center justify-center flex-1 gap-0.5 text-[10px] transition-colors',

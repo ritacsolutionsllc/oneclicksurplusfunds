@@ -6,6 +6,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isPro, isAgency, maxActiveClaims, ACTIVE_CLAIM_STATUSES, formatCurrency } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
+import EmptyPipeline from '@/components/workspace/EmptyPipeline';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -202,7 +203,7 @@ export default function Workspace() {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow="Workspace — Profits & Performance"
+        eyebrow="Workspace"
         title="Work every claim, end to end."
         description="Research, contact, prepare docs, and submit — all tracked in one place."
         actions={
@@ -219,6 +220,7 @@ export default function Workspace() {
             <div className="inline-flex rounded-md border border-border bg-card overflow-hidden">
               <button
                 type="button"
+                aria-pressed={view === 'kanban'}
                 onClick={() => setView('kanban')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'kanban' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -226,6 +228,7 @@ export default function Workspace() {
               </button>
               <button
                 type="button"
+                aria-pressed={view === 'list'}
                 onClick={() => setView('list')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -233,6 +236,7 @@ export default function Workspace() {
               </button>
               <button
                 type="button"
+                aria-pressed={view === 'signatures'}
                 onClick={() => setView('signatures')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'signatures' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -240,6 +244,7 @@ export default function Workspace() {
               </button>
               <button
                 type="button"
+                aria-pressed={view === 'deficiencies'}
                 onClick={() => setView('deficiencies')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'deficiencies' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -247,6 +252,7 @@ export default function Workspace() {
               </button>
               <button
                 type="button"
+                aria-pressed={view === 'templates'}
                 onClick={() => setView('templates')}
                 className={`px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors ${view === 'templates' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
               >
@@ -308,19 +314,14 @@ export default function Workspace() {
               <div>
                 <h2 className="font-display text-2xl">Pipeline board</h2>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Drag claims across stages — research, outreach, agreement, filing, and payout — to track progress visually.
+                  Drag a claim to another column, or use its Move to menu.
                 </p>
               </div>
             </div>
             {isLoading ? (
               <div className="text-muted-foreground">Loading…</div>
             ) : claims.length === 0 ? (
-              <EmptyState
-                icon={Briefcase}
-                title="No claims yet"
-                description="Find a lead, build out a claim, and work it through to payout."
-                action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
-              />
+              <EmptyPipeline onNewClaim={handleNew} />
             ) : filteredClaims.length === 0 ? (
               <EmptyState
                 icon={Briefcase}
@@ -338,12 +339,7 @@ export default function Workspace() {
               {isLoading ? (
                 <div className="text-muted-foreground">Loading…</div>
               ) : activeClaims.length === 0 ? (
-                <EmptyState
-                  icon={Briefcase}
-                  title="No active claims yet"
-                  description="Find a lead, build out a claim, and work it through to payout."
-                  action={<Button onClick={handleNew}><Plus className="w-4 h-4 mr-1.5" /> Start your first claim</Button>}
-                />
+                <EmptyPipeline onNewClaim={handleNew} />
               ) : filteredActive.length === 0 ? (
                 <EmptyState
                   icon={Briefcase}

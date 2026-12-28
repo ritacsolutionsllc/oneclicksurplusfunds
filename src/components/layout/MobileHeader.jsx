@@ -19,16 +19,16 @@ export default function MobileHeader({ mobileOpen, setMobileOpen }) {
     >
       <div className="flex items-center gap-1 min-w-0">
         {isChild ? (
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-md hover:bg-sidebar-accent/60">
+          <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-md hover:bg-sidebar-accent/60">
             <ChevronLeft className="w-5 h-5" />
           </button>
         ) : null}
-        <Link to="/dashboard" className="font-display text-lg truncate">OneClickSurplusFunds</Link>
+        <Link to="/dashboard" className="font-display text-lg truncate">OneClick Surplus Funds</Link>
       </div>
       <div className="flex items-center gap-1">
         <ThemeToggle />
         <AuthMenu compact />
-        <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2 rounded-md hover:bg-sidebar-accent/60">
+        <button type="button" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} className="p-2 rounded-md hover:bg-sidebar-accent/60">
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>

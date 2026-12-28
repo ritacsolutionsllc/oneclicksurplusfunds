@@ -120,12 +120,12 @@ export default function ClaimantLookup() {
             Free Parcel Lookup
           </div>
           <h1 className="font-display text-4xl lg:text-5xl leading-[1.05] text-foreground">
-            Check if you're owed surplus funds
+            Look for surplus funds on your property
           </h1>
           <p className="text-muted-foreground mt-4 text-lg leading-relaxed max-w-2xl mx-auto">
             After a tax sale or foreclosure, counties often hold excess proceeds that belong to the
-            former owner. Enter your parcel ID to see if there are pending surplus funds on your
-            property — free, secure, and no obligation.
+            former owner. Enter your parcel ID to look for a possible match in our records. It's
+            free. Only the county or court can confirm whether you're entitled to the money.
           </p>
 
           <form onSubmit={handleLookup} className="mt-8 max-w-xl mx-auto">
@@ -167,7 +167,7 @@ export default function ClaimantLookup() {
               </Button>
             </div>
             {lookupError && (
-              <p className="text-destructive text-sm mt-3 flex items-center justify-center gap-1.5">
+              <p role="alert" className="text-destructive text-sm mt-3 flex items-center justify-center gap-1.5">
                 <AlertCircle className="w-4 h-4" /> {lookupError}
               </p>
             )}
@@ -178,7 +178,7 @@ export default function ClaimantLookup() {
               <Lock className="w-3.5 h-3.5" /> Secure & confidential
             </span>
             <span className="flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" /> No obligation
+              <Shield className="w-3.5 h-3.5" /> Not a government website
             </span>
           </div>
         </div>
@@ -194,23 +194,23 @@ export default function ClaimantLookup() {
               </div>
               <div className="flex-1">
                 <div className="text-[11px] tracking-widest uppercase text-success font-semibold">
-                  Surplus funds found
+                  Possible match
                 </div>
                 <h2 className="font-display text-2xl mt-1">
-                  There are pending surplus funds on this parcel
+                  Our records list a surplus for this parcel
                 </h2>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Our records show excess proceeds that may belong to you. Act quickly — counties
-                  impose filing deadlines to claim these funds.
+                  This is a database match, not a decision that you're owed money. The amount may have
+                  changed, and other people may have a claim. Check with the county, and ask about its filing deadline.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-              <DetailRow icon={DollarSign} label="Estimated surplus" value={formatAmount(result.surplus_amount)} tone="success" />
+              <DetailRow icon={DollarSign} label="Listed surplus" value={formatAmount(result.surplus_amount)} tone="success" />
               <DetailRow icon={MapPin} label="County" value={[result.county_name, result.state].filter(Boolean).join(', ') || '—'} />
               {result.sale_date && <DetailRow icon={Calendar} label="Sale date" value={format(new Date(result.sale_date), 'MMM d, yyyy')} />}
-              {result.deadline_date && <DetailRow icon={Calendar} label="Claim deadline" value={format(new Date(result.deadline_date), 'MMM d, yyyy')} tone="warning" />}
+              {result.deadline_date && <DetailRow icon={Calendar} label="Listed deadline" value={format(new Date(result.deadline_date), 'MMM d, yyyy')} tone="warning" />}
             </div>
           </Card>
         )}
@@ -222,9 +222,8 @@ export default function ClaimantLookup() {
               <div>
                 <h2 className="font-display text-xl">No surplus funds found for this parcel</h2>
                 <p className="text-muted-foreground text-sm mt-1">
-                  We don't see a matching surplus record right now. Records are added as counties
-                  publish them — submit your info below and we'll reach out if funds surface on your
-                  parcel.
+                  We don't have a matching record. That doesn't mean there isn't one, because we don't cover
+                  every county. Ask the county directly, or leave your details and we'll contact you if a record appears.
                 </p>
               </div>
             </div>
@@ -240,11 +239,11 @@ export default function ClaimantLookup() {
         {showForm && !submitted && (
           <Card className="p-6 lg:p-8 animate-fade-in">
             <h2 className="font-display text-2xl">
-              {result?.found ? 'Claim these funds' : 'Get notified'}
+              {result?.found ? 'Ask for help with this match' : 'Get notified'}
             </h2>
             <p className="text-muted-foreground text-sm mt-1 mb-5">
               {result?.found
-                ? 'Enter your contact info and a recovery specialist will reach out to start your claim at no upfront cost.'
+                ? 'A recovery specialist can contact you about this record. They may charge a fee. You can also file with the county yourself.'
                 : "Leave your details — we'll contact you if surplus funds are identified on your parcel."}
             </p>
             <form onSubmit={handleSubmitInquiry} className="space-y-4">
@@ -263,7 +262,7 @@ export default function ClaimantLookup() {
                 <Input id="ph" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1 max-w-xs" placeholder="(555) 123-4567" />
               </div>
               {submitError && (
-                <p className="text-destructive text-sm flex items-center gap-1.5">
+                <p role="alert" className="text-destructive text-sm flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4" /> {submitError}
                 </p>
               )}
@@ -274,7 +273,7 @@ export default function ClaimantLookup() {
                   </>
                 ) : (
                   <>
-                    {result?.found ? 'Start my claim' : 'Notify me'} <ArrowRight className="w-4 h-4 ml-1.5" />
+                    {result?.found ? 'Request a call' : 'Notify me'} <ArrowRight className="w-4 h-4 ml-1.5" />
                   </>
                 )}
               </Button>
@@ -292,7 +291,7 @@ export default function ClaimantLookup() {
             <h2 className="font-display text-2xl">Thank you — we've got it</h2>
             <p className="text-muted-foreground mt-2 max-w-md mx-auto">
               {result?.found
-                ? 'A recovery specialist will contact you shortly to start your surplus funds claim.'
+                ? 'A recovery specialist will contact you about this record. You are not committed to anything.'
                 : "We'll reach out if surplus funds are identified on your parcel."}
             </p>
             <Link to="/" className="inline-block mt-5">
@@ -307,7 +306,7 @@ export default function ClaimantLookup() {
             {[
               { n: 1, t: 'Enter your parcel ID', d: 'Find it on your property tax bill or county assessor site.' },
               { n: 2, t: 'We check our records', d: 'We match against surplus funds data from county tax sales and foreclosures.' },
-              { n: 3, t: "Claim what's owed", d: 'If funds are found, a specialist helps you file — no upfront cost.' },
+              { n: 3, t: "Confirm with the county", d: 'A match is a starting point. The county or court decides who is entitled.' },
             ].map((s) => (
               <Card key={s.n} className="p-5">
                 <div className="w-7 h-7 rounded-full bg-primary/10 text-primary font-display text-sm flex items-center justify-center mb-3">

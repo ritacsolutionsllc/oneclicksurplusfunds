@@ -9,12 +9,16 @@ const BRAND = 'OneClick Surplus Funds';
 // app/internal and gets a noindex robots tag + generic title.
 const PUBLIC_META = {
   '/': {
-    title: 'OneClick Surplus Funds | Find Unclaimed Property & Surplus Funds',
-    description: 'OneClick Surplus Funds — find unclaimed property and surplus funds owed to you or your business, with guided claim tracking and document support.',
+    title: `${BRAND} | Surplus Funds Recovery Software`,
+    description: 'Find tax sale and foreclosure surplus, research owners, and manage every recovery claim in one place. Start free, no card required.',
   },
   '/how-it-works': {
     title: `How It Works — From Lead to Payout in One Platform | ${BRAND}`,
-    description: 'See how OneClickSurplusFunds finds surplus funds leads, skip-traces claimants, generates claim packets, and tracks every case to payout. Built for recovery specialists.',
+    description: 'See how OneClick Surplus Funds organizes surplus funds work: search leads, research owners, build claim packets, and track each case to payment.',
+  },
+  '/features': {
+    title: `Features by Plan | ${BRAND}`,
+    description: 'Lead search, owner research, claim pipeline, documents, e-signatures, outreach, and team tools, with the plan that includes each one.',
   },
   '/pricing': {
     title: `Pricing — Surplus Funds Recovery Software Plans | ${BRAND}`,
@@ -26,12 +30,12 @@ const PUBLIC_META = {
   },
   '/leads': {
     title: 'Fresh Surplus Funds Leads — Tax Sale & Foreclosure Overages Nationwide',
-    description: 'Skip-traced surplus funds leads updated daily. Search by state, county, and overage amount. Tax sale overages, foreclosure excess proceeds, and mortgage surplus.',
+    description: 'Surplus funds leads from published county lists. Search by state, county, and overage amount. Tax sale overages, foreclosure excess proceeds, and mortgage surplus.',
     noindex: true, // authenticated app route — meta shown in tab/social, never indexed
   },
   '/portal': {
-    title: "Claimant Portal — Check If You're Owed Surplus Funds After Foreclosure",
-    description: "Free portal for homeowners. Check if you're owed surplus funds from a tax sale or foreclosure, understand your rights, and connect with a licensed recovery specialist.",
+    title: `Claimant Portal — Follow Your Claim | ${BRAND}`,
+    description: "Follow the status of your surplus funds claim with the private link your recovery agent sent you.",
   },
   '/about': {
     title: `About ${BRAND} — Built for Surplus Recovery Operators`,
@@ -39,31 +43,32 @@ const PUBLIC_META = {
   },
   '/contact': {
     title: `Contact ${BRAND} — Support for Surplus Recovery Professionals`,
-    description: 'Questions about surplus funds recovery software, plans, or claim workflows? Contact the OneClickSurplusFunds team.',
+    description: 'Questions about surplus funds recovery software, plans, or claim workflows? Contact the OneClick Surplus Funds team.',
   },
   '/trust': {
     title: `Trust & Security | ${BRAND}`,
-    description: 'How OneClickSurplusFunds protects claim data, claimant information, and enrichment records for surplus funds recovery professionals.',
+    description: 'How OneClick Surplus Funds protects claim data, claimant information, and enrichment records for surplus funds recovery professionals.',
   },
   '/signup': {
+    canonical: `${SITE}/register`,
     title: `Start Free — Surplus Funds Recovery Software | ${BRAND}`,
-    description: 'Create your free account and start recovering surplus funds: lead discovery, county rules, claim packets, and recovery tracking. No credit card required.',
+    description: 'Create your free account and track your first claims. No credit card required.',
   },
   '/login': {
     title: `Log In | ${BRAND}`,
-    description: 'Log in to your OneClickSurplusFunds workspace to manage surplus funds leads, claims, outreach, and recoveries.',
+    description: 'Log in to your OneClick Surplus Funds workspace to manage surplus funds leads, claims, outreach, and recoveries.',
   },
   '/register': {
     title: `Create Your Account — Surplus Funds Recovery Platform | ${BRAND}`,
-    description: 'Register for OneClickSurplusFunds and get lead discovery, claim tracking, owner outreach, and county-specific claim packet generation in one place.',
+    description: 'Register for OneClick Surplus Funds and get lead discovery, claim tracking, owner outreach, and county-specific claim packet generation in one place.',
   },
   '/forgot-password': {
     title: `Reset Your Password | ${BRAND}`,
-    description: 'Reset your OneClickSurplusFunds account password to get back to your surplus funds recovery workspace.',
+    description: 'Reset your OneClick Surplus Funds account password to get back to your surplus funds recovery workspace.',
   },
   '/reset-password': {
     title: `Choose a New Password | ${BRAND}`,
-    description: 'Set a new password for your OneClickSurplusFunds account.',
+    description: 'Set a new password for your OneClick Surplus Funds account.',
   },
   '/glossary': {
     title: 'Surplus Funds Glossary — Terms Every Recovery Specialist Should Know',
@@ -120,8 +125,8 @@ const PUBLIC_META = {
     noindex: true,
   },
   '/find-funds': {
-    title: `Check If You're Owed Surplus Funds — Free Parcel Lookup | ${BRAND}`,
-    description: 'Enter your parcel ID to instantly check for pending surplus funds from a tax sale or foreclosure. Free, secure, no obligation. See your eligible amount and claim deadline.',
+    title: `Surplus Funds Parcel Lookup for Property Owners | ${BRAND}`,
+    description: 'Enter your parcel ID to look for a possible surplus funds record from a tax sale or foreclosure. Free. The county confirms who is entitled.',
   },
 };
 
@@ -222,7 +227,7 @@ function resolveMeta(pathname) {
   // App / internal / admin routes: generic title, never indexed
   return {
     title: BRAND,
-    description: 'The professional surplus funds recovery platform. Track claims, enrich leads, and close deals faster with AI-powered research tools.',
+    description: 'The professional surplus funds recovery platform. Find opportunities, manage claims, and keep recovery work organized.',
     indexable: false,
   };
 }

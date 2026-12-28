@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp, Landmark, Bot, ShoppingBag, LifeBuoy } from 'lucide-react';
+import { GraduationCap, Map, Search, Briefcase, LayoutDashboard, Settings, Sparkles, FlaskConical, Crown, FileText, Fingerprint, SearchCheck, Library, ClipboardList, CalendarDays, Handshake, Zap, Award, Send, Star, Users, MessageSquare, Package, Building2, TrendingUp, Landmark, Bot, ShoppingBag, LifeBuoy, CreditCard } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCertification } from '@/hooks/useCertification';
 import { isPro, isAgency as isAgencyPlan, PLAN_LABELS } from '@/lib/plan';
@@ -16,50 +16,56 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useEffect, useCallback } from 'react';
 
-// Nav sections with optional group headers
+// Grouped by the job someone is doing. `proOnly` only adds a badge; access is set by PlanGate in App.jsx.
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { section: 'Leads' },
   { to: '/leads', label: 'Lead Finder', icon: Search },
   { to: '/leads/dashboard', label: 'Leads Dashboard', icon: TrendingUp },
   { to: '/leads/this-week', label: 'Fresh Leads', icon: Zap },
-  { to: '/workspace', label: 'Workspace — Profits & Performance', icon: Briefcase },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays, proOnly: true },
-  // --- Research section ---
-  { section: 'Research' },
-  { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
   { to: '/research-tracker', label: 'County Research Tracker', icon: Map },
+  { to: '/states', label: 'State Directory', icon: Library },
   { to: '/property-search', label: 'Property & Owner Lookup', icon: Landmark, proOnly: true },
+  { to: '/research', label: 'OSINT Lab', icon: FlaskConical, proOnly: true },
   { to: '/enrichment', label: 'Enrichment', icon: Fingerprint, proOnly: true },
-  { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
   { to: '/marketplace', label: 'Deal Marketplace', icon: Handshake, proOnly: true },
-  { to: '/pro', label: 'Pro Info Hub', icon: Crown, proOnly: true },
-  { to: '/packet-generator', label: 'County Packet Generator', icon: FileText, proOnly: true },
-  { to: '/crm', label: 'Claims CRM', icon: Users, proOnly: true },
-  { to: '/communications', label: 'Communications', icon: MessageSquare, proOnly: true },
-  { to: '/submission-ops', label: 'Submission Ops', icon: Package, proOnly: true },
-  // --- Knowledgebase section ---
-  { section: 'Knowledgebase' },
-  { to: '/learn', label: 'Learn', icon: GraduationCap, proOnly: true },
-  { to: '/county-guides', label: 'County Claim Guides', icon: Map },
-  { to: '/playbooks', label: 'County Playbook Guides', icon: Map, proOnly: true },
-  { to: '/learn/certification', label: 'Certification', icon: Award, proOnly: true },
+  { to: '/search', label: 'Unclaimed Property Search', icon: SearchCheck, agencyOnly: true },
+  { section: 'Claims' },
+  { to: '/workspace', label: 'Workspace', icon: Briefcase },
   { to: '/library', label: 'Personal Document Database', icon: Library },
-  { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays, proOnly: true },
+  { to: '/packet-generator', label: 'County Packet Generator', icon: FileText, proOnly: true },
+  { to: '/submission-ops', label: 'Submission Ops', icon: Package, proOnly: true },
+  { section: 'Outreach' },
+  { to: '/outreach', label: 'Outreach', icon: Send, proOnly: true },
+  { to: '/communications', label: 'Communications', icon: MessageSquare, proOnly: true },
+  { to: '/crm', label: 'Claims CRM', icon: Users, proOnly: true },
   { to: '/templates', label: 'Templates', icon: FileText },
-  // --- Agency Members Only ---
-  { section: 'Agency Members Only', agencyOnly: true },
+  { to: '/help', label: 'Scripts & Checklists', icon: ClipboardList },
+  { section: 'Learning' },
+  { to: '/learn', label: 'Learn', icon: GraduationCap, proOnly: true },
+  { to: '/learn/certification', label: 'Certification', icon: Award, proOnly: true },
+  { to: '/playbooks', label: 'County Playbooks', icon: Map, proOnly: true },
+  { to: '/county-guides', label: 'County Claim Guides', icon: Map },
+  { to: '/pro', label: 'Pro Info Hub', icon: Crown, proOnly: true },
+  { section: 'Reports' },
+  { to: '/reports', label: 'Reports', icon: TrendingUp },
+  { section: 'Team', agencyOnly: true },
   { to: '/agency', label: 'Team Workspace & Chat', icon: Building2, agencyOnly: true },
   { to: '/team', label: 'Team & Roles', icon: Users, agencyOnly: true },
-  { to: '/search', label: 'Unclaimed Property Search', icon: SearchCheck, agencyOnly: true },
-  // --- Unclaimed Property ---
-  { section: 'Unclaimed Property' },
-  { to: '/states', label: 'State Directory', icon: Library },
-  // --- Integrations ---
-  { section: 'Integrations' },
-  { to: '/connect', label: 'Connect AI Assistant', icon: Bot },
+  { section: 'Settings' },
+  { to: '/billing', label: 'Plan & Billing', icon: CreditCard },
   { to: '/add-ons', label: 'Add-ons', icon: ShoppingBag },
+  { to: '/connect', label: 'Connect AI Assistant', icon: Bot },
   { to: '/support', label: 'Support', icon: LifeBuoy },
 ];
+
+// The most specific entry wins, so /leads/this-week doesn't also highlight /leads.
+function activeNavPath(pathname) {
+  return NAV
+    .filter((item) => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
+}
 
 const PRIMARY_TABS = ['/dashboard', '/learn', '/leads', '/workspace'];
 
@@ -100,8 +106,10 @@ export default function AppLayout() {
     prevPath.current = location.pathname;
   }, [location.pathname, getTabKey]);
 
+  const currentPath = activeNavPath(location.pathname);
+
   const navLinks = (
-    <nav className="space-y-1">
+    <nav aria-label="App" className="space-y-1">
       {NAV.map((item, idx) => {
         // Section header
         if (item.section) {
@@ -117,12 +125,13 @@ export default function AppLayout() {
         }
         // Hide agency-only items from non-agency users
         if (item.agencyOnly && !userIsAgency) return null;
-        const active = location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
+        const active = item.to === currentPath;
         const Icon = item.icon;
         return (
           <Link
             key={item.to}
             to={item.to}
+            aria-current={active ? 'page' : undefined}
             onClick={() => setMobileOpen(false)}
             className={cn(
               'flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors',
@@ -169,7 +178,7 @@ export default function AppLayout() {
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-display text-lg shadow-sm shrink-0">O</div>
               <div className="leading-tight">
-                <div className="font-display text-xl text-sidebar-foreground">OneClickSurplusFunds</div>
+                <div className="font-display text-xl text-sidebar-foreground">OneClick Surplus Funds</div>
                 <div className="text-[10px] tracking-[0.18em] text-sidebar-foreground/60 uppercase">Surplus recovery OS</div>
               </div>
             </div>
@@ -183,11 +192,8 @@ export default function AppLayout() {
               onClick={() => setMobileOpen(false)}
               className="mt-4 mx-1 block rounded-lg p-3 bg-gradient-to-br from-accent to-accent/80 text-accent-foreground hover:shadow-lg transition-all group"
             >
-              <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase font-semibold">
-                <Sparkles className="w-3 h-3" /> Go Pro
-              </div>
-              <div className="font-display text-lg leading-tight mt-1">Unlock everything</div>
-              <div className="text-xs mt-1 opacity-90">Subscribe to access the full platform</div>
+              <div className="font-display text-lg leading-tight mt-1">See what Pro adds</div>
+              <div className="text-xs mt-1 opacity-90">Unlimited claims, research tools, outreach, and training</div>
             </Link>
           )}
         </div>

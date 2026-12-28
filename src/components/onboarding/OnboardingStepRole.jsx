@@ -22,7 +22,7 @@ const ROLES = [
 export default function OnboardingStepRole({ value, onChange }) {
   return (
     <div>
-      <h2 className="font-display text-2xl mb-1">How will you use OneClickSurplusFunds?</h2>
+      <h2 className="font-display text-2xl mb-1">How will you use OneClick Surplus Funds?</h2>
       <p className="text-muted-foreground mb-6">
         We'll tailor the setup steps and your workspace to match.
       </p>

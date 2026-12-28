@@ -16,7 +16,7 @@ export default function AudienceSplit() {
       <Card className="p-7 flex flex-col items-start">
         <h3 className="font-display text-2xl text-foreground mb-2">For property owners</h3>
         <p className="text-muted-foreground leading-relaxed mb-6 flex-1">
-          Search by name for a possible match. A match isn't proof that you're owed money. The county or court decides
+          Enter your parcel ID to look for a possible match. A match isn't proof that you're owed money. The county or court decides
           that, and you can ask it how to file a claim yourself.
         </p>
         <Button asChild variant="outline"><Link to="/find-funds">Search for a match</Link></Button>

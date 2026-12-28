@@ -179,7 +179,7 @@ export default function PacketCoverSheet({ rules, county, role, checklist, redFl
         <span>
           <span className="font-semibold text-foreground">Important:</span> Always verify the current county form version, mailing address, and deadline with the county office before submitting.
           {rules.last_verified_at && <> Rules verified {rules.last_verified_at}{rules.verified_by ? ` by ${rules.verified_by}` : ''}.</>}
-          {' '}OneClickSurplusFunds is not responsible for rejections due to outdated forms or changed procedures.
+          {' '}OneClick Surplus Funds is not responsible for rejections due to outdated forms or changed procedures.
         </span>
       </div>
     </div>

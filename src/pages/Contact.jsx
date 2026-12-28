@@ -5,10 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Mail, MessageCircle, Clock, Send, Loader2, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Mail, Clock, Send, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { hasProAccess } from '@/lib/plan';
+import PublicNav from '@/components/public/PublicNav';
+import AppFooter from '@/components/layout/AppFooter';
+import ContactRoutes from '@/components/contact/ContactRoutes';
 import SupportTierPanel from '@/components/contact/SupportTierPanel';
 
 const SUPPORT_EMAIL = 'support@oneclickit.online';
@@ -25,6 +28,15 @@ export default function Contact() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
+  const pickTopic = (topic) => {
+    setSent(false);
+    setForm((f) => ({ ...f, topic }));
+    requestAnimationFrame(() => {
+      document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('message')?.focus({ preventScroll: true });
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.email.trim() || !form.message.trim()) {
@@ -33,7 +45,7 @@ export default function Contact() {
     }
     setSending(true);
     // Build a mailto fallback so the message reaches us even without a backend mailer
-    const subject = encodeURIComponent(`[SurplusFunds] ${form.topic} — ${form.name || form.email}`);
+    const subject = encodeURIComponent(`[OneClick Surplus Funds] ${form.topic} — ${form.name || form.email}`);
     const body = encodeURIComponent(
       `From: ${form.name || '(no name)'} <${form.email}>\nTopic: ${form.topic}\n\n${form.message}`
     );
@@ -45,7 +57,9 @@ export default function Contact() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
+    <div className="min-h-screen bg-background flex flex-col">
+    <PublicNav />
+    <main className="flex-1 max-w-5xl w-full mx-auto px-6 lg:px-10 py-12 lg:py-16 animate-fade-in">
       <div className="text-[11px] tracking-[0.24em] uppercase text-accent-foreground/80 mb-3">
         Contact
       </div>
@@ -55,22 +69,16 @@ export default function Contact() {
         message and usually reply within one business day.
       </p>
 
-      <div className="mt-8 rounded-xl border border-success-soft bg-success-soft p-4 flex items-start gap-3">
-        <div className="w-9 h-9 rounded-lg bg-card text-success flex items-center justify-center flex-shrink-0 border border-success-soft">
-          <ShieldCheck className="w-4 h-4" />
-        </div>
-        <div className="flex-1">
-          <div className="font-medium text-foreground">Responsive support for operators</div>
-          <div className="text-sm text-muted-foreground mt-1">
-            We handle platform questions, billing help, playbook feedback, and partnership inquiries with care. For sensitive claim details, include only the minimum information needed and we’ll follow up securely.
-          </div>
-        </div>
-      </div>
+      <ContactRoutes onPick={pickTopic} />
+
+      <p className="text-sm text-muted-foreground mt-6 max-w-2xl">
+        Don't put Social Security numbers, bank details, or full claim files in a message. We'll tell you how to share them safely if we need them.
+      </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-10">
         {/* Contact methods */}
         <div className="space-y-4">
-          <SupportTierPanel userIsPro={userIsPro} />
+          <SupportTierPanel user={user} userIsPro={userIsPro} />
 
           <Card className="p-5">
             <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
@@ -99,16 +107,6 @@ export default function Contact() {
 
           <Card className="p-5">
             <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
-              <MessageCircle className="w-3.5 h-3.5 text-accent" /> In-app
-            </div>
-            <div className="font-display text-xl mt-2 leading-tight">Use any page's help link</div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Logged-in members can reach us directly from the Dashboard.
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center gap-2 text-[10px] tracking-widest uppercase text-muted-foreground">
               <Clock className="w-3.5 h-3.5 text-accent" /> Hours
             </div>
             <div className="font-display text-xl mt-2 leading-tight">Mon–Fri · 9a–6p PT</div>
@@ -131,7 +129,7 @@ export default function Contact() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form id="contact-form" onSubmit={handleSubmit} className="space-y-4 scroll-mt-24">
               <h2 className="font-display text-2xl">Send a message</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -153,9 +151,11 @@ export default function Contact() {
                 >
                   {userIsPro && <option>Priority support</option>}
                   <option>General</option>
+                  <option>Product support</option>
                   <option>Sales & plans</option>
                   <option>Billing</option>
                   <option>Bug report</option>
+                  <option>Compliance & privacy</option>
                   <option>Partnership</option>
                 </select>
               </div>
@@ -169,13 +169,15 @@ export default function Contact() {
                 </Link>
                 <Button type="submit" disabled={sending}>
                   {sending ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}
-                  Send message
+                  Open in my email app
                 </Button>
               </div>
             </form>
           )}
         </Card>
       </div>
+    </main>
+    <AppFooter />
     </div>
   );
 }

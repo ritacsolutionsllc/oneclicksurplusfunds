@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, BookOpen, ArrowRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import GlossaryLink from '@/components/kb/GlossaryLink';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import PublicNav from '@/components/public/PublicNav';
@@ -73,7 +74,7 @@ export default function Glossary() {
     let list = TERMS;
     if (query) list = list.filter(t => t.term.toLowerCase().includes(query.toLowerCase()) || t.def.toLowerCase().includes(query.toLowerCase()));
     if (activeLetter && !query) list = list.filter(t => t.term.toUpperCase().startsWith(activeLetter));
-    return list.sort((a, b) => a.term.localeCompare(b.term));
+    return [...list].sort((a, b) => a.term.localeCompare(b.term));
   }, [query, activeLetter]);
 
   const groups = useMemo(() => {
@@ -98,7 +99,7 @@ export default function Glossary() {
             </div>
             <h1 className="font-display text-5xl lg:text-6xl leading-tight">Surplus Funds Glossary</h1>
             <p className="text-muted-foreground mt-5 text-lg max-w-2xl mx-auto">
-              {TERMS.length}+ essential terms for surplus funds recovery professionals and claimants — from APN to W-9.
+              {TERMS.length} terms used in surplus funds recovery, in plain English.
             </p>
           </div>
         </section>
@@ -108,6 +109,8 @@ export default function Glossary() {
           <div className="relative mb-6">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
+              type="search"
+              aria-label="Search glossary terms"
               className="pl-9"
               placeholder="Search terms…"
               value={query}
@@ -138,19 +141,22 @@ export default function Glossary() {
 
           {/* Terms */}
           {filtered.length === 0 ? (
-            <div className="text-center py-16 text-muted-foreground">No matching terms found.</div>
+            <div role="status" className="text-center py-16 text-muted-foreground">No terms match "{query}". Try a shorter word.</div>
           ) : (
             Object.entries(groups).map(([letter, terms]) => (
               <div key={letter} className="mb-8">
                 <div className="text-2xl font-display text-primary mb-3 border-b border-border pb-2">{letter}</div>
-                <div className="space-y-4">
+                <dl className="space-y-4">
                   {terms.map(t => (
                     <div key={t.term}>
                       <dt className="font-semibold text-foreground">{t.term}</dt>
-                      <dd className="text-sm text-muted-foreground mt-0.5 ml-0">{t.def}</dd>
+                      <dd className="text-sm text-muted-foreground mt-0.5 ml-0">
+                        {t.def}
+                        <GlossaryLink term={t.term} />
+                      </dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             ))
           )}
@@ -158,7 +164,7 @@ export default function Glossary() {
           {/* CTA */}
           <Card className="mt-12 p-8 text-center bg-hero-gradient">
             <h2 className="font-display text-3xl mb-3">Ready to file your first claim?</h2>
-            <p className="text-muted-foreground mb-6 max-w-lg mx-auto">OneClickSurplusFunds gives you the tools, county data, and document workflows to recover surplus funds professionally.</p>
+            <p className="text-muted-foreground mb-6 max-w-lg mx-auto">OneClick Surplus Funds puts leads, claims, and documents in one workspace.</p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link to="/register"><Button>Start Free <ArrowRight className="w-4 h-4 ml-1.5" /></Button></Link>
               <Link to="/tools/calculator"><Button variant="outline">Net Payout Calculator</Button></Link>

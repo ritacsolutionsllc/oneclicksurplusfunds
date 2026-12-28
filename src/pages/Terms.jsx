@@ -5,11 +5,11 @@ import { Card } from '@/components/ui/card';
 
 const SECTIONS = [
   ['Acceptance of these terms', [
-    'By creating an account or using OneClickSurplusFunds, you agree to these Terms of Service. If you do not agree, do not use the platform.',
+    'By creating an account or using OneClick Surplus Funds, you agree to these Terms of Service. If you do not agree, do not use the platform.',
     'If you are using the platform on behalf of a business, you represent that you have authority to bind that business.',
   ]],
   ['What this platform is', [
-    'OneClickSurplusFunds is an education and operations platform that helps you research, organize, and manage surplus funds recovery work.',
+    'OneClick Surplus Funds is an education and operations platform that helps you research, organize, and manage surplus funds recovery work.',
     'We are not a law firm, a government agency, or a substitute for official public records. Nothing in the platform is legal, tax, accounting, or financial advice.',
     'Public records shown in the platform come from third-party government sources and may be incomplete, out of date, or inaccurate. Always verify with the official source before acting.',
   ]],
@@ -30,12 +30,12 @@ const SECTIONS = [
   ]],
   ['Content and intellectual property', [
     'You retain ownership of the claim data, documents, and materials you upload. You grant us a limited license to host, process, and display that content as needed to operate the platform for you.',
-    'The platform, including guides, playbooks, templates, and software, is owned by OneClickSurplusFunds and protected by intellectual property laws. You may not copy, redistribute, or resell our proprietary materials without permission.',
+    'The platform, including guides, playbooks, templates, and software, is owned by OneClick Surplus Funds and protected by intellectual property laws. You may not copy, redistribute, or resell our proprietary materials without permission.',
     'Educational products such as the Surplus Funds Secrets guide are licensed for your personal use after purchase and may not be redistributed.',
   ]],
   ['Disclaimers and limitation of liability', [
     'The platform is provided "as is" without warranties of any kind. We do not guarantee that every surplus funds opportunity will result in a recovery or any income.',
-    'To the maximum extent permitted by law, OneClickSurplusFunds is not liable for indirect, incidental, or consequential damages arising from your use of the platform.',
+    'To the maximum extent permitted by law, OneClick Surplus Funds is not liable for indirect, incidental, or consequential damages arising from your use of the platform.',
     'You are responsible for verifying all information and for your own business decisions. Claims of income or recovery are illustrative, not typical, and not guaranteed.',
   ]],
   ['Termination', [
@@ -44,7 +44,7 @@ const SECTIONS = [
   ]],
   ['Changes and governing law', [
     'We may update these terms from time to time and will note the effective date above. Continued use after changes constitutes acceptance.',
-    'These terms are governed by the laws of the jurisdiction in which OneClickSurplusFunds operates, without regard to conflict-of-laws principles.',
+    'These terms are governed by the laws of the jurisdiction in which OneClick Surplus Funds operates, without regard to conflict-of-laws principles.',
   ]],
 ];
 
@@ -56,7 +56,7 @@ export default function Terms() {
         <div className="text-[11px] tracking-[0.24em] uppercase text-primary mb-3">Legal</div>
         <h1 className="font-display text-4xl lg:text-5xl leading-tight">Terms of Service</h1>
         <p className="text-muted-foreground mt-4 text-lg">
-          The rules for using OneClickSurplusFunds. Please read them before you start.
+          The rules for using OneClick Surplus Funds. Please read them before you start.
         </p>
         <p className="text-xs text-muted-foreground mt-3">Last updated: October 27, 2026</p>
 
