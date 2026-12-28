@@ -7,7 +7,7 @@ import MobileSelect from '@/components/common/MobileSelect';
 import { Label } from '@/components/ui/label';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import OutreachComposer from '@/components/outreach/OutreachComposer';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Lock, Send, PenLine, FileSignature, ExternalLink } from 'lucide-react';
@@ -24,7 +24,7 @@ export default function Outreach() {
 
   const selectedClaim = claims.find((c) => c.id === claimId);
 
-  if (user && !isPro(user.plan)) {
+  if (user && !hasProAccess(user.plan)) {
     return (
       <div className="animate-fade-in">
         <PageHeader eyebrow="Outreach" title="Multi-channel claimant outreach" />

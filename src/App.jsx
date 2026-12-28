@@ -119,7 +119,7 @@ const AuthenticatedApp = () => {
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/trust" element={<Trust />} />
-      <Route path="/signup" element={<Upgrade />} />
+      <Route path="/signup" element={<SignupRedirect />} />
       {/* Public tools & SEO pages */}
       <Route path="/tools/calculator" element={<SurplusCalculator />} />
       <Route path="/tools/payoff" element={<PayoffCalculator />} />

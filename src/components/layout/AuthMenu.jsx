@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, PLAN_LABELS } from '@/lib/plan';
+import { hasProAccess, PLAN_LABELS } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sparkles, LogOut, User as UserIcon, CreditCard, LogIn, Trash2, Star } from 'lucide-react';
@@ -12,7 +12,7 @@ import { useCertification } from '@/hooks/useCertification';
 export default function AuthMenu({ compact = false }) {
   const { data: user, isLoading } = useCurrentUser();
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const isCertified = useCertification(user);
   const initial = (user?.full_name || user?.email || '?')[0].toUpperCase();
 

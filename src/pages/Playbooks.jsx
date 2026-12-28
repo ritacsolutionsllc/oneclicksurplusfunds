@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { canAccessCounty, isPro } from '@/lib/plan';
+import { canAccessCounty, hasProAccess } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import ProBadge from '@/components/common/ProBadge';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -33,7 +33,7 @@ const HELP_TOPICS = [
 
 export default function Playbooks() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const [q, setQ] = useState('');
   const [difficulty, setDifficulty] = useState('all');
   const [helpTopic, setHelpTopic] = useState('');

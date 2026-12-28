@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { canViewLesson, isPro } from '@/lib/plan';
+import { canViewLesson, hasProAccess } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import ProBadge from '@/components/common/ProBadge';
 import UpgradeCTA from '@/components/common/UpgradeCTA';
@@ -15,7 +15,7 @@ import LessonProgressChip from '@/components/learn/LessonProgressChip';
 
 export default function Learn() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
 
   const { data: lessons = [], isLoading } = useQuery({
     queryKey: ['lessons'],

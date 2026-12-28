@@ -27,7 +27,8 @@ export function usePlanCheckout({ source, user }) {
   const startCheckout = async (planKey) => {
     if (!PLAN_PRICING[planKey]) return;
     trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: 'choose_plan', plan: planKey, location: source });
-    if (!user) {
+    // null means signed out; undefined means the account is still loading, and the server checks anyway.
+    if (user === null) {
       goToRegister();
       return;
     }

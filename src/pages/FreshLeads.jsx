@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Zap, Sparkles, Clock, Lock, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPaid, isPro, formatCurrency, maskOwnerName } from '@/lib/plan';
+import { isPaid, hasProAccess, formatCurrency, maskOwnerName } from '@/lib/plan';
 import LeadProfitHover from '@/components/leads/LeadProfitHover';
 import LeadDealAssistant from '@/components/leads/LeadDealAssistant';
 import UpgradeModal from '@/components/common/UpgradeModal';
@@ -20,7 +20,7 @@ const HOT_WINDOW_HOURS = 48;
 export default function FreshLeads() {
   const { data: user } = useCurrentUser();
   const userIsPaid = isPaid(user?.plan);
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
 
   const analytics = useLeadAnalytics('fresh_leads');
 

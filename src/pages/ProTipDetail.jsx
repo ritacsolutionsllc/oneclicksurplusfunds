@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, ArrowRight, Play, Lightbulb, Clock } from 'lucide-react';
@@ -12,7 +12,7 @@ import ProLocked from '@/components/pro/ProLocked';
 export default function ProTipDetail() {
   const { slug } = useParams();
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
 
   const { data: tips = [], isLoading } = useQuery({
     queryKey: ['pro-tips'],

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   AlertTriangle, FileWarning, Target, Sparkles, ArrowRight, ChevronRight, Lock, Send,
 } from 'lucide-react';
-import { formatCurrency, isPro } from '@/lib/plan';
+import { formatCurrency, hasProAccess } from '@/lib/plan';
 import { CLAIM_STAGE_LABEL } from '@/lib/claimStageLabels';
 import {
   buildOverdueTasks, buildMissingDocsQueue, buildNextActionsQueue, buildLeadsReadyToConvert,
@@ -32,7 +32,7 @@ const TONE_CLS = {
 
 export default function ActionQueues({ claims = [], user }) {
   const [tab, setTab] = useState('next');
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
 
   const { data: tasks = [] } = useQuery({
     queryKey: ['dashboard_tasks', user?.email],

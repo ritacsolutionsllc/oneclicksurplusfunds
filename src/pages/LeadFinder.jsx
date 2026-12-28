@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
-  isPro,
+  hasProAccess,
   isPaid,
   maxVisibleLeads,
   maskOwnerName,
@@ -46,7 +46,7 @@ export default function LeadFinder() {
   // Only free accounts get the masked demo preview.
   const hasLeadAccess = isPaid(userPlan) || user?.role === 'admin';
   // Pro-only extras layered on top of the lead feed (conversion, bulk actions, assistant).
-  const userIsPro = isPro(userPlan) || user?.role === 'admin';
+  const userIsPro = hasProAccess(userPlan) || user?.role === 'admin';
 
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);

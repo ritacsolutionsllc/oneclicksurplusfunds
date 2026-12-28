@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Map, Microscope, FileText, Sparkles, Users, Video, Briefcase, GraduationCap, ArrowRight, Zap } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import ProLocked from '@/components/pro/ProLocked';
 import ProBenefitCard from '@/components/pro/ProBenefitCard';
@@ -86,7 +86,7 @@ const BENEFITS = [
 
 export default function ProHub() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
 
   const { data: tips = [] } = useQuery({
     queryKey: ['pro-tips'],

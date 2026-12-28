@@ -8,14 +8,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Mail, MessageCircle, Clock, Send, Loader2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import SupportTierPanel from '@/components/contact/SupportTierPanel';
 
 const SUPPORT_EMAIL = 'support@oneclickit.online';
 
 export default function Contact() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const [form, setForm] = useState({
     name: user?.full_name || '',
     email: user?.email || '',

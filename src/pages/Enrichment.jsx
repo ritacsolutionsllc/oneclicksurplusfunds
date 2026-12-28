@@ -11,12 +11,12 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Inbox, Clock, ShieldQuestion, Sparkles } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 
 export default function Enrichment() {
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const [result, setResult] = useState(null);
   const [linkOpen, setLinkOpen] = useState(false);
 

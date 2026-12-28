@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import TemplateCard from '@/components/templates/TemplateCard';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 export default function Templates() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const [activeCat, setActiveCat] = useState(TEMPLATE_CATEGORIES[0].key);
   const [search, setSearch] = useState('');
 

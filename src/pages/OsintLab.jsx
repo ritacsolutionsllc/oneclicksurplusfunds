@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro } from '@/lib/plan';
+import { hasProAccess } from '@/lib/plan';
 import { toast } from 'sonner';
 
 import PageHeader from '@/components/common/PageHeader';
@@ -30,7 +30,7 @@ const EMPTY = { first_name: '', last_name: '', city: '', state: '' };
  */
 export default function OsintLab() {
   const { data: user } = useCurrentUser();
-  const userIsPro = isPro(user?.plan);
+  const userIsPro = hasProAccess(user?.plan);
   const qc = useQueryClient();
 
   const [form, setForm] = useState(EMPTY);
