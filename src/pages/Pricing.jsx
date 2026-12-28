@@ -1,164 +1,36 @@
 import { useState, useEffect } from "react";
-import { trackEvent, trackEventOnce, EVENTS } from "@/lib/analytics";
+import { trackEventOnce, EVENTS } from "@/lib/analytics";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Check, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import PublicNav from "@/components/public/PublicNav";
 import AppFooter from "@/components/layout/AppFooter";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
-import { base44 } from "@/api/base44Client";
-
-const PLANS = [
-  {
-    name: "Free",
-    price: { monthly: "$0", annual: "$0" },
-    sub: { monthly: "forever", annual: "forever" },
-    planKey: null,
-    best: "Explore the product & learn the process",
-    features: [
-      "Demo counties & masked lead preview",
-      "Lesson tracks & county playbooks",
-      "Up to 2 active claims",
-      "Drag-and-drop claims pipeline",
-      "30-day performance dashboard",
-      "Document tracking basics",
-    ],
-    cta: "Start Free",
-  },
-  {
-    name: "Starter",
-    price: { monthly: "$49", annual: "$470" },
-    sub: { monthly: "per month", annual: "per year · save 20%" },
-    planKey: { monthly: "starter_monthly", annual: "starter_annual" },
-    best: "A solo operator landing first deals",
-    trial: "7-day free trial",
-    features: [
-      "Full county database",
-      "Up to 20 active claims",
-      "Claim tracking & task pipeline",
-      "Document vault (50 docs)",
-      "Agreement templates",
-      "Outreach template library",
-      "Email support",
-    ],
-    cta: "Choose Starter",
-  },
-  {
-    name: "Pro",
-    price: { monthly: "$99", annual: "$950" },
-    sub: { monthly: "per month", annual: "per year · save 20%" },
-    planKey: { monthly: "pro_monthly", annual: "pro_annual" },
-    best: "An active recovery business",
-    badge: "Most popular",
-    highlight: true,
-    trial: "7-day free trial",
-    features: [
-      "Everything in Starter",
-      "Unlimited active claims",
-      "AI lead scoring & OSINT lab",
-      "Skip tracing & enrichment tools",
-      "Outreach with e-signature agreements",
-      "Deal Marketplace & deal sharing",
-      "Calendar & deadline tracking",
-      "Pro Info Hub & priority support",
-    ],
-    cta: "Choose Pro",
-  },
-  {
-    name: "Agency",
-    price: { monthly: "$249", annual: "$2,390" },
-    sub: { monthly: "per month", annual: "per year · save 20%" },
-    planKey: { monthly: "agency_monthly", annual: "agency_annual" },
-    best: "Teams running high-volume operations",
-    trial: "7-day free trial",
-    features: [
-      "Everything in Pro",
-      "Up to 5 team seats",
-      "Team workspace",
-      "Bulk enrichment queue",
-      "White-label claimant portal",
-      "Custom reporting",
-      "Dedicated support",
-    ],
-    cta: "Choose Agency",
-  },
-  {
-    name: "Agency Plus",
-    price: { monthly: "$499", annual: "$4,790" },
-    sub: { monthly: "per month", annual: "per year · save 20%" },
-    planKey: { monthly: "agency_plus_monthly", annual: "agency_plus_annual" },
-    best: "Larger teams that want hands-on setup",
-    trial: "7-day free trial",
-    features: [
-      "Everything in Agency",
-      "Up to 15 team seats",
-      "Done-with-you onboarding session",
-      "Priority same-day support",
-    ],
-    cta: "Choose Agency Plus",
-  },
-];
+import BillingToggle from "@/components/pricing/BillingToggle";
+import PlanCards from "@/components/pricing/PlanCards";
+import PlanChangeNotice from "@/components/pricing/PlanChangeNotice";
+import ReferralSignupBanner from "@/components/referrals/ReferralSignupBanner";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { usePlanCheckout } from "@/hooks/usePlanCheckout";
+import { BRAND_NAME } from "@/lib/brand";
 
 const COMPARE = [
   ["Official free state search", "Use any time", "Free elsewhere"],
   ["County workflow & claim tracking", "Included", "Not offered"],
-  ["Built-in lessons & playbooks", "Included", "Usually separate"],
+  ["Built-in lessons & playbooks", "Included (Pro)", "Usually separate"],
   ["Outreach + agreements in one place", "Included (Pro)", "Varies"],
   ["Accessible starting price", "$49/mo", "Often $99/mo+"],
 ];
 
 export default function Pricing() {
   const [billing, setBilling] = useState("monthly");
-  const [loading, setLoading] = useState(null);
+  const { data: user } = useCurrentUser();
+  const { startCheckout, loadingKey } = usePlanCheckout({ source: "pricing", user });
 
   useEffect(() => {
     trackEventOnce("pricing", EVENTS.PRICING_VIEWED, { page: "pricing" });
   }, []);
-
-  // Checkout must run as a top-level page. Inside the builder preview (iframe) we open the tab
-  // synchronously in the click handler so popup blockers keep the user activation.
-  async function startCheckout(planKey, source) {
-    const isFramed = window.self !== window.top;
-    const tab = isFramed ? window.open("", "_blank") : null;
-    if (isFramed && !tab) {
-      alert("Allow popups to continue to checkout.");
-      return;
-    }
-    if (tab) tab.opener = null;
-
-    setLoading(planKey);
-    trackEvent(EVENTS.CHECKOUT_STARTED, { plan: planKey, source });
-    try {
-      // Amounts come from the server-side catalog; the webhook grants the plan (metadata.plan).
-      const res = await base44.functions.invoke("createCheckoutSession", {
-        plan: planKey,
-        referral_code: (() => { try { return localStorage.getItem("oneclick_referral_code"); } catch { return null; } })(),
-      });
-      const url = res?.data?.url;
-      if (!url) throw new Error("No checkout URL returned");
-      if (tab) tab.location.replace(url);
-      else window.location.href = url;
-    } catch (err) {
-      tab?.close();
-      const status = err?.response?.status;
-      if (status === 401) {
-        // Subscriptions are tied to an account: sign in, then come back to pricing.
-        base44.auth.redirectToLogin(window.location.href);
-        return;
-      }
-      trackEvent(EVENTS.CHECKOUT_FAILED, { plan: planKey, source, code: String(status || "error") });
-      alert("Could not start checkout. Please try again.");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  function handleUpgrade(planKey) {
-    if (!planKey) return;
-    trackEvent(EVENTS.PRIMARY_CTA_CLICK, { cta: "choose_plan", plan: planKey, location: "pricing" });
-    startCheckout(planKey, "pricing");
-  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -174,81 +46,18 @@ export default function Pricing() {
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed mb-7">
               Built to give recovery professionals more workflow depth at an accessible price.
-              Start free, learn the process, and upgrade as your case volume grows.
+              Start free. Upgrade when you need more leads, research tools, and workflow capacity.
             </p>
-            <div className="inline-flex items-center gap-1 bg-muted rounded-full p-1">
-              {["monthly", "annual"].map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setBilling(b)}
-                  className={`px-5 py-1.5 rounded-full text-sm font-medium transition capitalize ${
-                    billing === b ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"
-                  }`}
-                >
-                  {b}
-                  {b === "annual" && <span className="text-success font-semibold ml-1.5">Save 20%</span>}
-                </button>
-              ))}
-            </div>
+            <BillingToggle value={billing} onChange={setBilling} />
           </div>
         </section>
 
         {/* Plans */}
         <section className="px-5 lg:px-10 pb-12">
-          <div className="max-w-7xl mx-auto">
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
-            {PLANS.map((plan) => {
-              const price = plan.price[billing];
-              const planKey = plan.planKey?.[billing] ?? null;
-              return (
-                <Card
-                  key={plan.name}
-                  className={`p-6 flex flex-col relative ${plan.highlight ? "border-primary/50 ring-1 ring-primary/20" : ""}`}
-                >
-                  {plan.badge && (
-                    <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[10px] tracking-widest uppercase font-semibold px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground whitespace-nowrap">
-                      {plan.badge}
-                    </div>
-                  )}
-                  <div className="font-display text-xl text-foreground">{plan.name}</div>
-                  <div className="mt-2 flex items-end gap-1">
-                    <span className="text-4xl font-display text-foreground">{price}</span>
-                    <span className="text-sm text-muted-foreground mb-1.5">/{billing === "monthly" ? "mo" : "yr"}</span>
-                  </div>
-                  <div className="text-xs text-muted-foreground">{plan.sub[billing]}</div>
-                  {plan.trial && <div className="text-xs text-success font-medium mt-1">{plan.trial}</div>}
-
-                  <div className="mt-4 mb-4 text-sm">
-                    <span className="text-[10px] tracking-widest uppercase text-muted-foreground">Best for</span>
-                    <p className="text-foreground/90 mt-0.5">{plan.best}</p>
-                  </div>
-
-                  <ul className="space-y-2 flex-1 mb-5">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex gap-2 items-start text-sm text-foreground/90">
-                        <Check className="w-4 h-4 text-success mt-0.5 shrink-0" /> <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {planKey ? (
-                    <Button
-                      onClick={() => handleUpgrade(planKey)}
-                      disabled={loading === planKey}
-                      variant={plan.highlight ? "default" : "outline"}
-                      className="w-full"
-                    >
-                      {loading === planKey ? "Loading…" : plan.cta}
-                    </Button>
-                  ) : (
-                    <Link to="/signup">
-                      <Button variant="outline" className="w-full">{plan.cta}</Button>
-                    </Link>
-                  )}
-                </Card>
-              );
-            })}
-              </div>
+          <div className="max-w-7xl mx-auto space-y-6">
+            <ReferralSignupBanner />
+            <PlanChangeNotice plan={user?.plan} />
+            <PlanCards billing={billing} user={user} loadingKey={loadingKey} onChoose={startCheckout} />
           </div>
         </section>
 
@@ -258,9 +67,9 @@ export default function Pricing() {
             <h2 className="font-display text-2xl text-foreground mb-4">What happens after signup</h2>
             <div className="grid sm:grid-cols-3 gap-5 text-sm">
               {[
-                { n: "1", t: "Create your account", d: "Free in seconds — no card required. You land in the product, not a paywall." },
-                { n: "2", t: "Learn & explore", d: "Demo counties, masked lead preview, lessons, and county playbooks unlock right away." },
-                { n: "3", t: "Upgrade when ready", d: "Move to Starter/Pro to unlock full leads, conversions, outreach, and agreements." },
+                { n: "1", t: "Create your account", d: "Free, no card required. You land in the product, not a paywall." },
+                { n: "2", t: "Look around", d: "Track up to 2 claims, preview masked leads, and read the county claim guides." },
+                { n: "3", t: "Upgrade when ready", d: "Starter adds the full lead database. Pro adds research tools, outreach, agreements, and training." },
               ].map((s) => (
                 <div key={s.n} className="flex gap-3">
                   <div className="w-8 h-8 rounded-full bg-primary/10 text-primary font-display flex items-center justify-center shrink-0">{s.n}</div>
@@ -286,7 +95,7 @@ export default function Pricing() {
                 <thead>
                   <tr className="bg-muted/60">
                     <th className="text-left p-3 font-medium text-foreground">Capability</th>
-                    <th className="text-center p-3 font-medium text-primary">OneClickSurplusFunds</th>
+                    <th className="text-center p-3 font-medium text-primary">{BRAND_NAME}</th>
                     <th className="text-center p-3 font-medium text-muted-foreground">Typical alternatives</th>
                   </tr>
                 </thead>
@@ -316,9 +125,9 @@ export default function Pricing() {
         <section className="px-5 lg:px-10 pb-16">
             <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
               <h2 className="font-display text-2xl text-foreground mb-2">Not sure where to start?</h2>
-              <p className="text-muted-foreground mb-6">Begin free and explore the lessons — upgrade once you're ready to work real cases.</p>
+              <p className="text-muted-foreground mb-6">Begin with a free account and upgrade once you're ready to work real cases.</p>
               <div className="flex flex-wrap justify-center gap-3">
-                <Link to="/signup"><Button size="lg">Start Free <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
+                <Link to="/register"><Button size="lg">Start Free <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
                 <Link to="/contact"><Button size="lg" variant="outline">Book a demo</Button></Link>
               </div>
             </Card>

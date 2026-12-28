@@ -10,6 +10,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import MicrosoftIcon from "@/components/MicrosoftIcon";
 import { toast } from "@/components/ui/use-toast";
+import ReferralSignupBanner from "@/components/referrals/ReferralSignupBanner";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Register() {
@@ -88,7 +89,7 @@ export default function Register() {
         subtitle={`We sent a code to ${email}`}
       >
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
             {error}
           </div>
         )}
@@ -99,6 +100,7 @@ export default function Register() {
             onChange={setOtpCode}
             autoFocus
             autoComplete="one-time-code"
+            aria-label="6-digit verification code"
           >
             <InputOTPGroup>
               <InputOTPSlot index={0} />
@@ -138,16 +140,17 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title="Create your account"
-      subtitle="Sign up to get started"
+      subtitle="Start free. No card required."
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="text-primary font-medium hover:underline">
+          <Link to={`/login${window.location.search}`} className="text-primary font-medium hover:underline">
             Log in
           </Link>
         </>
       }
     >
+      <div className="empty:hidden mb-6"><ReferralSignupBanner /></div>
       <Button
         variant="outline"
         className="w-full h-12 text-sm font-medium mb-3"
@@ -176,7 +179,7 @@ export default function Register() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
         </div>
       )}

@@ -4,7 +4,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 const FAQS = [
   {
     q: 'Is this a government website?',
-    a: 'No. OneClickSurplusFunds is a private research, workflow, and operations platform. We are not affiliated with any government agency or state treasury.',
+    a: 'No. OneClick Surplus Funds is a private research, workflow, and operations platform. We are not affiliated with any government agency or state treasury.',
   },
   {
     q: 'Can I search official state unclaimed property for free?',
@@ -12,19 +12,19 @@ const FAQS = [
   },
   {
     q: 'What is included in the free plan?',
-    a: 'The free plan lets you explore the product: demo counties, a limited masked lead preview, lesson tracks, and county playbooks. It is the best way to learn the process before upgrading.',
+    a: 'The free plan lets you explore the product: up to 2 active claims in the pipeline, a masked lead preview, document tracking basics, and the public county claim guides, state directory, and glossary. Lesson tracks and county playbooks are part of Pro.',
   },
   {
     q: 'Do I need Pro to convert leads into claims?',
-    a: 'Starter and above include the lead-to-claim workflow and claim tracking. Pro adds unlimited claims, advanced OSINT/skip tracing, outreach playbooks, and the Pro Hub for active recovery businesses.',
+    a: 'Starter and above include the lead-to-claim workflow and claim tracking. Pro adds unlimited claims, OSINT and skip tracing, outreach, lessons and county playbooks, and the Pro Hub.',
   },
   {
     q: 'Are agreements and outreach included in every plan?',
-    a: 'Claim tracking and document tools start at Starter. Outreach playbooks and advanced agreement/e-signature workflows are part of Pro and Agency. The exact limits for each plan are shown in the comparison above.',
+    a: 'Every plan tracks claims and documents, with limits that grow by plan. Outreach, agreements, and e-signatures are part of Pro, Agency, and Agency Plus. The plan cards above list what each one includes.',
   },
   {
     q: 'Can I change plans or cancel anytime?',
-    a: 'Yes. You can upgrade, downgrade, or cancel at any time. Paid plans bill securely through Stripe and most include a free trial.',
+    a: 'Yes. You can upgrade, downgrade, or cancel at any time. Paid plans bill securely through Stripe and start with a 7-day free trial.',
   },
 ];
 

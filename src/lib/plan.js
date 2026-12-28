@@ -22,7 +22,7 @@ export const PLAN_LABELS = {
 };
 
 // Display prices. Charged amounts live in base44/functions/createCheckoutSession (SUBSCRIPTION_CATALOG)
-// and must match these and /pricing. Subscriptions are charged via inline price_data.
+// and must match these. What each plan includes is described in src/lib/planCatalog.js. Subscriptions are charged via inline price_data.
 export const PLAN_PRICING = {
   starter_monthly: { price: 49, interval: 'month', label: 'Monthly', tier: 'starter' },
   starter_annual: { price: 470, interval: 'year', label: 'Annual', tier: 'starter', savings: '20%' },
@@ -51,24 +51,29 @@ export function isAgency(plan) {
   return plan.startsWith('agency_') || plan === 'lifetime_agency';
 }
 
+/** Pro features are included in every Agency plan too. Use this for feature access, not isPro alone. */
+export function hasProAccess(plan) {
+  return isPro(plan) || isAgency(plan);
+}
+
 export function isPaid(plan) {
   return isStarter(plan) || isPro(plan) || isAgency(plan);
 }
 
 export function maxActiveClaims(plan) {
-  if (isAgency(plan) || isPro(plan)) return 1000;
+  if (hasProAccess(plan)) return 1000;
   if (isStarter(plan)) return 20;
   return 2;
 }
 
 export function maxAlerts(plan) {
-  if (isAgency(plan) || isPro(plan)) return 50;
+  if (hasProAccess(plan)) return 50;
   if (isStarter(plan)) return 10;
   return 1;
 }
 
 export function maxVisibleLeads(plan) {
-  if (isAgency(plan) || isPro(plan)) return 5000;
+  if (hasProAccess(plan)) return 5000;
   if (isStarter(plan)) return 1000;
   return 25;
 }
@@ -84,7 +89,7 @@ export function canAccessCounty(plan, countySlug) {
 // Schooling/lessons are Pro-only. Starter has no schooling access.
 export function canViewLesson(plan, requiredPlan) {
   if (requiredPlan === 'free') return true;
-  return isPro(plan) || isAgency(plan);
+  return hasProAccess(plan);
 }
 
 // Mask owner names for free users (e.g., "John Smith" -> "J••• S•••")
