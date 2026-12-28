@@ -3,7 +3,6 @@ import PublicNav from '@/components/public/PublicNav';
 import BookHero from '@/components/book/BookHero';
 import BookLearn from '@/components/book/BookLearn';
 import BookCover3D from '@/components/book/BookCover3D';
-import BookProof from '@/components/book/BookProof';
 import BookLeadForm from '@/components/book/BookLeadForm';
 import BookCheckout from '@/components/book/BookCheckout';
 import BookBonus from '@/components/book/BookBonus';
@@ -38,7 +37,6 @@ export default function SurplusBook() {
           </div>
         </div>
       </section>
-      <BookProof />
       <BookLeadForm />
       <BookCheckout />
       <BookBonus />

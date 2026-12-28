@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isPro, isAgency, maxActiveClaims, ACTIVE_CLAIM_STATUSES, formatCurrency } from '@/lib/plan';
+import { isPro, isAgency, isPaid, maxActiveClaims, ACTIVE_CLAIM_STATUSES, formatCurrency } from '@/lib/plan';
 import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
 import EmptyPipeline from '@/components/workspace/EmptyPipeline';
@@ -321,7 +321,7 @@ export default function Workspace() {
             {isLoading ? (
               <div className="text-muted-foreground">Loading…</div>
             ) : claims.length === 0 ? (
-              <EmptyPipeline onNewClaim={handleNew} />
+              <EmptyPipeline onNewClaim={handleNew} canUseLeads={isPaid(user?.plan) || user?.role === 'admin'} />
             ) : filteredClaims.length === 0 ? (
               <EmptyState
                 icon={Briefcase}
@@ -339,7 +339,7 @@ export default function Workspace() {
               {isLoading ? (
                 <div className="text-muted-foreground">Loading…</div>
               ) : activeClaims.length === 0 ? (
-                <EmptyPipeline onNewClaim={handleNew} />
+                <EmptyPipeline onNewClaim={handleNew} canUseLeads={isPaid(user?.plan) || user?.role === 'admin'} />
               ) : filteredActive.length === 0 ? (
                 <EmptyState
                   icon={Briefcase}

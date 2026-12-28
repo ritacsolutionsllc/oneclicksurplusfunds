@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { isStarter } from '@/lib/plan';
+import { isPaid } from '@/lib/plan';
 import { GraduationCap, Search, Briefcase, ArrowRight, Sparkles } from 'lucide-react';
 
 const STEPS = [
@@ -16,7 +16,7 @@ const FREE_LEAD_STEP = { ...STEPS[1], to: '/county-guides', title: 'Pick a count
 
 export default function FirstRunGuide() {
   const { data: user } = useCurrentUser();
-  const canUseLeads = isStarter(user?.plan) || user?.role === 'admin';
+  const canUseLeads = isPaid(user?.plan) || user?.role === 'admin';
   const steps = canUseLeads ? STEPS : [STEPS[0], FREE_LEAD_STEP, STEPS[2]];
 
   return (
