@@ -103,9 +103,9 @@ function PipelineStep({ onNext }) {
       </div>
       <ol className="space-y-3">
         {CLAIM_PHASES.map((phase, i) => (
-          <li key={phase.key} className="flex items-center gap-3">
+          <li key={phase.id} className="flex items-center gap-3">
             <span className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">{i + 1}</span>
-            <span className="text-sm font-medium text-foreground">{phase.label}</span>
+            <span className="text-sm font-medium text-foreground">{phase.title}<span className="block text-xs font-normal text-muted-foreground">{phase.description}</span></span>
           </li>
         ))}
       </ol>

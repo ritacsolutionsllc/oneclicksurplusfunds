@@ -4,16 +4,16 @@ import { cn } from '@/lib/utils';
 
 const FAQS = [
   {
-    q: 'Is SurplusFunds legal advice?',
-    a: 'No. SurplusFunds is an education and operations platform for surplus-funds operators. Nothing in the app — playbooks, lessons, generated agreements, or AI output — is legal advice. State laws vary, and edge cases (estates, competing claimants, court-supervised funds) should involve a licensed attorney.',
+    q: 'Is OneClick Surplus Funds legal advice?',
+    a: 'No. OneClick Surplus Funds is an education and operations platform for surplus-funds operators. Nothing in the app — playbooks, lessons, generated agreements, or AI output — is legal advice. State laws vary, and edge cases (estates, competing claimants, court-supervised funds) should involve a licensed attorney.',
   },
   {
-    q: 'How is SurplusFunds different from a lead-list subscription?',
-    a: 'Most competitors give you a list and stop there. SurplusFunds adds the operating system around the lead: county playbooks with fee caps and deadlines, claim workspace with stages, document checklists, signed agreements, contact logs, OSINT enrichment, alerts, and recovery metrics.',
+    q: 'How is OneClick Surplus Funds different from a lead-list subscription?',
+    a: 'A list gives you names and amounts. OneClick Surplus Funds also gives you a place to work them: a claim workspace, document checklists, agreements, contact logs, owner research, and reporting. Which of these you get depends on your plan.',
   },
   {
     q: 'Do I need experience to use the platform?',
-    a: 'No. The Learn section starts with the fundamentals — how surplus funds are created, who can claim them, and the rules that vary by state. Pro members get the full curriculum plus county-by-county playbooks built for real-world operators.',
+    a: 'No. The Learn section starts with the fundamentals — how surplus funds are created, who can claim them, and the rules that vary by state. Pro members get the full curriculum plus county-by-county playbooks.',
   },
   {
     q: 'Can I cancel anytime?',
@@ -42,20 +42,21 @@ export default function LandingFAQ() {
           {FAQS.map((faq, idx) => {
             const open = idx === openIdx;
             return (
-              <button
-                key={faq.q}
-                onClick={() => setOpenIdx(open ? -1 : idx)}
-                className="w-full text-left p-5 hover:bg-muted/30 transition-colors"
-                aria-expanded={open}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="font-medium text-foreground">{faq.q}</div>
-                  <ChevronDown className={cn('w-4 h-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
-                </div>
-                {open && (
-                  <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{faq.a}</p>
-                )}
-              </button>
+              <div key={faq.q}>
+                <h3>
+                  <button
+                    type="button"
+                    onClick={() => setOpenIdx(open ? -1 : idx)}
+                    className="w-full text-left p-5 hover:bg-muted/30 transition-colors flex items-center justify-between gap-4 font-medium text-foreground"
+                    aria-expanded={open}
+                    aria-controls={`landing-faq-${idx}`}
+                  >
+                    {faq.q}
+                    <ChevronDown className={cn('w-4 h-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden="true" />
+                  </button>
+                </h3>
+                <p id={`landing-faq-${idx}`} hidden={!open} className="px-5 pb-5 text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
+              </div>
             );
           })}
         </div>

@@ -27,9 +27,9 @@ export default function HomeWorkspaceShowcase() {
     <section className="px-5 lg:px-10 py-16 lg:py-24">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 max-w-2xl mx-auto">
-          <h2 className="font-display text-3xl lg:text-4xl text-foreground mb-3">Every claim becomes a guided cockpit</h2>
+          <h2 className="font-display text-3xl lg:text-4xl text-foreground mb-3">What you see when you open a claim</h2>
           <p className="text-muted-foreground text-lg">
-            Open a claim and instantly see where it stands, what's blocking it, and exactly what to do next.
+            Where it stands, what's missing, and what to do next.
           </p>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

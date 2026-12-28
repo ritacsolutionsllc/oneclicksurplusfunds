@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import PublicNav from '@/components/public/PublicNav';
+import ProductDemo from '@/components/landing/ProductDemo';
 import AppFooter from '@/components/layout/AppFooter';
 import {
   Search, SlidersHorizontal, Briefcase, FileCheck2, TrendingUp,
@@ -38,8 +39,8 @@ export default function HowItWorks() {
               A repeatable system from lead to recovery.
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              OneClickSurplusFunds turns scattered county lists and follow-ups into one guided workflow —
-              with built-in training so you learn the process as you execute it.
+              OneClick Surplus Funds turns scattered county lists and follow-ups into one guided workflow —
+              so you always know what a claim needs next.
             </p>
           </div>
         </section>
@@ -61,6 +62,14 @@ export default function HowItWorks() {
                 </div>
               </Card>
             ))}
+          </div>
+        </section>
+
+        {/* Example screens */}
+        <section className="px-5 lg:px-10 py-12 lg:py-16">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="font-display text-3xl text-foreground text-center mb-8">What the screens look like</h2>
+            <ProductDemo />
           </div>
         </section>
 
@@ -94,10 +103,10 @@ export default function HowItWorks() {
               <h2 className="font-display text-3xl text-foreground mb-4 leading-tight">Start free, then grow into the full workflow.</h2>
               <ul className="space-y-3">
                 {[
-                  'Create your free account in seconds — no card required.',
-                  'Get demo counties, lessons, and a limited lead preview.',
-                  'Learn the process through tracks and county playbooks.',
-                  'Upgrade to unlock full leads, conversions, outreach, and agreements.',
+                  'Create your free account. No card required.',
+                  'Track up to 2 claims, preview masked leads, and read county claim guides.',
+                  'Starter opens the full lead database and 20 active claims.',
+                  'Pro adds research tools, outreach, agreements, and training.',
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-2.5 text-foreground">
                     <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" /> <span>{t}</span>

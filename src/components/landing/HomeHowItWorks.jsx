@@ -8,7 +8,7 @@ const STEPS = [
   { n: 2, title: 'Filter & prioritize', text: 'Sort by amount, urgency, county difficulty, and lead score.' },
   { n: 3, title: 'Convert to a claim', text: 'Turn a promising lead into a guided claim workspace in one click.' },
   { n: 4, title: 'Research, contact & document', text: 'Verify the claimant, send outreach, build the packet, and submit.' },
-  { n: 5, title: 'Track progress & recoveries', text: 'Follow stages, agreements, and paid claims through to recovery.' },
+  { n: 5, title: 'Track progress', text: 'Follow county review, agreements, and payment.' },
 ];
 
 export default function HomeHowItWorks() {
@@ -16,8 +16,8 @@ export default function HomeHowItWorks() {
     <section className="px-5 lg:px-10 py-16 lg:py-24">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 max-w-2xl mx-auto">
-          <h2 className="font-display text-3xl lg:text-4xl text-foreground mb-3">From lead to recovery in five steps</h2>
-          <p className="text-muted-foreground text-lg">A repeatable workflow that keeps every case moving forward.</p>
+          <h2 className="font-display text-3xl lg:text-4xl text-foreground mb-3">How it works</h2>
+          <p className="text-muted-foreground text-lg">Five steps from a county list to a filed claim.</p>
         </div>
 
         <div className="relative grid md:grid-cols-5 gap-4">

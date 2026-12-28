@@ -1,40 +1,42 @@
 import React from 'react';
-import { Zap, Bot, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Briefcase, Fingerprint, Search } from 'lucide-react';
 
-const PROPS = [
+const BENEFITS = [
   {
-    icon: Zap,
-    tone: 'bg-info-soft text-info border-info-soft',
-    title: 'Leads that are actually fresh',
-    body: 'Tax sale overages, foreclosure excess proceeds, and mortgage surplus — skip-traced, deduped, and updated on a rolling schedule. Search by state, county, or dollar amount.',
+    icon: Search,
+    title: 'Find opportunities',
+    body: 'Search surplus from tax sales and foreclosures by state, county, and amount, or import a list you already have.',
   },
   {
-    icon: Bot,
-    tone: 'bg-new-soft text-status-new border-new-soft',
-    title: 'AI that does the boring work',
-    body: 'Our research agents pull county records, draft outreach letters, generate claim packets, and flag missing signatures — so you spend your day on calls, not spreadsheets.',
+    icon: Fingerprint,
+    title: 'Research owners',
+    body: 'Look up property records and contact details, and keep what you learn attached to the claim.',
   },
   {
-    icon: ShieldCheck,
-    tone: 'bg-success-soft text-success border-success-soft',
-    title: 'A portal claimants trust',
-    body: "Most platforms are agent-only. Ours has a public-facing Claimant Portal that gives homeowners a legitimate way to check if they're owed money — which sends warm inbound leads straight to you.",
+    icon: Briefcase,
+    title: 'Manage claims',
+    body: 'Track tasks, documents, deadlines, and signatures from first research through to payment.',
   },
 ];
 
 export default function HomeValueProps() {
   return (
-    <section className="px-5 lg:px-10 py-12 lg:py-16">
-      <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-6">
-        {PROPS.map(({ icon: Icon, tone, title, body }) => (
-          <div key={title} className="rounded-2xl border border-border bg-card p-6 hover-lift">
-            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${tone}`}>
-              <Icon className="w-5 h-5" />
+    <section className="px-5 lg:px-10 py-12 lg:py-16 bg-muted/40">
+      <div className="max-w-6xl mx-auto">
+        <h2 className="sr-only">What you can do</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          {BENEFITS.map(({ icon: Icon, title, body }) => (
+            <div key={title}>
+              <Icon className="w-6 h-6 text-primary mb-3" aria-hidden="true" />
+              <h3 className="font-display text-2xl text-foreground mb-2">{title}</h3>
+              <p className="text-muted-foreground leading-relaxed">{body}</p>
             </div>
-            <h3 className="font-display text-2xl text-foreground mb-2">{title}</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
-          </div>
-        ))}
+          ))}
+        </div>
+        <Link to="/features" className="inline-flex items-center gap-1.5 mt-8 text-primary font-medium hover:underline underline-offset-4">
+          See all features <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );
