@@ -44,6 +44,8 @@ export default function StateDirectory() {
         <div className="relative">
           <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
+            type="search"
+            aria-label="Search states"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search states by name or code (e.g. CA, Texas)…"
