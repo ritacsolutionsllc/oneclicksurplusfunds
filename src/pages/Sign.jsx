@@ -99,9 +99,12 @@ export default function Sign() {
     );
   }
 
-  const feePct = agreement?.fee_percent ?? 30;
+  // Must match the agreement PDF: a flat fee replaces the percentage; 30% applies when neither is set.
   const surplus = claim?.amount ?? 0;
-  const feeAmt = surplus ? (surplus * feePct) / 100 : 0;
+  const flatFee = agreement?.fee_amount > 0 ? Number(agreement.fee_amount) : null;
+  const feePct = agreement?.fee_percent ?? 30;
+  const feeText = flatFee !== null ? `${formatCurrency(flatFee)} flat fee` : `${feePct}% of any funds actually recovered`;
+  const feeAmt = flatFee ?? (surplus * feePct) / 100;
 
   return (
     <div className="min-h-screen bg-background py-10 px-4 sm:px-6">
@@ -128,15 +131,15 @@ export default function Sign() {
           <section className="border-t border-border pt-6">
             <h2 className="font-display text-lg mb-3">Fee structure</h2>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-sm">
-              <Row label="Recovery fee" value={`${feePct}% of recovered funds`} />
+              <Row label="Recovery fee" value={feeText} />
               <Row label="Estimated fee" value={feeAmt ? formatCurrency(feeAmt) : null} />
-              <Row label="Estimated net to you" value={surplus ? formatCurrency(surplus - feeAmt) : null} />
+              <Row label="Estimated net to you" value={surplus ? formatCurrency(Math.max(0, surplus - feeAmt)) : null} />
             </dl>
           </section>
 
           <section className="border-t border-border pt-6 text-sm leading-relaxed text-foreground/90 space-y-2">
             <p>By signing below, you authorize the representative to investigate, prepare, and file a claim for the surplus funds identified above on your behalf.</p>
-            <p>The representative is paid only on success — {feePct}% of any funds actually recovered. No fees are owed if no funds are recovered. Filing, notarization, and mailing costs are advanced by the representative and not separately billed to you.</p>
+            <p>The representative is paid only on success: {feeText}. No fees are owed if no funds are recovered. Filing, notarization, and mailing costs are advanced by the representative and not separately billed to you.</p>
             <p className="text-muted-foreground text-xs">This document is not legal advice. You may consult an attorney before signing.</p>
           </section>
 

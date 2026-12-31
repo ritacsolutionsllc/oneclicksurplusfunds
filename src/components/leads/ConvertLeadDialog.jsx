@@ -62,10 +62,11 @@ export default function ConvertLeadDialog({ open, onOpenChange, lead, county }) 
         amount: form.amount === '' || form.amount === null ? null : parseFloat(form.amount),
       },
     }),
-    onSuccess: ({ claim, taskCount, docCount }) => {
+    onSuccess: ({ claim, taskCount, docCount, existing }) => {
       qc.invalidateQueries({ queryKey: ['surplus_leads'] });
       qc.invalidateQueries({ queryKey: ['claims'] });
-      toast.success(`Claim created · ${taskCount} task${taskCount === 1 ? '' : 's'} · ${docCount} doc${docCount === 1 ? '' : 's'} seeded`);
+      if (existing) toast.info('This lead is already in your workspace.');
+      else toast.success(`Claim created · ${taskCount} task${taskCount === 1 ? '' : 's'} · ${docCount} doc${docCount === 1 ? '' : 's'} seeded`);
       onOpenChange(false);
       navigate(`/workspace/${claim.id}`);
     },

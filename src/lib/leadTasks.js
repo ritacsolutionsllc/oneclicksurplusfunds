@@ -35,12 +35,13 @@ export async function ensureFollowupTask(lead) {
 }
 
 // Mark a lead as contacted and schedule the 3-day follow-up task.
-// Used by the Deal Assistant Panel and any "move to contacted" action so a
+// Used by any "move to contacted" action so a
 // reconnect is never missed.
-export async function markLeadContacted(lead) {
+export async function markLeadContacted(lead, user) {
   if (!lead?.id) return { ok: false };
   let updated = lead;
-  if (lead.status !== 'contacted') {
+  // The lead pool is shared, so only admins may change a lead's status. Everyone gets their own follow-up task.
+  if (user?.role === 'admin' && lead.status !== 'contacted') {
     try {
       updated = await base44.entities.SurplusLead.update(lead.id, { status: 'contacted' });
     } catch (e) {
@@ -51,11 +52,11 @@ export async function markLeadContacted(lead) {
   // best-effort funnel log
   try {
     await base44.entities.LeadInteraction.create({
-      user_id: lead.user_id || '',
+      user_id: user?.id || '',
       lead_id: lead.id,
       event_type: 'contact_attempt',
       context: 'fresh_leads',
-      plan: lead.plan || '',
+      plan: user?.plan || '',
       score: lead.score,
       probability: lead.probability,
       tag: lead.tag,

@@ -1,0 +1,3031 @@
+diff -ruN a/base44/functions/adminRewards/entry.ts b/base44/functions/adminRewards/entry.ts
+--- a/base44/functions/adminRewards/entry.ts	2026-12-31 19:22:09.799648801 +0000
++++ b/base44/functions/adminRewards/entry.ts	2026-12-31 19:22:09.816489359 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { isProPlan } from '../../shared/plans.ts';
+ 
+ function addMonths(date, months) {
+   const d = new Date(date);
+@@ -18,23 +19,27 @@
+   });
+ }
+ 
++// Gives one free month of Pro. A customer who already pays for Pro or better keeps their plan
++// untouched (reported as credit_due, for a manual credit in Stripe). Months stack.
+ async function grantManualPro(base44, email, reason) {
+   const users = await base44.asServiceRole.entities.User.filter({ email });
+   const target = users[0];
+-  if (!target) return null;
+-  const until = addMonths(new Date(), 1);
++  if (!target) return { outcome: 'user_not_found' };
++  if (isProPlan(target.plan) && !target.manual_pro_access_until) return { outcome: 'credit_due', plan: target.plan };
++  const current = Date.parse(target.manual_pro_access_until || '') || 0;
++  const until = addMonths(new Date(Math.max(Date.now(), current)), 1);
+   await base44.asServiceRole.entities.User.update(target.id, {
+-    plan: 'pro_monthly',
++    ...(isProPlan(target.plan) ? {} : { plan: 'pro_monthly' }),
+     manual_pro_access_until: until,
+     manual_pro_access_reason: reason
+   });
+-  return { target, until };
++  return { outcome: 'granted', until };
+ }
+ 
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (user?.role !== 'admin') return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+ 
+     const { action, referral_id, suggestion_id, notes } = await req.json();
+@@ -45,7 +50,8 @@
+       const referral = referrals[0];
+       if (!referral) return Response.json({ error: 'Referral not found' }, { status: 404 });
+ 
+-      await grantManualPro(base44, referral.referred_email, 'Referral signup manual Pro grant');
++      const grants: any = {};
++      grants.referred = await grantManualPro(base44, referral.referred_email, 'Referral signup manual Pro grant');
+       await base44.asServiceRole.entities.Referral.update(referral.id, {
+         status: 'approved',
+         manual_fulfillment_status: 'fulfilled',
+@@ -68,7 +74,7 @@
+           granted_at: now,
+           idempotency_key: `referral:${referral.id}:free_month`
+         });
+-        await grantManualPro(base44, referral.referrer_email, 'Referral reward: one free month of Pro');
++        grants.referrer = await grantManualPro(base44, referral.referrer_email, 'Referral reward: one free month of Pro');
+       }
+ 
+       const queue = await base44.asServiceRole.entities.ManualFulfillmentQueue.filter({ referral_id: referral.id });
+@@ -79,8 +85,8 @@
+         notes: notes || q.notes
+       })));
+ 
+-      await audit(base44, user, 'referral_approved_reward_granted', 'success', 'Referral approved and reward granted idempotently.', { target_type: 'referral', target_id: referral.id });
+-      return Response.json({ success: true });
++      await audit(base44, user, 'referral_approved_reward_granted', 'success', 'Referral approved and reward granted idempotently.', { target_type: 'referral', target_id: referral.id, grants });
++      return Response.json({ success: true, grants });
+     }
+ 
+     if (action === 'deny_referral') {
+@@ -102,6 +108,7 @@
+       const suggestion = suggestions[0];
+       if (!suggestion) return Response.json({ error: 'Suggestion not found' }, { status: 404 });
+ 
++      const grants: any = {};
+       const existingReward = await base44.asServiceRole.entities.SuggestionReward.filter({ suggestion_submission_id: suggestion.id });
+       if (existingReward.length === 0) {
+         await base44.asServiceRole.entities.SuggestionReward.create({
+@@ -114,7 +121,7 @@
+           granted_at: now,
+           idempotency_key: `suggestion:${suggestion.id}:free_month`
+         });
+-        await grantManualPro(base44, suggestion.user_email, 'Implemented suggestion reward: one free month of Pro');
++        grants.submitter = await grantManualPro(base44, suggestion.user_email, 'Implemented suggestion reward: one free month of Pro');
+       }
+ 
+       await base44.asServiceRole.entities.SuggestionSubmission.update(suggestion.id, {
+@@ -124,8 +131,8 @@
+         rewarded_at: suggestion.rewarded_at || now,
+         implementation_reference: notes || suggestion.implementation_reference
+       });
+-      await audit(base44, user, 'suggestion_implemented_reward_granted', 'success', 'Suggestion implemented and reward granted idempotently.', { target_type: 'suggestion', target_id: suggestion.id });
+-      return Response.json({ success: true });
++      await audit(base44, user, 'suggestion_implemented_reward_granted', 'success', 'Suggestion implemented and reward granted idempotently.', { target_type: 'suggestion', target_id: suggestion.id, grants });
++      return Response.json({ success: true, grants });
+     }
+ 
+     return Response.json({ error: 'Unsupported action' }, { status: 400 });
+diff -ruN a/base44/functions/autoIngestLeads/entry.ts b/base44/functions/autoIngestLeads/entry.ts
+--- a/base44/functions/autoIngestLeads/entry.ts	2026-12-31 19:22:09.797182743 +0000
++++ b/base44/functions/autoIngestLeads/entry.ts	2026-12-31 19:22:09.808075842 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
++import { schedulerGate } from '../../shared/throttle.ts';
+ 
+ // Lightweight scheduled wrapper — delegates all heavy lifting to fetchFreshSurplusLeads.
+ // This function is triggered by the automation scheduler; it authenticates as service role,
+@@ -17,11 +18,15 @@
+     if (user && user.role !== 'admin') {
+       return Response.json({ error: 'Forbidden' }, { status: 403 });
+     }
++    if (!user && !(await schedulerGate(base44, 'autoIngestLeads', 5 * 3600 * 1000))) {
++      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
++    }
+ 
+     console.log('[autoIngestLeads] Starting automated lead ingestion run…');
+ 
+     // Delegate to the full ingestion pipeline
+-    const result = await base44.asServiceRole.functions.invoke('fetchFreshSurplusLeads', {});
++    const response = await base44.asServiceRole.functions.invoke('fetchFreshSurplusLeads', {});
++    const result = response?.data ?? response;
+ 
+     const summary = {
+       success: true,
+diff -ruN a/base44/functions/checkParcelSurplus/entry.ts b/base44/functions/checkParcelSurplus/entry.ts
+--- a/base44/functions/checkParcelSurplus/entry.ts	2026-12-31 19:22:09.799509890 +0000
++++ b/base44/functions/checkParcelSurplus/entry.ts	2026-12-31 19:22:09.816263311 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
++import { consumeRateLimit, clientIp } from '../../shared/throttle.ts';
+ 
+ // Public (unauthenticated) parcel lookup for the Claimant Portal acquisition page.
+ // Returns ONLY minimal, non-PII match info so a visitor can see whether surplus
+@@ -9,6 +10,13 @@
+     const body = await req.json().catch(() => ({}));
+     const parcel = (body?.parcel_id || '').toString().trim();
+     if (!parcel) return Response.json({ error: 'parcel_id is required' }, { status: 400 });
++    if (parcel.length > 60) return Response.json({ error: 'parcel_id is too long' }, { status: 400 });
++
++    const ip = clientIp(req);
++    if ((ip && !(await consumeRateLimit(base44, `parcel:ip:${ip}`, 30, 60 * 60 * 1000)))
++      || !(await consumeRateLimit(base44, 'parcel:all', 600, 60 * 60 * 1000))) {
++      return Response.json({ error: 'Too many lookups. Please try again later.' }, { status: 429 });
++    }
+     const state = body?.state ? body.state.toString().trim().toUpperCase() : null;
+ 
+     const orClauses = [{ parcel_id: parcel }, { parcel_number: parcel }];
+@@ -39,6 +47,7 @@
+       match_count: items.length,
+     });
+   } catch (error) {
+-    return Response.json({ error: error.message }, { status: 500 });
++    console.error('checkParcelSurplus error:', error);
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ }
+\ No newline at end of file
+diff -ruN a/base44/functions/claimReferral/entry.ts b/base44/functions/claimReferral/entry.ts
+--- a/base44/functions/claimReferral/entry.ts	2026-12-31 19:22:09.799372034 +0000
++++ b/base44/functions/claimReferral/entry.ts	2026-12-31 19:22:09.816051124 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { SITE_URL } from '../../shared/site.ts';
+ 
+ async function audit(base44, action, status, message, details = {}) {
+   await base44.asServiceRole.entities.AuditLog.create({
+@@ -14,7 +15,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const { referral_code } = await req.json();
+@@ -73,7 +74,7 @@
+     await base44.asServiceRole.integrations.Core.SendEmail({
+       to: 'support@oneclickit.online',
+       subject: `Referral signup needs Pro grant: ${user.email}`,
+-      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: https://surplusclickit.com/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
++      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: ${SITE_URL}/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
+     });
+ 
+     await audit(base44, 'referral_claimed', 'success', 'Referral attribution recorded and support notified.', {
+@@ -85,6 +86,6 @@
+     return Response.json({ success: true, referral });
+   } catch (error) {
+     console.error('claimReferral error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/createAddOnCheckout/entry.ts b/base44/functions/createAddOnCheckout/entry.ts
+--- a/base44/functions/createAddOnCheckout/entry.ts	2026-12-31 19:22:09.799250245 +0000
++++ b/base44/functions/createAddOnCheckout/entry.ts	2026-12-31 19:22:09.815800361 +0000
+@@ -1,5 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+ import Stripe from 'npm:stripe@17.5.0';
++import { SITE_URL, appOrigin } from '../../shared/site.ts';
+ 
+ // One-time add-on purchase. The price comes from the AddOn record (service role),
+ // never from the browser. Fulfilment happens in stripeWebhook (metadata.product = "addon").
+@@ -29,15 +30,7 @@
+       return Response.json({ error: `This add-on needs a ${req_} plan`, code: 'PLAN_REQUIRED' }, { status: 402 });
+     }
+ 
+-    const appUrl = req.headers.get('X-Base44-App-Url') || 'https://surplusclickit.com';
+-    let origin: string;
+-    try {
+-      const u = new URL(appUrl);
+-      if (u.protocol !== 'https:') throw new Error('not https');
+-      origin = u.origin;
+-    } catch (_) {
+-      return Response.json({ error: 'Invalid app URL' }, { status: 400 });
+-    }
++    const origin = appOrigin(req) || SITE_URL;
+ 
+     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+     const session = await stripe.checkout.sessions.create({
+diff -ruN a/base44/functions/createAgreementFollowupTasks/entry.ts b/base44/functions/createAgreementFollowupTasks/entry.ts
+--- a/base44/functions/createAgreementFollowupTasks/entry.ts	2026-12-31 19:22:09.799120041 +0000
++++ b/base44/functions/createAgreementFollowupTasks/entry.ts	2026-12-31 19:22:09.815425727 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { schedulerGate } from '../../shared/throttle.ts';
+ 
+ // Daily: for every agreement sent 3+ days ago and still unsigned, make sure the
+ // claim's owner has an open follow-up Task. Idempotent via Task.auto_key.
+@@ -8,20 +9,6 @@
+ const DAY = 86400000;
+ const MIN_AGE_DAYS = 3;
+ 
+-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+-// so a public caller cannot run this job more often than its schedule.
+-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+-  const svc = base44.asServiceRole.entities.SystemSetting;
+-  const k = `job_last_run:${key}`;
+-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+-  const last = Date.parse(row?.value || '') || 0;
+-  if (Date.now() - last < minMs) return false;
+-  const now = new Date().toISOString();
+-  if (row) await svc.update(row.id, { value: now });
+-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+-  return true;
+-}
+-
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+diff -ruN a/base44/functions/createBillingPortalSession/entry.ts b/base44/functions/createBillingPortalSession/entry.ts
+--- a/base44/functions/createBillingPortalSession/entry.ts	2026-12-31 19:22:09.798873375 +0000
++++ b/base44/functions/createBillingPortalSession/entry.ts	2026-12-31 19:22:09.814520992 +0000
+@@ -1,17 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+ import Stripe from 'npm:stripe@17.5.0';
+-
+-// Return URL comes from the platform-set app URL header only — never from the request body.
+-function appOrigin(req: Request) {
+-  const raw = req.headers.get('X-Base44-App-Url');
+-  if (!raw) return null;
+-  try {
+-    const u = new URL(raw);
+-    return u.protocol === 'https:' ? u.origin : null;
+-  } catch (_) {
+-    return null;
+-  }
+-}
++import { appOrigin } from '../../shared/site.ts';
+ 
+ Deno.serve(async (req) => {
+   try {
+diff -ruN a/base44/functions/createBookCheckout/entry.ts b/base44/functions/createBookCheckout/entry.ts
+--- a/base44/functions/createBookCheckout/entry.ts	2026-12-31 19:22:09.799204738 +0000
++++ b/base44/functions/createBookCheckout/entry.ts	2026-12-31 19:22:09.815717605 +0000
+@@ -1,22 +1,8 @@
+ import Stripe from 'npm:stripe@17.5.0';
++import { appOrigin } from '../../shared/site.ts';
+ 
+ const BOOK = { name: 'Surplus Funds Secrets (Digital PDF Edition)', amount: 1900, currency: 'usd' };
+ 
+-// Return URLs come from the platform-set app URL header only — never from the request body,
+-// Host or Origin — so a crafted request can never redirect a payer to another site.
+-// The header carries whichever domain served the request, so custom domains
+-// (oneclicksurplusfunds.com, oneclicksurplusfunds.online, surplusclickit.com) all work.
+-function appOrigin(req: Request) {
+-  const raw = req.headers.get('X-Base44-App-Url');
+-  if (!raw) return null;
+-  try {
+-    const u = new URL(raw);
+-    return u.protocol === 'https:' ? u.origin : null;
+-  } catch (_) {
+-    return null;
+-  }
+-}
+-
+ export default async function (req: Request): Promise<Response> {
+   if (req.method !== 'POST') {
+     return Response.json({ error: 'Method not allowed' }, { status: 405 });
+diff -ruN a/base44/functions/createCheckoutSession/entry.ts b/base44/functions/createCheckoutSession/entry.ts
+--- a/base44/functions/createCheckoutSession/entry.ts	2026-12-31 19:22:09.798915072 +0000
++++ b/base44/functions/createCheckoutSession/entry.ts	2026-12-31 19:22:09.814756532 +0000
+@@ -1,15 +1,13 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+ import Stripe from 'npm:stripe@17.5.0';
++import { appOrigin } from '../../shared/site.ts';
+ 
+-// Price IDs mapped to plan keys — must match lib/plan.js
++// Retired price IDs that old links may still send, mapped to their plan key.
+ const PRICE_TO_PLAN = {
+   'price_1Tcjv2GjV1Qo4p4LKt36Qo1F': 'starter_monthly',
+   'price_1Tcjv3GjV1Qo4p4LJPH9Zydf': 'starter_annual',
+   'price_1Tcjv3GjV1Qo4p4LWHmc6FdI': 'pro_monthly',
+   'price_1Tcjv3GjV1Qo4p4LQqQ8i6Cg': 'pro_annual',
+-  // Lifetime launch specials — one-time payments
+-  'price_1ThF5oGjV1Qo4p4LTSgY7bU4': 'lifetime_pro',
+-  'price_1ThF5oGjV1Qo4p4L0N1CrZKI': 'lifetime_agency',
+ };
+ 
+ // Subscription catalog — the ONLY source of truth for what a subscription costs. Amounts are
+@@ -27,171 +25,118 @@
+   agency_plus_monthly: { tier: 'Agency Plus', amount: 49900,  interval: 'month', trial_days: 7 },
+   agency_plus_annual:  { tier: 'Agency Plus', amount: 479000, interval: 'year',  trial_days: 7 },
+ };
+-const LIFETIME_PLAN_TO_PRICE = {
+-  lifetime_pro: 'price_1ThF5oGjV1Qo4p4LTSgY7bU4',
+-  lifetime_agency: 'price_1ThF5oGjV1Qo4p4L0N1CrZKI',
+-};
+ 
+-// Pre-created Stripe coupon IDs (preferred — avoids clutter).
+-// If not set, coupons are created dynamically as a fallback.
+-const DISCOUNT_COUPON_IDS = {
+-  'JULY4PRO':  { static_id: '', amount_off: 5000, currency: 'usd', name: 'July 4th Early Supporter $50 off', expires: '2026-07-05T07:00:00Z' },
+-  'EARLYBIRD': { static_id: '', amount_off: 3000, currency: 'usd', name: 'Early Bird $30 off', expires: '2026-08-01T07:00:00Z' },
+-};
+-const REFERRAL_COUPON_ID = ''; // Set to a pre-created Stripe coupon ID to avoid dynamic creation
++// Subscriptions in these states still bill, or can start billing again.
++const LIVE_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused']);
+ 
+-// Return URLs come from the platform-set app URL header only — never from the request body,
+-// so a crafted request can never redirect a payer to another site.
+-function appOrigin(req: Request) {
+-  const raw = req.headers.get('X-Base44-App-Url');
+-  if (!raw) return null;
+-  try {
+-    const u = new URL(raw);
+-    return u.protocol === 'https:' ? u.origin : null;
+-  } catch (_) {
+-    return null;
++// The caller's own live subscription for this app, confirmed with Stripe. A stored id that
++// Stripe no longer knows is skipped; any other Stripe failure stops checkout, because
++// guessing "none" would bill the customer twice.
++async function findLiveSubscription(stripe, user, rows) {
++  const ids = new Set([user.stripe_subscription_id, ...rows.map((r) => r.stripe_subscription_id)]
++    .filter((id) => String(id || '').startsWith('sub_')));
++  for (const id of ids) {
++    try {
++      const sub = await stripe.subscriptions.retrieve(id);
++      if (sub && LIVE_STATUSES.has(sub.status)) return sub;
++    } catch (e) {
++      if (e?.code !== 'resource_missing') throw e;
++    }
+   }
++  return null;
+ }
+ 
+-Deno.serve(async (req) => {
++export default async function (req) {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
+-
+-    let authUser = null;
+-    try { authUser = await base44.auth.me(); } catch (_) {}
++    const user = await base44.auth.me().catch(() => null);
+ 
+     const origin = appOrigin(req);
+-    if (!origin) {
+-      return Response.json({ error: 'Missing app URL' }, { status: 400 });
+-    }
+-
+-    const { plan: requestedPlan, price_id: requestedPriceId, user_email, referral_code, discount_code } = await req.json();
+-
+-    // Accept a plan key (preferred) or a legacy price_id; legacy subscription price IDs are
+-    // mapped to their plan key and charged at the current catalog amount.
+-    const plan = typeof requestedPlan === 'string' ? requestedPlan : PRICE_TO_PLAN[requestedPriceId];
+-    if (!plan || (!SUBSCRIPTION_CATALOG[plan] && !LIFETIME_PLAN_TO_PRICE[plan])) {
+-      return Response.json({ error: 'Invalid plan' }, { status: 400 });
+-    }
+-    const isLifetime = plan.startsWith('lifetime_');
+-    // The lifetime launch offer ended 2026-07-05. It is no longer for sale (and was the only
+-    // unauthenticated checkout path). Legacy lifetime price IDs map here too and are refused.
+-    if (isLifetime) {
+-      return Response.json({ error: 'This offer has ended.', code: 'OFFER_ENDED' }, { status: 410 });
+-    }
+-    const isProPlan = plan.startsWith('pro_');
++    if (!origin) return Response.json({ error: 'Missing app URL' }, { status: 400 });
+ 
+-    // Lock email to authenticated user — prevents referral/discount abuse.
+-    // Lifetime checkouts can run unauthenticated (Stripe collects email at checkout).
+-    const checkoutEmail = authUser
+-      ? authUser.email
+-      : (isLifetime ? String(user_email || '').trim().toLowerCase() : null);
++    const { plan: requestedPlan, price_id: requestedPriceId, referral_code } = await req.json().catch(() => ({}));
++    const plan = typeof requestedPlan === 'string' ? requestedPlan : PRICE_TO_PLAN[String(requestedPriceId)];
++    const offer = Object.hasOwn(SUBSCRIPTION_CATALOG, plan || '') ? SUBSCRIPTION_CATALOG[plan] : null;
++    if (!offer) return Response.json({ error: 'Invalid plan' }, { status: 400 });
++    if (!user) return Response.json({ error: 'Sign in to start checkout.', code: 'AUTH_REQUIRED' }, { status: 401 });
+ 
+-    if (!checkoutEmail && !isLifetime) {
+-      return Response.json({ error: 'Sign in to start checkout.', code: 'AUTH_REQUIRED' }, { status: 401 });
++    const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
++    const email = user.email;
++    const svc = base44.asServiceRole.entities;
++    const subscriptions = await svc.Subscription.filter({ user_email: email });
++
++    // One subscription per account: an existing subscriber changes plans in the billing portal.
++    const live = await findLiveSubscription(stripe, user, subscriptions);
++    if (live) {
++      const portal = await stripe.billingPortal.sessions.create({
++        customer: typeof live.customer === 'string' ? live.customer : live.customer.id,
++        return_url: `${origin}/billing`,
++      });
++      return Response.json({ url: portal.url, existing_subscription: true });
+     }
+ 
++    // Referral discount: Pro plans only, once per account, never on your own code.
+     let couponId = null;
+     let referralId = null;
+-    const normalizedReferralCode = String(referral_code || '').trim().toUpperCase();
+-    const normalizedDiscountCode = String(discount_code || '').trim().toUpperCase();
+-
+-    // Discount code — lifetime plans only
+-    if (normalizedDiscountCode && isLifetime) {
+-      const dc = DISCOUNT_COUPON_IDS[normalizedDiscountCode];
+-      if (dc && dc.expires && Date.now() > new Date(dc.expires).getTime()) {
+-        console.log(`Discount code ${normalizedDiscountCode} expired — skipping`);
+-      } else if (dc) {
+-        if (dc.static_id) {
+-          // Use pre-created coupon (preferred)
+-          couponId = dc.static_id;
+-        } else if (dc.amount_off > 0) {
+-          // Fallback: create dynamically
+-          const coupon = await stripe.coupons.create({
+-            amount_off: dc.amount_off, currency: dc.currency, duration: 'once', name: dc.name,
+-            metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), discount_code: normalizedDiscountCode }
+-          });
+-          couponId = coupon.id;
+-        }
+-        console.log(`Discount code ${normalizedDiscountCode} → coupon ${couponId}`);
+-      }
+-    }
+-
+-    // Referral discount — pro plans only
+-    if (!couponId && isProPlan && normalizedReferralCode && checkoutEmail) {
++    const referralCode = String(referral_code || '').trim().toUpperCase();
++    if (plan.startsWith('pro_') && referralCode) {
+       const [codeRecords, existingDiscount] = await Promise.all([
+-        base44.asServiceRole.entities.ReferralCode.filter({ code: normalizedReferralCode, status: 'active' }),
+-        base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, discount_applied: true }),
++        svc.ReferralCode.filter({ code: referralCode, status: 'active' }),
++        svc.Referral.filter({ referred_email: email, discount_applied: true }),
+       ]);
+-      const codeRecord = codeRecords[0];
+-
+-      if (codeRecord && codeRecord.user_email !== checkoutEmail && existingDiscount.length === 0) {
+-        const referrals = await base44.asServiceRole.entities.Referral.filter({ referred_email: checkoutEmail, referral_code: normalizedReferralCode });
++      if (codeRecords[0] && codeRecords[0].user_email !== email && existingDiscount.length === 0) {
++        const referrals = await svc.Referral.filter({ referred_email: email, referral_code: referralCode });
+         referralId = referrals[0]?.id || null;
+-        if (REFERRAL_COUPON_ID) {
+-          couponId = REFERRAL_COUPON_ID;
+-        } else {
+-          const coupon = await stripe.coupons.create({
+-            percent_off: 50, duration: 'repeating', duration_in_months: 3,
+-            name: `OneClick referral ${normalizedReferralCode}`,
+-            metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), referral_code: normalizedReferralCode, referred_email: checkoutEmail }
+-          });
+-          couponId = coupon.id;
+-        }
+-        console.log(`Referral ${normalizedReferralCode} applied → coupon ${couponId}`);
++        const coupon = await stripe.coupons.create({
++          percent_off: 50, duration: 'repeating', duration_in_months: 3,
++          name: `OneClick referral ${referralCode}`,
++          metadata: { base44_app_id: Deno.env.get('BASE44_APP_ID'), referral_code: referralCode, referred_email: email },
++        });
++        couponId = coupon.id;
+       }
+     }
+ 
+     const metadata = {
+       base44_app_id: Deno.env.get('BASE44_APP_ID'),
+-      user_email: checkoutEmail || '',
++      user_email: email,
+       plan,
+-      referral_code: normalizedReferralCode || '',
++      referral_code: referralCode,
+       referral_id: referralId || '',
+       referral_discount_applied: couponId ? 'true' : 'false',
+       referral_coupon_id: couponId || '',
+     };
+ 
+-    // Idempotency key: prevents duplicate sessions on retries
+-    // Same caller + plan + coupon within a 5-minute window reuses one session (dedupes double-clicks/retries).
+-    const idempotencyKey = `checkout-${checkoutEmail || 'anon'}-${plan}-${couponId || 'none'}-${Math.floor(Date.now() / 300000)}`;
+-    const sub = SUBSCRIPTION_CATALOG[plan];
+-    const lineItem = isLifetime
+-      ? { price: LIFETIME_PLAN_TO_PRICE[plan], quantity: 1 }
+-      : {
++    // The free trial is for first-time subscribers only.
++    const hadSubscription = subscriptions.length > 0 || String(user.stripe_subscription_id || '').startsWith('sub_');
++
++    const session = await stripe.checkout.sessions.create(
++      {
++        mode: 'subscription',
++        line_items: [{
+           quantity: 1,
+           price_data: {
+             currency: 'usd',
+-            unit_amount: sub.amount,
+-            recurring: { interval: sub.interval },
+-            product_data: { name: `OneClick Surplus Funds — ${sub.tier}`, metadata: { plan } },
++            unit_amount: offer.amount,
++            recurring: { interval: offer.interval },
++            product_data: { name: `OneClick Surplus Funds — ${offer.tier}`, metadata: { plan } },
+           },
+-        };
+-
+-    const session = await stripe.checkout.sessions.create(
+-      {
+-        mode: isLifetime ? 'payment' : 'subscription',
+-        line_items: [lineItem],
+-        ...(checkoutEmail ? { customer_email: checkoutEmail } : {}),
++        }],
++        customer_email: email,
+         success_url: `${origin}/upgrade?status=success`,
+         cancel_url: `${origin}/upgrade?status=cancelled`,
+         ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
+         expires_at: Math.floor(Date.now() / 1000) + 1800, // 30-minute session expiry
+         metadata,
+-        ...(isLifetime
+-          ? { payment_intent_data: { metadata } }
+-          : {
+-              subscription_data: { metadata, ...(sub.trial_days ? { trial_period_days: sub.trial_days } : {}) },
+-              saved_payment_method_options: { payment_method_save: 'enabled' },
+-            }),
++        subscription_data: { metadata, ...(hadSubscription ? {} : { trial_period_days: offer.trial_days }) },
++        saved_payment_method_options: { payment_method_save: 'enabled' },
+       },
+-      { idempotencyKey }
++      // Same caller, site, plan and coupon within five minutes reuses one session (double-clicks, retries).
++      { idempotencyKey: `checkout-${new URL(origin).host}-${email}-${plan}-${couponId || 'none'}-${hadSubscription ? 'notrial' : 'trial'}-${Math.floor(Date.now() / 300000)}` },
+     );
+ 
+     return Response.json({ url: session.url, referral_discount_applied: !!couponId });
+   } catch (error) {
+-    console.error('createCheckoutSession error:', error);
++    console.error('createCheckoutSession error:', error?.message || error);
+     return Response.json({ error: 'Could not start checkout' }, { status: 500 });
+   }
+-});
++}
+diff -ruN a/base44/functions/expireManualProAccess/entry.ts b/base44/functions/expireManualProAccess/entry.ts
+--- a/base44/functions/expireManualProAccess/entry.ts	2026-12-31 19:22:09.798550618 +0000
++++ b/base44/functions/expireManualProAccess/entry.ts	2026-12-31 19:22:09.813688981 +0000
+@@ -1,26 +1,14 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { schedulerGate } from '../../shared/throttle.ts';
++import { isPaidPlan } from '../../shared/plans.ts';
+ 
+ // Daily: ends admin-granted Pro access (adminRewards.grantManualPro) once manual_pro_access_until passes.
+-// - User with an active/trialing Stripe subscription: keep their plan, just clear the manual-grant fields.
++// - User with an active/trialing Stripe subscription: return to the plan they pay for and clear the manual-grant fields.
+ // - Everyone else: plan -> 'free'.
+ // Every change is written to AuditLog. Scheduler (no user token) or admins only. Idempotent.
+ 
+ const ACTIVE_STRIPE = new Set(['active', 'trialing', 'past_due']);
+ 
+-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+-// so a public caller cannot run this job more often than its schedule.
+-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+-  const svc = base44.asServiceRole.entities.SystemSetting;
+-  const k = `job_last_run:${key}`;
+-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+-  const last = Date.parse(row?.value || '') || 0;
+-  if (Date.now() - last < minMs) return false;
+-  const now = new Date().toISOString();
+-  if (row) await svc.update(row.id, { value: now });
+-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+-  return true;
+-}
+-
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+@@ -37,9 +25,13 @@
+     let downgraded = 0, cleared = 0, errors = 0;
+     for (const u of expired) {
+       const hasStripe = !!u.stripe_subscription_id && ACTIVE_STRIPE.has(String(u.stripe_subscription_status || '').toLowerCase());
+-      const update = hasStripe
+-        ? { manual_pro_access_until: null, manual_pro_access_reason: null }
+-        : { plan: 'free', manual_pro_access_until: null, manual_pro_access_reason: null };
++      // A paying customer goes back to the plan they pay for (a Starter customer may have been lifted to Pro).
++      const row = hasStripe
++        ? (await svc.entities.Subscription.filter({ stripe_subscription_id: u.stripe_subscription_id }).catch(() => []))[0]
++        : null;
++      const newPlan = hasStripe ? (isPaidPlan(row?.plan_name) ? row.plan_name : u.plan) : 'free';
++      const previousPlan = u.plan || null;
++      const update = { plan: newPlan, manual_pro_access_until: null, manual_pro_access_reason: null };
+       try {
+         await svc.entities.User.update(u.id, update);
+         hasStripe ? cleared++ : downgraded++;
+@@ -50,7 +42,7 @@
+           target_type: 'User',
+           target_id: u.id,
+           message: `Manual Pro access ended (was until ${u.manual_pro_access_until}; reason: ${u.manual_pro_access_reason || 'n/a'}).`,
+-          details: { previous_plan: u.plan || null, new_plan: hasStripe ? u.plan || null : 'free' },
++          details: { previous_plan: previousPlan, new_plan: newPlan || null },
+         }).catch((e) => console.warn(`audit log write failed for ${u.id}: ${e?.message || e}`));
+       } catch (e) {
+         errors++;
+diff -ruN a/base44/functions/generateClaimAgreementPdf/entry.ts b/base44/functions/generateClaimAgreementPdf/entry.ts
+--- a/base44/functions/generateClaimAgreementPdf/entry.ts	2026-12-31 19:22:09.798276694 +0000
++++ b/base44/functions/generateClaimAgreementPdf/entry.ts	2026-12-31 19:22:09.813224374 +0000
+@@ -1,129 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+ import { jsPDF } from 'npm:jspdf@2.5.1';
+-
+-// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into the backend
+-// functions getAgreementForSigning, submitSignature and generateClaimAgreementPdf
+-// (base44/functions/*/entry.ts) so the server enforces exactly what the UI shows.
+-// Edit here, then re-sync those files (see base44/seed/sync_fee_rules.py).
+-//
+-// Only statutory limits verified against the official/primary text are encoded.
+-// Anything else is a warning, never a guess. Verified 2026-11-01.
+-const FEE_RULES_VERSION = '2026-11-01';
+-
+-const FEE_CITES = {
+-  TX: { label: 'Tex. Tax Code § 34.04', url: 'https://statutes.capitol.texas.gov/Docs/TX/htm/TX.34.htm' },
+-  MI: { label: 'MCL 211.78t(11)', url: 'https://www.legislature.mi.gov/documents/mcl/pdf/mcl-211-78t.pdf' },
+-  FL_FORECLOSURE: { label: 'Fla. Stat. § 45.033(3)(d)', url: 'https://m.flsenate.gov/statutes/45.033' },
+-  CA: { label: 'Cal. Rev. & Tax. Code § 4675', url: 'https://california.public.law/codes/revenue_and_taxation_code_section_4675' },
+-};
+-
+-const FORECLOSURE_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
+-
+-function feeNumber(v) {
+-  if (v === null || v === undefined || v === '') return null;
+-  const n = Number(v);
+-  return Number.isFinite(n) ? n : NaN;
+-}
+-
+-/**
+- * Evaluate a fee agreement / assignment against verified caps.
+- * @returns {{ level: 'ok'|'warn'|'block', messages: string[], citations: {label:string,url:string}[],
+- *            cap_percent: number|null, cap_amount: number|null, effective_fee: number|null,
+- *            needs: { attorney_attestation: boolean, ca_disclosure: boolean }, rules_version: string }}
+- */
+-function evaluateFeeCap(input) {
+-  const state = String(input?.state || '').trim().toUpperCase();
+-  const type = String(input?.agreementType || 'fee_agreement');
+-  const processType = String(input?.processType || '').toLowerCase();
+-  const pct = feeNumber(input?.feePercent);
+-  const flat = feeNumber(input?.feeAmount);
+-  const surplus = feeNumber(input?.surplusAmount);
+-  const countyCap = feeNumber(input?.countyFeeCap);
+-
+-  const out = {
+-    level: 'ok', messages: [], citations: [], cap_percent: null, cap_amount: null, effective_fee: null,
+-    needs: { attorney_attestation: false, ca_disclosure: false }, rules_version: FEE_RULES_VERSION,
+-  };
+-  const block = (m, cite) => { out.level = 'block'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-  const warn = (m, cite) => { if (out.level === 'ok') out.level = 'warn'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-
+-  const feeBearing = type === 'fee_agreement' || type === 'assignment';
+-  if (!feeBearing) return out;
+-
+-  if (Number.isNaN(pct) || Number.isNaN(flat)) { block('Fee must be a number.'); return out; }
+-  if ((pct !== null && (pct < 0 || pct > 100)) || (flat !== null && flat < 0)) { block('Fee must be between 0% and 100% and not negative.'); return out; }
+-
+-  // Effective fee in dollars: an explicit flat fee wins; otherwise percent × surplus.
+-  if (flat !== null) out.effective_fee = flat;
+-  else if (pct !== null && surplus !== null && !Number.isNaN(surplus) && surplus > 0) out.effective_fee = Math.round(surplus * pct) / 100;
+-  const effPct = pct !== null ? pct
+-    : (flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null);
+-  const charges = (out.effective_fee ?? 0) > 0 || (effPct ?? 0) > 0;
+-
+-  // County cap set by an admin on the County record (percent).
+-  if (countyCap !== null && !Number.isNaN(countyCap) && countyCap >= 0) {
+-    out.cap_percent = countyCap;
+-    if (effPct !== null && effPct > countyCap + 1e-9) block(`Fee ${effPct.toFixed(2)}% exceeds this county's ${countyCap}% fee cap.`);
+-  }
+-
+-  if (state === 'TX') {
+-    out.needs.attorney_attestation = true;
+-    out.citations.push(FEE_CITES.TX);
+-    if (!input?.agentIsAttorney) {
+-      if (charges) block('Texas: a person who is not a licensed attorney may not charge a fee to recover excess proceeds.');
+-    } else {
+-      const capAmt = surplus && surplus > 0 ? Math.min(surplus * 0.25, 1000) : 1000;
+-      out.cap_amount = Math.round(capAmt * 100) / 100;
+-      out.cap_percent = out.cap_percent === null ? 25 : Math.min(out.cap_percent, 25);
+-      if (out.effective_fee === null && pct !== null) warn('Texas: enter the surplus amount so the $1,000 / 25% attorney cap can be checked.');
+-      else if ((out.effective_fee ?? 0) > out.cap_amount + 0.005) block(`Texas: attorney fees are capped at the lesser of 25% or $1,000 (here ${out.cap_amount.toFixed(2)}).`);
+-    }
+-    if (type === 'assignment') warn('Texas assignments must be sworn, signed at least 36 days after the funds were deposited, pay the owner at least 80%, and not be solicited in person or by phone.');
+-  } else if (state === 'MI') {
+-    out.citations.push(FEE_CITES.MI);
+-    if (type === 'assignment') block('Michigan: the right to claim remaining proceeds is not transferable except by inheritance.');
+-    else warn('Michigan: MCL 211.78t is the exclusive way to claim remaining proceeds, and an order must not unjustly enrich a claimant. Confirm the fee arrangement with counsel.');
+-  } else if (state === 'FL' && FORECLOSURE_TYPES.has(processType)) {
+-    out.citations.push(FEE_CITES.FL_FORECLOSURE);
+-    out.cap_percent = out.cap_percent === null ? 12 : Math.min(out.cap_percent, 12);
+-    if (effPct !== null && effPct > 12 + 1e-9) {
+-      if (type === 'assignment') block('Florida foreclosure surplus: an assignee\'s total compensation may not exceed 12% of the surplus.');
+-      else warn('Florida foreclosure surplus: transfers/assignments are capped at 12% of the surplus. Confirm this fee agreement is not a transfer.');
+-    }
+-  } else if (state === 'CA') {
+-    out.citations.push(FEE_CITES.CA);
+-    out.needs.ca_disclosure = true;
+-    if (!input?.caDisclosureAck) block('California: before signing, the party must be told the amount and source of the excess proceeds and that they can file with the county at no cost. Confirm this disclosure was made.');
+-    if (type === 'assignment') warn('California assignments must be a dated, written instrument that explicitly assigns the right to claim the excess proceeds.');
+-  } else if (state) {
+-    warn(`No verified statutory fee cap is on file for ${state}. Confirm local rules before sending.`);
+-  } else {
+-    warn('Claim has no state set, so fee caps could not be checked.');
+-  }
+-  return out;
+-}
+-// </fee-cap-rules>
+-
+-// Loads the county (for an admin fee cap and process type) and evaluates the agreement's fee.
+-async function checkAgreementFee(entities, agreement, claim) {
+-  let county = null;
+-  if (claim?.county_slug) {
+-    try { county = (await entities.County.filter({ slug: claim.county_slug }))[0] || null; } catch (_) { county = null; }
+-  }
+-  return evaluateFeeCap({
+-    state: claim?.state,
+-    agreementType: agreement?.type || 'fee_agreement',
+-    processType: county?.process_type || claim?.claim_type,
+-    feePercent: agreement?.fee_percent,
+-    feeAmount: agreement?.fee_amount,
+-    surplusAmount: claim?.amount,
+-    agentIsAttorney: !!agreement?.agent_is_attorney,
+-    caDisclosureAck: !!agreement?.fee_disclosure_ack,
+-    countyFeeCap: county?.fee_cap,
+-  });
+-}
+-
+-
++import { checkAgreementFee } from '../../shared/feeCapRules.ts';
+ 
+ const fmtMoney = (n) => {
+   if (n == null || isNaN(n)) return '—';
+@@ -140,7 +17,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) {
+       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+     }
+@@ -171,18 +48,21 @@
+     // and is checked against verified state/county caps before any PDF is produced.
+     const agreements = await base44.entities.Agreement.filter({ claim_id: claimId }, '-created_date', 20);
+     const feeAgreement = agreements.find((a) => a.type === 'fee_agreement' && a.status !== 'void') || null;
+-    const feePercent = feeAgreement?.fee_percent ?? 30;
++    // A flat fee on the agreement replaces the percentage.
++    const flatFee = feeAgreement?.fee_amount > 0 ? Number(feeAgreement.fee_amount) : null;
++    const feePercent = feeAgreement?.fee_percent ?? (flatFee === null ? 30 : null);
+     const surplus = claim.amount ?? lead?.surplus_amount ?? 0;
+     const feeCheck = await checkAgreementFee(
+       base44.entities,
+-      { ...(feeAgreement || {}), type: 'fee_agreement', fee_percent: feePercent, fee_amount: feeAgreement?.fee_amount ?? null },
++      { ...(feeAgreement || {}), type: 'fee_agreement', fee_percent: feePercent, fee_amount: flatFee },
+       { ...claim, amount: surplus || claim.amount },
+     );
+     if (feeCheck.level === 'block') {
+       return Response.json({ error: feeCheck.messages.join(' '), code: 'FEE_CAP', citations: feeCheck.citations }, { status: 422 });
+     }
+-    const feeAmount = surplus ? (surplus * feePercent) / 100 : 0;
+-    const netToOwner = surplus ? surplus - feeAmount : 0;
++    const feeAmount = flatFee ?? (surplus ? (surplus * feePercent) / 100 : 0);
++    const feeText = flatFee !== null ? `a flat fee of ${fmtMoney(flatFee)}` : `a contingency fee equal to ${feePercent}% of any funds actually recovered`;
++    const netToOwner = surplus ? Math.max(0, surplus - feeAmount) : 0;
+ 
+     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+     const pageW = doc.internal.pageSize.getWidth();
+@@ -248,7 +128,7 @@
+     doc.setFontSize(10);
+ 
+     const feeRows = [
+-      ['Recovery fee', `${feePercent}% of recovered surplus`],
++      ['Recovery fee', flatFee !== null ? `${fmtMoney(flatFee)} flat fee` : `${feePercent}% of recovered surplus`],
+       ['Estimated fee', fmtMoney(feeAmount)],
+       ['Estimated net to claimant', fmtMoney(netToOwner)],
+     ];
+@@ -275,7 +155,7 @@
+ 
+     const terms = [
+       `1. The Claimant authorizes the undersigned representative to investigate, prepare, and file a claim for the surplus funds identified above with ${claim.county_name || 'the applicable county'}.`,
+-      `2. The Representative shall be entitled to a contingency fee equal to ${feePercent}% of any funds actually recovered. No fee is owed if no funds are recovered.`,
++      `2. The Representative shall be entitled to ${feeText}. No fee is owed if no funds are recovered.`,
+       `3. The Representative shall advance all reasonable filing, notarization, and mailing costs. These are not separately billed to the Claimant.`,
+       `4. The Claimant agrees to cooperate by providing identification, proof of ownership or heirship, and signatures as required by the filing office.`,
+       `5. This agreement is governed by the laws of the state in which the surplus funds are held. Either party may terminate prior to filing with written notice.`,
+diff -ruN a/base44/functions/generateSurplusLists/entry.ts b/base44/functions/generateSurplusLists/entry.ts
+--- a/base44/functions/generateSurplusLists/entry.ts	2026-12-31 19:22:09.797957571 +0000
++++ b/base44/functions/generateSurplusLists/entry.ts	2026-12-31 19:22:09.811909141 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
++import { schedulerGate } from '../../shared/throttle.ts';
+ 
+ // Generates/refreshes surplus funds lists from the top 10 counties by rank score.
+ // Invokes the existing ingestion pipeline for each top-tier county monitor.
+@@ -13,6 +14,9 @@
+     if (user && user.role !== 'admin') {
+       return Response.json({ error: 'Forbidden' }, { status: 403 });
+     }
++    if (!user && !(await schedulerGate(base44, 'generateSurplusLists', 20 * 3600 * 1000))) {
++      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
++    }
+ 
+     console.log('[generateSurplusLists] Starting top-10 county list generation…');
+ 
+@@ -71,10 +75,8 @@
+       }
+     }
+ 
+-    // 3. Trigger a fresh ingestion run to pull leads for these counties now
+-    // Ingestion itself runs on the "Auto Ingest Fresh Leads" schedule (every 6h); the reset
+-    // monitors above are picked up on its next run. Not invoked here, to avoid overlapping runs.
+-    const ingestionResult = null;
++    // Ingestion runs on the "Auto Ingest Fresh Leads" schedule and picks up the reset monitors.
++    // It is not invoked here, to avoid overlapping runs.
+ 
+     const summary = {
+       success: true,
+@@ -82,11 +84,6 @@
+       top_counties_processed: topCounties.length,
+       monitors_reset: resetCount,
+       county_results: results,
+-      ingestion: {
+-        created: ingestionResult?.created ?? 0,
+-        dupes: ingestionResult?.dupes ?? 0,
+-        errors: ingestionResult?.errors ?? 0,
+-      },
+     };
+ 
+     console.log('[generateSurplusLists] Done:', JSON.stringify(summary));
+diff -ruN a/base44/functions/generateWeeklyReport/entry.ts b/base44/functions/generateWeeklyReport/entry.ts
+--- a/base44/functions/generateWeeklyReport/entry.ts	2026-12-31 19:22:09.798050522 +0000
++++ b/base44/functions/generateWeeklyReport/entry.ts	2026-12-31 19:22:09.812404883 +0000
+@@ -17,7 +17,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+     if (user.role !== 'admin') return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+ 
+diff -ruN a/base44/functions/getAgreementForSigning/entry.ts b/base44/functions/getAgreementForSigning/entry.ts
+--- a/base44/functions/getAgreementForSigning/entry.ts	2026-12-31 19:22:09.798093403 +0000
++++ b/base44/functions/getAgreementForSigning/entry.ts	2026-12-31 19:22:09.812637769 +0000
+@@ -1,128 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+-
+-// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into the backend
+-// functions getAgreementForSigning, submitSignature and generateClaimAgreementPdf
+-// (base44/functions/*/entry.ts) so the server enforces exactly what the UI shows.
+-// Edit here, then re-sync those files (see base44/seed/sync_fee_rules.py).
+-//
+-// Only statutory limits verified against the official/primary text are encoded.
+-// Anything else is a warning, never a guess. Verified 2026-11-01.
+-const FEE_RULES_VERSION = '2026-11-01';
+-
+-const FEE_CITES = {
+-  TX: { label: 'Tex. Tax Code § 34.04', url: 'https://statutes.capitol.texas.gov/Docs/TX/htm/TX.34.htm' },
+-  MI: { label: 'MCL 211.78t(11)', url: 'https://www.legislature.mi.gov/documents/mcl/pdf/mcl-211-78t.pdf' },
+-  FL_FORECLOSURE: { label: 'Fla. Stat. § 45.033(3)(d)', url: 'https://m.flsenate.gov/statutes/45.033' },
+-  CA: { label: 'Cal. Rev. & Tax. Code § 4675', url: 'https://california.public.law/codes/revenue_and_taxation_code_section_4675' },
+-};
+-
+-const FORECLOSURE_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
+-
+-function feeNumber(v) {
+-  if (v === null || v === undefined || v === '') return null;
+-  const n = Number(v);
+-  return Number.isFinite(n) ? n : NaN;
+-}
+-
+-/**
+- * Evaluate a fee agreement / assignment against verified caps.
+- * @returns {{ level: 'ok'|'warn'|'block', messages: string[], citations: {label:string,url:string}[],
+- *            cap_percent: number|null, cap_amount: number|null, effective_fee: number|null,
+- *            needs: { attorney_attestation: boolean, ca_disclosure: boolean }, rules_version: string }}
+- */
+-function evaluateFeeCap(input) {
+-  const state = String(input?.state || '').trim().toUpperCase();
+-  const type = String(input?.agreementType || 'fee_agreement');
+-  const processType = String(input?.processType || '').toLowerCase();
+-  const pct = feeNumber(input?.feePercent);
+-  const flat = feeNumber(input?.feeAmount);
+-  const surplus = feeNumber(input?.surplusAmount);
+-  const countyCap = feeNumber(input?.countyFeeCap);
+-
+-  const out = {
+-    level: 'ok', messages: [], citations: [], cap_percent: null, cap_amount: null, effective_fee: null,
+-    needs: { attorney_attestation: false, ca_disclosure: false }, rules_version: FEE_RULES_VERSION,
+-  };
+-  const block = (m, cite) => { out.level = 'block'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-  const warn = (m, cite) => { if (out.level === 'ok') out.level = 'warn'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-
+-  const feeBearing = type === 'fee_agreement' || type === 'assignment';
+-  if (!feeBearing) return out;
+-
+-  if (Number.isNaN(pct) || Number.isNaN(flat)) { block('Fee must be a number.'); return out; }
+-  if ((pct !== null && (pct < 0 || pct > 100)) || (flat !== null && flat < 0)) { block('Fee must be between 0% and 100% and not negative.'); return out; }
+-
+-  // Effective fee in dollars: an explicit flat fee wins; otherwise percent × surplus.
+-  if (flat !== null) out.effective_fee = flat;
+-  else if (pct !== null && surplus !== null && !Number.isNaN(surplus) && surplus > 0) out.effective_fee = Math.round(surplus * pct) / 100;
+-  const effPct = pct !== null ? pct
+-    : (flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null);
+-  const charges = (out.effective_fee ?? 0) > 0 || (effPct ?? 0) > 0;
+-
+-  // County cap set by an admin on the County record (percent).
+-  if (countyCap !== null && !Number.isNaN(countyCap) && countyCap >= 0) {
+-    out.cap_percent = countyCap;
+-    if (effPct !== null && effPct > countyCap + 1e-9) block(`Fee ${effPct.toFixed(2)}% exceeds this county's ${countyCap}% fee cap.`);
+-  }
+-
+-  if (state === 'TX') {
+-    out.needs.attorney_attestation = true;
+-    out.citations.push(FEE_CITES.TX);
+-    if (!input?.agentIsAttorney) {
+-      if (charges) block('Texas: a person who is not a licensed attorney may not charge a fee to recover excess proceeds.');
+-    } else {
+-      const capAmt = surplus && surplus > 0 ? Math.min(surplus * 0.25, 1000) : 1000;
+-      out.cap_amount = Math.round(capAmt * 100) / 100;
+-      out.cap_percent = out.cap_percent === null ? 25 : Math.min(out.cap_percent, 25);
+-      if (out.effective_fee === null && pct !== null) warn('Texas: enter the surplus amount so the $1,000 / 25% attorney cap can be checked.');
+-      else if ((out.effective_fee ?? 0) > out.cap_amount + 0.005) block(`Texas: attorney fees are capped at the lesser of 25% or $1,000 (here ${out.cap_amount.toFixed(2)}).`);
+-    }
+-    if (type === 'assignment') warn('Texas assignments must be sworn, signed at least 36 days after the funds were deposited, pay the owner at least 80%, and not be solicited in person or by phone.');
+-  } else if (state === 'MI') {
+-    out.citations.push(FEE_CITES.MI);
+-    if (type === 'assignment') block('Michigan: the right to claim remaining proceeds is not transferable except by inheritance.');
+-    else warn('Michigan: MCL 211.78t is the exclusive way to claim remaining proceeds, and an order must not unjustly enrich a claimant. Confirm the fee arrangement with counsel.');
+-  } else if (state === 'FL' && FORECLOSURE_TYPES.has(processType)) {
+-    out.citations.push(FEE_CITES.FL_FORECLOSURE);
+-    out.cap_percent = out.cap_percent === null ? 12 : Math.min(out.cap_percent, 12);
+-    if (effPct !== null && effPct > 12 + 1e-9) {
+-      if (type === 'assignment') block('Florida foreclosure surplus: an assignee\'s total compensation may not exceed 12% of the surplus.');
+-      else warn('Florida foreclosure surplus: transfers/assignments are capped at 12% of the surplus. Confirm this fee agreement is not a transfer.');
+-    }
+-  } else if (state === 'CA') {
+-    out.citations.push(FEE_CITES.CA);
+-    out.needs.ca_disclosure = true;
+-    if (!input?.caDisclosureAck) block('California: before signing, the party must be told the amount and source of the excess proceeds and that they can file with the county at no cost. Confirm this disclosure was made.');
+-    if (type === 'assignment') warn('California assignments must be a dated, written instrument that explicitly assigns the right to claim the excess proceeds.');
+-  } else if (state) {
+-    warn(`No verified statutory fee cap is on file for ${state}. Confirm local rules before sending.`);
+-  } else {
+-    warn('Claim has no state set, so fee caps could not be checked.');
+-  }
+-  return out;
+-}
+-// </fee-cap-rules>
+-
+-// Loads the county (for an admin fee cap and process type) and evaluates the agreement's fee.
+-async function checkAgreementFee(entities, agreement, claim) {
+-  let county = null;
+-  if (claim?.county_slug) {
+-    try { county = (await entities.County.filter({ slug: claim.county_slug }))[0] || null; } catch (_) { county = null; }
+-  }
+-  return evaluateFeeCap({
+-    state: claim?.state,
+-    agreementType: agreement?.type || 'fee_agreement',
+-    processType: county?.process_type || claim?.claim_type,
+-    feePercent: agreement?.fee_percent,
+-    feeAmount: agreement?.fee_amount,
+-    surplusAmount: claim?.amount,
+-    agentIsAttorney: !!agreement?.agent_is_attorney,
+-    caDisclosureAck: !!agreement?.fee_disclosure_ack,
+-    countyFeeCap: county?.fee_cap,
+-  });
+-}
+-
+-
++import { cleanSignToken } from '../../shared/signToken.ts';
++import { checkAgreementFee } from '../../shared/feeCapRules.ts';
+ 
+ // Public endpoint: returns the agreement + minimal claim context for a sign token.
+ // No auth required — the token IS the auth.
+@@ -131,12 +9,13 @@
+     const base44 = createClientFromRequest(req);
+ 
+     const url = new URL(req.url);
+-    const token =
++    const token = cleanSignToken(
+       url.searchParams.get('token') ||
+-      (req.method !== 'GET' ? (await req.json().catch(() => ({}))).token : null);
++      (req.method !== 'GET' ? (await req.json().catch(() => ({})))?.token : null),
++    );
+ 
+     if (!token) {
+-      return Response.json({ error: 'token is required' }, { status: 400 });
++      return Response.json({ error: 'Invalid or expired sign link' }, { status: 404 });
+     }
+ 
+     const matches = await base44.asServiceRole.entities.Agreement.filter({ sign_token: token });
+diff -ruN a/base44/functions/getPlanStats/entry.ts b/base44/functions/getPlanStats/entry.ts
+--- a/base44/functions/getPlanStats/entry.ts	2026-12-31 19:22:09.797061191 +0000
++++ b/base44/functions/getPlanStats/entry.ts	2026-12-31 19:22:09.807821960 +0000
+@@ -57,6 +57,6 @@
+     return Response.json({ ...counts, active_trials });
+   } catch (error) {
+     console.error('getPlanStats error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/leadAssist/entry.ts b/base44/functions/leadAssist/entry.ts
+--- a/base44/functions/leadAssist/entry.ts	2026-12-31 19:22:09.796982114 +0000
++++ b/base44/functions/leadAssist/entry.ts	2026-12-31 19:22:09.807622508 +0000
+@@ -119,6 +119,6 @@
+     });
+   } catch (error) {
+     console.error('leadAssist failed', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ }
+\ No newline at end of file
+diff -ruN a/base44/functions/listSharedSurplusLeads/entry.ts b/base44/functions/listSharedSurplusLeads/entry.ts
+--- a/base44/functions/listSharedSurplusLeads/entry.ts	2026-12-31 19:22:09.798631892 +0000
++++ b/base44/functions/listSharedSurplusLeads/entry.ts	2026-12-31 19:22:09.813857736 +0000
+@@ -84,7 +84,7 @@
+         : { $in: DEMO_COUNTY_SLUGS };
+     }
+ 
+-    const limitN = Math.min(limit, 200);
++    const limitN = Math.min(Math.max(1, Number(limit) || 50), fullPool ? 500 : 200);
+     // Positional signature — this SDK build does not accept an options object here.
+     const page = await base44.asServiceRole.entities.SurplusLead.filter(query, sort, limitN);
+ 
+@@ -114,6 +114,6 @@
+     });
+   } catch (error) {
+     console.error('listSharedSurplusLeads error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ }
+\ No newline at end of file
+diff -ruN a/base44/functions/logLeadInteraction/entry.ts b/base44/functions/logLeadInteraction/entry.ts
+--- a/base44/functions/logLeadInteraction/entry.ts	2026-12-31 19:22:09.798133576 +0000
++++ b/base44/functions/logLeadInteraction/entry.ts	2026-12-31 19:22:09.812931740 +0000
+@@ -34,6 +34,6 @@
+     return Response.json({ success: true });
+   } catch (error) {
+     console.error('LeadInteraction log error:', error.message);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/manageTeam/entry.ts b/base44/functions/manageTeam/entry.ts
+--- a/base44/functions/manageTeam/entry.ts	2026-12-31 19:22:09.799327277 +0000
++++ b/base44/functions/manageTeam/entry.ts	2026-12-31 19:22:09.815947070 +0000
+@@ -1,4 +1,7 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { esc } from '../../shared/html.ts';
++import { SITE_URL } from '../../shared/site.ts';
++import { seatLimit } from '../../shared/plans.ts';
+ 
+ // Team management. All writes go through the service role after explicit
+ // caller checks; TeamInvite is admin-only at the RLS layer.
+@@ -10,19 +13,10 @@
+ const ROLES = ['manager', 'va', 'viewer'];
+ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+ const INVITE_DAYS = 7;
+-const SITE = 'https://surplusclickit.com';
+-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+ 
+ // Entities whose records carry team_id (kept in sync with stampTeamId).
+ const TEAM_ENTITIES = ['Claim', 'Claimant', 'Agreement', 'Task', 'ContactLog', 'ClaimDocument', 'ClaimMessage', 'Activity', 'ClaimPayment', 'Submission'];
+ 
+-function seatLimit(plan: string | undefined): number {
+-  if (!plan) return 0;
+-  if (plan.startsWith('agency_plus_')) return 15;
+-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 5;
+-  return 0;
+-}
+-
+ function token(): string {
+   const b = new Uint8Array(24);
+   crypto.getRandomValues(b);
+@@ -138,7 +132,7 @@
+       const expires = new Date(Date.now() + INVITE_DAYS * 86400000).toISOString();
+       if (dup) await svc.TeamInvite.update(dup.id, { token: t, role, expires_at: expires, invited_by: myEmail });
+       else await svc.TeamInvite.create({ team_id: teamId, owner_email: owner.email, email, role, token: t, invited_by: myEmail, status: 'pending', expires_at: expires });
+-      const link = `${SITE}/team/accept?token=${t}`;
++      const link = `${SITE_URL}/team/accept?token=${t}`;
+       let emailed = true;
+       try {
+         await base44.asServiceRole.integrations.Core.SendEmail({
+diff -ruN a/base44/functions/notifySupportTicket/entry.ts b/base44/functions/notifySupportTicket/entry.ts
+--- a/base44/functions/notifySupportTicket/entry.ts	2026-12-31 19:22:09.798831873 +0000
++++ b/base44/functions/notifySupportTicket/entry.ts	2026-12-31 19:22:09.814181210 +0000
+@@ -1,4 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { esc } from '../../shared/html.ts';
++import { SITE_URL } from '../../shared/site.ts';
+ 
+ // SupportTicket automation (create + update).
+ //  create → email support@oneclickit.online once (notified_at guard), stamp user_email/team_id.
+@@ -7,7 +9,6 @@
+ // notifications that the guards already suppress.
+ 
+ const SUPPORT = 'support@oneclickit.online';
+-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+ 
+ Deno.serve(async (req) => {
+   try {
+@@ -36,7 +37,7 @@
+         to: SUPPORT,
+         from_name: 'OneClick SurplusFunds',
+         subject: `[Ticket ${t.priority === 'urgent' ? 'URGENT' : t.priority || 'normal'}] ${String(t.subject).slice(0, 120)}`,
+-        body: `<p><b>From:</b> ${esc(email)} (plan: ${esc(owner?.plan || 'unknown')})<br><b>Category:</b> ${esc(t.category)}<br><b>Page:</b> ${esc(t.page_url)}</p><p>${esc(t.body).replace(/\n/g, '<br>')}</p><p><a href="https://surplusclickit.com/support?ticket=${t.id}">Reply in the app</a></p>`,
++        body: `<p><b>From:</b> ${esc(email)} (plan: ${esc(owner?.plan || 'unknown')})<br><b>Category:</b> ${esc(t.category)}<br><b>Page:</b> ${esc(t.page_url)}</p><p>${esc(t.body).replace(/\n/g, '<br>')}</p><p><a href="${SITE_URL}/support?ticket=${t.id}">Reply in the app</a></p>`,
+       });
+       return Response.json({ ok: true, notified: 'support' });
+     }
+@@ -48,7 +49,7 @@
+           to: t.user_email,
+           from_name: 'OneClick SurplusFunds Support',
+           subject: `Re: ${String(t.subject).slice(0, 120)}`,
+-          body: `<p>${esc(t.admin_reply).replace(/\n/g, '<br>')}</p><p>Status: ${esc(String(t.status).replace(/_/g, ' '))}</p><p><a href="https://surplusclickit.com/support">View your tickets</a> · Reply-to: ${SUPPORT}</p>`,
++          body: `<p>${esc(t.admin_reply).replace(/\n/g, '<br>')}</p><p>Status: ${esc(String(t.status).replace(/_/g, ' '))}</p><p><a href="${SITE_URL}/support">View your tickets</a> · Reply-to: ${SUPPORT}</p>`,
+         });
+       }
+       return Response.json({ ok: true, notified: 'user' });
+diff -ruN a/base44/functions/ocrDocument/entry.ts b/base44/functions/ocrDocument/entry.ts
+--- a/base44/functions/ocrDocument/entry.ts	2026-12-31 19:22:09.798190809 +0000
++++ b/base44/functions/ocrDocument/entry.ts	2026-12-31 19:22:09.813035822 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
++import { consumeRateLimit } from '../../shared/throttle.ts';
+ 
+ // Document type classifier based on keywords found in OCR text
+ function classifyDocumentType(text, filename) {
+@@ -107,18 +108,24 @@
+ }
+ 
+ Deno.serve(async (req) => {
++  let markFailed = async () => {};
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+-    const { document_id, file_url, file_name, document_type_hint } = await req.json();
++    const { document_id, file_url, file_name, document_type_hint } = await req.json().catch(() => ({}));
+     if (!document_id || !file_url) {
+       return Response.json({ error: 'document_id and file_url required' }, { status: 400 });
+     }
+ 
+-    // Mark as queued
++    if (!(await consumeRateLimit(base44, `ocr:${user.id}`, 60, 60 * 60 * 1000))) {
++      return Response.json({ error: 'Too many documents in the last hour. Please try again later.' }, { status: 429 });
++    }
++
++    // Mark as queued (row-level rules decide whether the caller may touch this document)
+     await base44.entities.ClaimDocument.update(document_id, { ocr_status: 'queued_for_ocr' });
++    markFailed = () => base44.entities.ClaimDocument.update(document_id, { ocr_status: 'ocr_failed' }).catch(() => {});
+ 
+     // Use InvokeLLM to extract OCR text and classify
+     let ocrText = '';
+@@ -172,7 +179,8 @@
+       ocrText = llmExtracted.raw_text || '';
+     } catch (llmErr) {
+       console.error('LLM OCR error:', llmErr.message);
+-      // Fallback: try keyword classification from filename alone
++      await markFailed();
++      return Response.json({ error: 'This document could not be read. Please try again.' }, { status: 502 });
+     }
+ 
+     // Classify document type
+@@ -213,7 +221,7 @@
+     await base44.entities.ClaimDocument.update(document_id, {
+       ocr_status: 'ocr_complete',
+       document_type_suggested: suggestedType,
+-      document_type: llmExtracted ? (finalType || null) : null,
++      document_type: finalType || null,
+       ocr_confidence: confidenceLevel,
+       ocr_confidence_score: numericConfidence,
+       extracted_fields: extractedFields,
+@@ -235,14 +243,7 @@
+ 
+   } catch (error) {
+     console.error('ocrDocument error:', error.message);
+-    // Try to mark as failed
+-    try {
+-      const base44 = createClientFromRequest(req);
+-      const body = await req.json().catch(() => ({}));
+-      if (body.document_id) {
+-        await base44.entities.ClaimDocument.update(body.document_id, { ocr_status: 'ocr_failed' });
+-      }
+-    } catch (_) {}
+-    return Response.json({ error: error.message }, { status: 500 });
++    await markFailed();
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/osintEnrich/entry.ts b/base44/functions/osintEnrich/entry.ts
+--- a/base44/functions/osintEnrich/entry.ts	2026-12-31 19:22:09.797366683 +0000
++++ b/base44/functions/osintEnrich/entry.ts	2026-12-31 19:22:09.808661852 +0000
+@@ -1,101 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+-
+-const ENFORMION_BASE = 'https://devapi.enformion.com';
+-
+-const ENDPOINTS = {
+-  person: '/PersonSearch',
+-  address: '/ReverseAddressSearch',
+-  phone: '/ReversePhoneSearch',
+-  email: '/ReverseEmailSearch',
+-};
+-
+-function getDailyQuota(plan) {
+-  if (!plan || plan === 'free') return 2;
+-  if (plan.startsWith('starter_')) return 10;
+-  if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 50;
+-  // Agency tiers (incl. Agency Plus and lifetime agency) previously fell through to the free quota.
+-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 150;
+-  return 2;
+-}
+-
+-function todayUTC() {
+-  return new Date().toISOString().slice(0, 10);
+-}
+-
+-// Only lookups that actually reached a paid provider consume the daily quota.
+-function providerHits(rows) {
+-  return (rows || []).filter((r) => r.from_cache !== true).length;
+-}
+-
+-function buildEnformionPayload(type, input) {
+-  const { first_name, last_name, city, state, address, phone, email } = input;
+-  if (type === 'person') {
+-    return {
+-      FirstName: first_name || undefined,
+-      LastName: last_name || undefined,
+-      Addresses: city || state ? [{ City: city || undefined, State: state || undefined }] : undefined,
+-      Page: 1,
+-      ResultsPerPage: 5,
+-    };
+-  }
+-  if (type === 'address') {
+-    return { Address: { addressLine1: address, addressLine2: [city, state].filter(Boolean).join(', ') || undefined }, Page: 1, ResultsPerPage: 5 };
+-  }
+-  if (type === 'phone') return { Phone: phone, Page: 1, ResultsPerPage: 5 };
+-  if (type === 'email') return { Email: email, Page: 1, ResultsPerPage: 5 };
+-  return {};
+-}
+-
+-function normalizeEnformion(json) {
+-  const persons = json?.persons || json?.person || [];
+-  const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
+-  return list.slice(0, 5).map((p) => {
+-    const name = p?.name?.firstName
+-      ? `${p.name.firstName || ''} ${p.name.middleName || ''} ${p.name.lastName || ''}`.replace(/\s+/g, ' ').trim()
+-      : p?.fullName || 'Unknown';
+-    const addresses = (p?.addresses || []).slice(0, 3).map((a) => ({
+-      line1: a?.fullAddress || [a?.houseNumber, a?.streetName, a?.streetType].filter(Boolean).join(' '),
+-      city: a?.city, state: a?.state, postalCode: a?.zip,
+-      type: a?.isCurrent ? 'current' : 'past',
+-    }));
+-    const phones = (p?.phoneNumbers || []).slice(0, 3).map((ph) => ({ value: ph?.phoneNumber || ph?.PhoneNumber, line_type: ph?.phoneType }));
+-    const emails = (p?.emailAddresses || []).slice(0, 3).map((e) => ({ value: e?.emailAddress || e?.EmailAddress || e }));
+-    return { name, addresses, phones, emails, age_range: p?.ageRange ? `${p.ageRange.start}-${p.ageRange.end}` : null };
+-  });
+-}
+-
+-async function callEnformion(type, input) {
+-  const apName = Deno.env.get('ENFORMION_AP_NAME');
+-  const apPassword = Deno.env.get('ENFORMION_AP_PASSWORD');
+-  if (!apName || !apPassword) {
+-    console.error('Missing Enformion credentials');
+-    return { ok: false, error: 'provider_not_configured', results: [] };
+-  }
+-  try {
+-    const payload = buildEnformionPayload(type, input);
+-    const res = await fetch(`${ENFORMION_BASE}${ENDPOINTS[type]}`, {
+-      method: 'POST',
+-      headers: {
+-        'Content-Type': 'application/json',
+-        'Accept': 'application/json',
+-        'galaxy-ap-name': apName,
+-        'galaxy-ap-password': apPassword,
+-        'galaxy-search-type': type === 'person' ? 'Person' : 'DevAPIContactID',
+-      },
+-      body: JSON.stringify(payload),
+-    });
+-    if (!res.ok) {
+-      const errText = await res.text();
+-      console.error('Enformion error', res.status, errText.slice(0, 200));
+-      return { ok: false, error: `provider_${res.status}`, results: [] };
+-    }
+-    const json = await res.json();
+-    return { ok: true, results: normalizeEnformion(json) };
+-  } catch (e) {
+-    console.error('Enformion fetch failed', e);
+-    return { ok: false, error: e.message, results: [] };
+-  }
+-}
++import { ENDPOINTS, callEnformion, getDailyQuota, providerHits, todayUTC } from '../../shared/enformion.ts';
+ 
+ function buildWebSearchPrompt(type, input) {
+   const q = JSON.stringify(input);
+@@ -208,7 +112,7 @@
+     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
+ 
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const body = await req.json();
+@@ -336,6 +240,6 @@
+     });
+   } catch (error) {
+     console.error('osintEnrich failed', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/osintSearch/entry.ts b/base44/functions/osintSearch/entry.ts
+--- a/base44/functions/osintSearch/entry.ts	2026-12-31 19:22:09.798587309 +0000
++++ b/base44/functions/osintSearch/entry.ts	2026-12-31 19:22:09.813761668 +0000
+@@ -1,52 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+-
+-const ENFORMION_BASE = 'https://devapi.enformion.com';
+-
+-// Map our search types to Enformion endpoints
+-const ENDPOINTS = {
+-  person: '/PersonSearch',
+-  address: '/ReverseAddressSearch',
+-  phone: '/ReversePhoneSearch',
+-  email: '/ReverseEmailSearch',
+-};
+-
+-// Enformion requires a galaxy-search-type header matching the endpoint.
+-// Reverse endpoints return a different response shape than PersonSearch.
+-const GALAXY_SEARCH_TYPE = {
+-  person: 'Person',
+-  address: 'ReverseAddress',
+-  phone: 'ReversePhone',
+-  email: 'ReverseEmail',
+-};
+-
+-// Case-insensitive field getter — Enformion uses camelCase for PersonSearch
+-// responses and PascalCase for reverse (phone/email/address) responses.
+-function pick(obj, ...keys) {
+-  if (!obj || typeof obj !== 'object') return undefined;
+-  for (const k of keys) {
+-    if (obj[k] !== undefined && obj[k] !== null) return obj[k];
+-  }
+-  return undefined;
+-}
+-
+-function getDailyQuota(plan) {
+-  if (!plan || plan === 'free') return 2;
+-  if (plan.startsWith('starter_')) return 10;
+-  if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 50;
+-  // Agency tiers (incl. Agency Plus and lifetime agency) previously fell through to the free quota.
+-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 150;
+-  return 2;
+-}
+-
+-function todayUTC() {
+-  return new Date().toISOString().slice(0, 10);
+-}
+-
+-// Only searches that actually reached the paid provider consume the daily quota;
+-// cache hits are logged with from_cache and stay free.
+-function providerHits(rows) {
+-  return (rows || []).filter((r) => r.from_cache !== true).length;
+-}
++import { ENDPOINTS, callEnformion, getDailyQuota, providerHits, todayUTC } from '../../shared/enformion.ts';
+ 
+ // TTL by type — surplus work tolerates moderately stale data
+ function ttlDays(type) {
+@@ -81,133 +34,6 @@
+   return ageMs > ttlDays(type) * 24 * 60 * 60 * 1000;
+ }
+ 
+-function buildEnformionPayload(type, input) {
+-  const { first_name, last_name, city, state, address, phone, email } = input;
+-  if (type === 'person') {
+-    return {
+-      FirstName: first_name || undefined,
+-      LastName: last_name || undefined,
+-      Addresses: city || state ? [{ City: city || undefined, State: state || undefined }] : undefined,
+-      Page: 1,
+-      ResultsPerPage: 10,
+-    };
+-  }
+-  if (type === 'address') {
+-    const parts = (address || '').trim();
+-    return {
+-      Address: { addressLine1: parts, addressLine2: [city, state].filter(Boolean).join(', ') || undefined },
+-      Page: 1,
+-      ResultsPerPage: 10,
+-    };
+-  }
+-  if (type === 'phone') {
+-    return { Phone: phone, Page: 1, ResultsPerPage: 10 };
+-  }
+-  if (type === 'email') {
+-    return { Email: email, Page: 1, ResultsPerPage: 10 };
+-  }
+-  return {};
+-}
+-
+-function buildName(nameObj, rec) {
+-  if (nameObj && typeof nameObj === 'object') {
+-    const parts = [pick(nameObj, 'firstName', 'FirstName'), pick(nameObj, 'middleName', 'MiddleName'), pick(nameObj, 'lastName', 'LastName')].filter(Boolean);
+-    if (parts.length) return parts.join(' ').trim();
+-  }
+-  return pick(rec, 'fullName', 'FullName') || 'Unknown';
+-}
+-
+-function mapAddress(a) {
+-  return {
+-    line1: pick(a, 'fullAddress', 'FullAddress') || [pick(a, 'houseNumber', 'HouseNumber'), pick(a, 'streetPreDirection', 'StreetPreDirection'), pick(a, 'streetName', 'StreetName'), pick(a, 'streetPostDirection', 'StreetPostDirection'), pick(a, 'streetType', 'StreetType')].filter(Boolean).join(' '),
+-    city: pick(a, 'city', 'City'),
+-    state: pick(a, 'state', 'State'),
+-    postalCode: pick(a, 'zip', 'Zip', 'postalCode'),
+-    type: pick(a, 'isCurrent', 'IsCurrent') ? 'current' : 'past',
+-    first_reported: pick(a, 'firstReportedDate', 'FirstReportedDate'),
+-    last_reported: pick(a, 'lastReportedDate', 'LastReportedDate'),
+-  };
+-}
+-
+-// PersonSearch response: one name per record (camelCase).
+-function mapPersonRecord(p) {
+-  const addresses = (pick(p, 'addresses', 'Addresses') || []).slice(0, 5).map(mapAddress);
+-  const phones = (pick(p, 'phoneNumbers', 'PhoneNumbers') || []).slice(0, 5).map((ph) => ({
+-    type: 'phone',
+-    value: pick(ph, 'phoneNumber', 'PhoneNumber'),
+-    line_type: pick(ph, 'phoneType', 'PhoneType', 'type'),
+-    is_connected: pick(ph, 'isConnected', 'IsConnected'),
+-  }));
+-  const emails = (pick(p, 'emailAddresses', 'EmailAddresses') || []).slice(0, 5).map((e) => ({
+-    type: 'email',
+-    value: pick(e, 'emailAddress', 'EmailAddress') || (typeof e === 'string' ? e : undefined),
+-  }));
+-  const dob = pick(p, 'dob', 'Dob', 'dateOfBirth', 'DateOfBirth');
+-  const age = pick(p, 'age', 'Age');
+-  const ageRange = pick(p, 'ageRange', 'AgeRange');
+-  return {
+-    provider_id: pick(p, 'tahoeId', 'TahoeId', 'akaId', 'AkaId', 'id', 'Id', 'recordId', 'RecordId'),
+-    name: buildName(pick(p, 'name', 'Name'), p),
+-    age_range: ageRange ? `${pick(ageRange, 'start', 'Start')}-${pick(ageRange, 'end', 'End')}` : age ? String(age) : null,
+-    dob: dob || null,
+-    city: addresses[0]?.city,
+-    state: addresses[0]?.state,
+-    addresses,
+-    phones,
+-    emails,
+-    relatives: (pick(p, 'relativesSummary', 'relatives', 'Relatives') || []).slice(0, 5).map((r) => pick(r, 'name', 'Name', 'fullName', 'FullName') || (typeof r === 'string' ? r : '')).filter(Boolean),
+-    confidence: addresses.length > 0 && (phones.length > 0 || emails.length > 0) ? 'high' : addresses.length > 0 ? 'medium' : 'low',
+-  };
+-}
+-
+-// Reverse phone/email/address response: a record holding Names[] (multiple people),
+-// Addresses[], and a PhoneNumber/Email contact (PascalCase). Emit one result per name.
+-function mapReverseRecord(rec) {
+-  const addresses = (pick(rec, 'Addresses', 'addresses') || []).slice(0, 5).map(mapAddress);
+-  const phoneVal = pick(rec, 'PhoneNumber', 'phoneNumber', 'Phone');
+-  const emailVal = pick(rec, 'Email', 'emailAddress', 'EmailAddress');
+-  const phoneType = pick(rec, 'PhoneType', 'phoneType');
+-  const recordId = pick(rec, 'RecordId', 'recordId', 'Id', 'id');
+-  const phones = phoneVal ? [{ type: 'phone', value: phoneVal, line_type: phoneType, is_connected: pick(rec, 'IsConnected', 'isConnected') }] : [];
+-  const emails = emailVal ? [{ type: 'email', value: emailVal }] : [];
+-  const confidence = addresses.length > 0 ? 'high' : (phoneVal || emailVal) ? 'medium' : 'low';
+-
+-  const names = pick(rec, 'Names', 'names');
+-  const nameObjs = Array.isArray(names) ? names : (names ? [names] : []);
+-  const out = [];
+-  if (nameObjs.length === 0) {
+-    out.push({ provider_id: recordId, name: pick(rec, 'FullName', 'fullName') || 'Unknown', age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
+-  } else {
+-    for (const n of nameObjs) {
+-      out.push({ provider_id: recordId, name: buildName(n, rec), age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
+-      if (out.length >= 10) break;
+-    }
+-  }
+-  return out;
+-}
+-
+-function normalizeEnformionResults(type, json) {
+-  // PersonSearch returns { persons: [...] } (one name per record).
+-  const persons = pick(json, 'persons', 'person');
+-  if (persons) {
+-    const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
+-    return list.slice(0, 10).map(mapPersonRecord);
+-  }
+-  // Reverse searches return a single record or array of records with Names[]/Addresses[].
+-  const recs = Array.isArray(json) ? json : (json ? [json] : []);
+-  const out = [];
+-  for (const rec of recs) {
+-    if (!rec || typeof rec !== 'object') continue;
+-    if (pick(rec, 'name', 'Name') && !pick(rec, 'Names', 'names')) {
+-      out.push(mapPersonRecord(rec));
+-    } else {
+-      out.push(...mapReverseRecord(rec));
+-    }
+-    if (out.length >= 10) break;
+-  }
+-  return out.slice(0, 10);
+-}
+-
+ Deno.serve(async (req) => {
+   try {
+     if (req.method !== 'POST') {
+@@ -215,7 +41,7 @@
+     }
+ 
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) {
+       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+     }
+@@ -312,42 +138,12 @@
+       reservation = null;
+     };
+ 
+-    const apName = Deno.env.get('ENFORMION_AP_NAME');
+-    const apPassword = Deno.env.get('ENFORMION_AP_PASSWORD');
+-    if (!apName || !apPassword) {
+-      console.error('Missing Enformion credentials');
+-      await releaseReservation();
+-      return Response.json({ error: 'Provider not configured' }, { status: 500 });
+-    }
+-
+-    const payload = buildEnformionPayload(search_type, input);
+-    const url = `${ENFORMION_BASE}${ENDPOINTS[search_type]}`;
+-
+-    const apiRes = await fetch(url, {
+-      method: 'POST',
+-      headers: {
+-        'Content-Type': 'application/json',
+-        'Accept': 'application/json',
+-        'galaxy-ap-name': apName,
+-        'galaxy-ap-password': apPassword,
+-        'galaxy-search-type': GALAXY_SEARCH_TYPE[search_type] || 'Person',
+-      },
+-      body: JSON.stringify(payload),
+-    });
+-
+-    if (!apiRes.ok) {
+-      const errText = await apiRes.text();
+-      console.error('Enformion error', apiRes.status, errText);
++    const provider = await callEnformion(search_type, input);
++    if (!provider.ok) {
+       await releaseReservation();
+-      return Response.json({
+-        error: 'provider_error',
+-        message: `Enformion responded ${apiRes.status}`,
+-        details: errText.slice(0, 500),
+-      }, { status: 502 });
++      return Response.json({ error: 'provider_error', message: 'The records provider did not respond. This search was not counted.' }, { status: 502 });
+     }
+-
+-    const json = await apiRes.json();
+-    const results = normalizeEnformionResults(search_type, json);
++    const results = provider.results;
+ 
+     // Store in cache (upsert: stale entry was returned above only if fresh; here we either create or overwrite)
+     if (cached) {
+@@ -399,6 +195,6 @@
+     });
+   } catch (error) {
+     console.error('osintSearch failed', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/propertyLookup/entry.ts b/base44/functions/propertyLookup/entry.ts
+--- a/base44/functions/propertyLookup/entry.ts	2026-12-31 19:22:09.798688482 +0000
++++ b/base44/functions/propertyLookup/entry.ts	2026-12-31 19:22:09.813918876 +0000
+@@ -1,4 +1,6 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { consumeRateLimit } from '../../shared/throttle.ts';
++import { isProPlan } from '../../shared/plans.ts';
+ 
+ // Dedicated OSINT tool: pulls public property & ownership data for a given
+ // address or parcel ID, to help recovery professionals verify a claimant's
+@@ -10,14 +12,14 @@
+     }
+ 
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) {
+       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+     }
+ 
+     // Pro+ only — OSINT research is a paid tier feature.
+     const plan = user.plan || 'free';
+-    const isPro = plan.startsWith('pro_') || plan.startsWith('agency_') || plan === 'lifetime_pro' || plan === 'lifetime_agency';
++    const isPro = isProPlan(plan);
+     if (!isPro) {
+       return Response.json({ error: 'This feature requires a Pro plan', code: 'plan_required' }, { status: 403 });
+     }
+@@ -29,6 +31,10 @@
+       return Response.json({ error: 'Provide a street address or parcel ID' }, { status: 400 });
+     }
+ 
++    if (!(await consumeRateLimit(base44, `propertylookup:${user.id}`, 30, 60 * 60 * 1000))) {
++      return Response.json({ error: 'Too many lookups in the last hour. Please try again later.' }, { status: 429 });
++    }
++
+     const subject = [
+       address,
+       parcel_id ? `parcel / APN ${parcel_id}` : null,
+@@ -104,6 +110,6 @@
+     });
+   } catch (error) {
+     console.error('propertyLookup failed', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/recordLeadOutcome/entry.ts b/base44/functions/recordLeadOutcome/entry.ts
+--- a/base44/functions/recordLeadOutcome/entry.ts	2026-12-31 19:22:09.798735009 +0000
++++ b/base44/functions/recordLeadOutcome/entry.ts	2026-12-31 19:22:09.814015776 +0000
+@@ -60,6 +60,6 @@
+     return Response.json({ success: true });
+   } catch (error) {
+     console.error('recordLeadOutcome error:', error.message);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/referralDashboard/entry.ts b/base44/functions/referralDashboard/entry.ts
+--- a/base44/functions/referralDashboard/entry.ts	2026-12-31 19:22:09.797458517 +0000
++++ b/base44/functions/referralDashboard/entry.ts	2026-12-31 19:22:09.809323362 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { SITE_URL } from '../../shared/site.ts';
+ 
+ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ 
+@@ -48,7 +49,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const code = await ensureReferralCode(base44, user);
+@@ -62,7 +63,7 @@
+ 
+     return Response.json({
+       referral_code: code,
+-      referral_link: `https://surplusclickit.com/signup?ref=${code}`,
++      referral_link: `${SITE_URL}/signup?ref=${code}`,
+       sent_referrals: sentReferrals,
+       received_referrals: receivedReferrals,
+       referral_rewards: referralRewards,
+@@ -77,6 +78,6 @@
+     });
+   } catch (error) {
+     console.error('referralDashboard error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/refreshTopLeadsPage/entry.ts b/base44/functions/refreshTopLeadsPage/entry.ts
+--- a/base44/functions/refreshTopLeadsPage/entry.ts	2026-12-31 19:22:09.797780103 +0000
++++ b/base44/functions/refreshTopLeadsPage/entry.ts	2026-12-31 19:22:09.810781525 +0000
+@@ -5,7 +5,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user || user.role !== 'admin') {
+       return Response.json({ error: 'Forbidden' }, { status: 403 });
+     }
+diff -ruN a/base44/functions/retrainModel/entry.ts b/base44/functions/retrainModel/entry.ts
+--- a/base44/functions/retrainModel/entry.ts	2026-12-31 19:22:09.797830776 +0000
++++ b/base44/functions/retrainModel/entry.ts	2026-12-31 19:22:09.810933102 +0000
+@@ -9,7 +9,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user || user.role !== 'admin') {
+       return Response.json({ error: 'Forbidden' }, { status: 403 });
+     }
+diff -ruN a/base44/functions/runCountyMonitor/entry.ts b/base44/functions/runCountyMonitor/entry.ts
+--- a/base44/functions/runCountyMonitor/entry.ts	2026-12-31 19:22:09.797615650 +0000
++++ b/base44/functions/runCountyMonitor/entry.ts	2026-12-31 19:22:09.809895980 +0000
+@@ -148,7 +148,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user || user.role !== 'admin') {
+       return Response.json({ error: 'Admin only' }, { status: 403 });
+     }
+diff -ruN a/base44/functions/sendDeadlineReminders/entry.ts b/base44/functions/sendDeadlineReminders/entry.ts
+--- a/base44/functions/sendDeadlineReminders/entry.ts	2026-12-31 19:22:09.797910874 +0000
++++ b/base44/functions/sendDeadlineReminders/entry.ts	2026-12-31 19:22:09.811584020 +0000
+@@ -1,5 +1,7 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+ import { schedulerGate } from '../../shared/throttle.ts';
++import { SITE_URL, appOrigin } from '../../shared/site.ts';
++import { esc } from '../../shared/html.ts';
+ 
+ // Three-tier claim deadline alerts. Safe to run hourly:
+ //   urgent — deadline today or ≤2 days out: high-priority filing task + email
+@@ -14,11 +16,7 @@
+ const FILING_DAYS = 14;  // first heads-up
+ const CLOSED_STAGES = new Set(['approved', 'denied', 'payment_pending', 'paid', 'closed', 'expired']);
+ const CLOSED_STATUSES = new Set(['paid', 'closed', 'rejected']);
+-// Published origin is read from the server-set X-Base44-App-Url header on every run;
+-// this is only the last-resort fallback for a scheduler call with no header.
+-const FALLBACK_APP_URL = 'https://surplusclickit.com';
+ 
+-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+ const money = (n) => (Number(n) > 0 ? `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
+ 
+ function daysUntil(dateStr, now) {
+@@ -74,7 +72,7 @@
+     const svc = base44.asServiceRole;
+     const now = new Date();
+     // Links in the email must point at the running app, not a guessed host.
+-    const appUrl = (req.headers.get('X-Base44-App-Url') || FALLBACK_APP_URL).replace(/\/+$/, '');
++    const appUrl = appOrigin(req) || SITE_URL;
+     const claims = await svc.entities.Claim.list('deadline_date', 2000);
+     const due = [];
+     for (const c of claims) {
+diff -ruN a/base44/functions/sendOutreachEmail/entry.ts b/base44/functions/sendOutreachEmail/entry.ts
+--- a/base44/functions/sendOutreachEmail/entry.ts	2026-12-31 19:22:09.798471013 +0000
++++ b/base44/functions/sendOutreachEmail/entry.ts	2026-12-31 19:22:09.813520991 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { esc } from '../../shared/html.ts';
+ 
+ // Sends a single claimant outreach email via the platform's SendEmail integration.
+ // Logs the send as an Activity entry on the claim, and counts against simple
+@@ -22,15 +23,6 @@
+   return 'free';
+ }
+ 
+-function esc(value) {
+-  return String(value ?? '')
+-    .replace(/&/g, '&amp;')
+-    .replace(/</g, '&lt;')
+-    .replace(/>/g, '&gt;')
+-    .replace(/"/g, '&quot;')
+-    .replace(/'/g, '&#39;');
+-}
+-
+ // Plain-text outreach message → safe HTML (line breaks preserved, no raw markup).
+ function toSafeBody(text) {
+   return esc(String(text).slice(0, MAX_BODY)).replace(/\r\n?/g, '\n').replace(/\n/g, '<br>');
+@@ -135,6 +127,6 @@
+     return Response.json({ ok: true, used: usedToday + 1, limit: dailyLimit });
+   } catch (error) {
+     console.error('sendOutreachEmail failed', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/sendSignatureReminders/entry.ts b/base44/functions/sendSignatureReminders/entry.ts
+--- a/base44/functions/sendSignatureReminders/entry.ts	2026-12-31 19:22:09.799415339 +0000
++++ b/base44/functions/sendSignatureReminders/entry.ts	2026-12-31 19:22:09.816134451 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { SITE_URL, appOrigin } from '../../shared/site.ts';
+ 
+ // Scheduled job: emails claimants who received a sign link >= 48h ago and still haven't signed.
+ // Idempotent: skips agreements where reminder_sent_at is already set.
+@@ -9,7 +10,6 @@
+     const __caller = await base44.auth.me().catch(() => null);
+     if (__caller?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+ 
+-
+     const HOUR = 60 * 60 * 1000;
+     const now = Date.now();
+     const cutoff48hIso = new Date(now - 48 * HOUR).toISOString();
+@@ -20,7 +20,7 @@
+       status: 'sent',
+       sent_at: { $lte: cutoff48hIso },
+     });
+-    const baseUrl = new URL(req.url).origin.replace(/\/$/, '');
++    const baseUrl = appOrigin(req) || SITE_URL;
+ 
+     // First reminder at 48h — only if no reminder sent yet.
+     const dueFirst = candidates.filter((a) =>
+diff -ruN a/base44/functions/sendStageChangeAlert/entry.ts b/base44/functions/sendStageChangeAlert/entry.ts
+--- a/base44/functions/sendStageChangeAlert/entry.ts	2026-12-31 19:22:09.799743001 +0000
++++ b/base44/functions/sendStageChangeAlert/entry.ts	2026-12-31 19:22:09.816612591 +0000
+@@ -57,13 +57,14 @@
+       return Response.json({ skipped: 'stage unchanged' });
+     }
+ 
+-    // Resolve the claim owner's email: prefer the user_id field (stores email),
+-    // otherwise look up the creating user.
+-    let recipient = data.user_id && data.user_id.includes('@') ? data.user_id : null;
+-    if (!recipient && data.created_by_id) {
+-      const users = await base44.asServiceRole.entities.User.filter({ id: data.created_by_id });
+-      recipient = users[0]?.email || null;
++    // Mail the account that created the claim. user_id can be edited by the customer, so it is
++    // only a fallback, and only when it is the email of a real account.
++    const users = base44.asServiceRole.entities.User;
++    let owner = data.created_by_id ? (await users.filter({ id: data.created_by_id }))[0] : null;
++    if (!owner && typeof data.user_id === 'string' && data.user_id.includes('@')) {
++      owner = (await users.filter({ email: data.user_id }))[0];
+     }
++    const recipient = owner?.email || null;
+     if (!recipient) return Response.json({ skipped: 'no recipient email found' });
+ 
+     const oldLabel = oldStage ? (STAGE_LABEL[oldStage] || oldStage) : 'previous stage';
+@@ -87,8 +88,8 @@
+ — OneClickSurplusFunds`,
+     });
+ 
+-    console.log(`Stage alert sent to ${recipient} for claim ${event?.entity_id}: ${oldStage} → ${newStage}`);
+-    return Response.json({ sent: true, to: recipient, from: oldStage, to_stage: newStage });
++    console.log(`Stage alert sent for claim ${event?.entity_id}: ${oldStage} → ${newStage}`);
++    return Response.json({ sent: true, from: oldStage, to_stage: newStage });
+   } catch (error) {
+     console.error('sendStageChangeAlert error:', error.message);
+     return Response.json({ error: error.message }, { status: 500 });
+diff -ruN a/base44/functions/sendTopLeadsDigest/entry.ts b/base44/functions/sendTopLeadsDigest/entry.ts
+--- a/base44/functions/sendTopLeadsDigest/entry.ts	2026-12-31 19:22:09.797676206 +0000
++++ b/base44/functions/sendTopLeadsDigest/entry.ts	2026-12-31 19:22:09.810036157 +0000
+@@ -1,14 +1,17 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+ import { schedulerGate } from '../../shared/throttle.ts';
++import { esc } from '../../shared/html.ts';
++import { SITE_URL } from '../../shared/site.ts';
++import { isPaidPlan } from '../../shared/plans.ts';
+ 
+ function buildEmail(leads) {
+   const rows = leads.map((l) => `
+     <div style="margin-bottom:16px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
+-      <div style="font-size:20px;font-weight:700;color:#111;">$${(l.surplus_amount || 0).toLocaleString()}</div>
+-      <div style="font-size:13px;color:#6b7280;margin-top:2px;">📍 ${l.county_name || l.county_slug} · Score: ${l.score || 0}</div>
+-      ${l.owner_name ? `<div style="font-size:13px;color:#374151;margin-top:4px;">${l.owner_name}</div>` : ''}
++      <div style="font-size:20px;font-weight:700;color:#111;">$${(l.surplus_amount || l.amount || 0).toLocaleString()}</div>
++      <div style="font-size:13px;color:#6b7280;margin-top:2px;">📍 ${esc(l.county_name || l.county_slug)} · Score: ${l.score || 0}</div>
++      ${l.owner_name ? `<div style="font-size:13px;color:#374151;margin-top:4px;">${esc(l.owner_name)}</div>` : ''}
+       <div style="margin-top:8px;">
+-        <a href="https://surplusclickit.com/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
++        <a href="${SITE_URL}/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
+       </div>
+     </div>
+   `).join('');
+@@ -20,7 +23,7 @@
+       ${rows}
+       <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
+         You're receiving this because you have an active OneClickSurplusFunds account.<br/>
+-        <a href="https://surplusclickit.com/dashboard" style="color:#3b82f6;">Open Dashboard</a>
++        <a href="${SITE_URL}/dashboard" style="color:#3b82f6;">Open Dashboard</a>
+       </p>
+     </div>
+   `;
+@@ -39,11 +42,6 @@
+       return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
+     }
+ 
+-    const ENABLE_DIGEST = true;
+-    if (!ENABLE_DIGEST) {
+-      return Response.json({ disabled: true, message: 'Digest kill switch active' });
+-    }
+-
+     // Numeric quality gates run in the read. The amount fallback (surplus_amount || amount)
+     // and the owner check can't be expressed as a query, so they stay here.
+     const leads = await base44.asServiceRole.entities.SurplusLead.filter({
+@@ -70,12 +68,11 @@
+ 
+     // Send to all paid users
+     const users = await base44.asServiceRole.entities.User.list();
+-    const paidPlans = ['starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'agency_plus_monthly', 'agency_plus_annual', 'lifetime_pro', 'lifetime_agency'];
+ 
+     let sent = 0;
+     for (const u of users) {
+       if (!u.email) continue;
+-      if (u.plan && !paidPlans.includes(u.plan) && u.role !== 'admin') continue;
++      if (!isPaidPlan(u.plan) && u.role !== 'admin') continue;
+ 
+       await base44.asServiceRole.integrations.Core.SendEmail({
+         to: u.email,
+diff -ruN a/base44/functions/sendWorkspaceAlerts/entry.ts b/base44/functions/sendWorkspaceAlerts/entry.ts
+--- a/base44/functions/sendWorkspaceAlerts/entry.ts	2026-12-31 19:22:09.797330332 +0000
++++ b/base44/functions/sendWorkspaceAlerts/entry.ts	2026-12-31 19:22:09.808350040 +0000
+@@ -1,4 +1,5 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { esc } from '../../shared/html.ts';
+ 
+ // Thresholds (days) for how long a claim can sit in each status before it's "stale"
+ const STALE_DAYS = {
+@@ -16,15 +17,12 @@
+   rejected: 'Rejected',
+ };
+ 
+-const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+-
+ const daysBetween = (a, b) => Math.floor((a.getTime() - b.getTime()) / 86400000);
+ 
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const now = new Date();
+@@ -56,13 +54,13 @@
+       const due = new Date(t.due_date);
+       const overdue = daysBetween(today, due);
+       const status = overdue === 0 ? 'Due today' : `${overdue}d overdue`;
+-      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(t.title)}</td><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(t.priority || 'medium')}</td><td style="padding:8px;border-bottom:1px solid #eee;color:${overdue > 0 ? '#b91c1c' : '#92400e'};">${status}</td></tr>`;
++      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${esc(t.title)}</td><td style="padding:8px;border-bottom:1px solid #eee;">${esc(t.priority || 'medium')}</td><td style="padding:8px;border-bottom:1px solid #eee;color:${overdue > 0 ? '#b91c1c' : '#92400e'};">${status}</td></tr>`;
+     }).join('');
+ 
+     const claimRows = staleClaims.map((c) => {
+       const last = new Date(c.updated_date || c.created_date);
+       const days = daysBetween(today, last);
+-      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(c.owner_name)} — ${escapeHtml(c.county_name)}, ${escapeHtml(c.state || '')}</td><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(STATUS_LABELS[c.status] || c.status)}</td><td style="padding:8px;border-bottom:1px solid #eee;color:#b91c1c;">${days}d</td></tr>`;
++      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${esc(c.owner_name)} — ${esc(c.county_name)}, ${esc(c.state || '')}</td><td style="padding:8px;border-bottom:1px solid #eee;">${esc(STATUS_LABELS[c.status] || c.status)}</td><td style="padding:8px;border-bottom:1px solid #eee;color:#b91c1c;">${days}d</td></tr>`;
+     }).join('');
+ 
+     const html = `
+diff -ruN a/base44/functions/setUserPlan/entry.ts b/base44/functions/setUserPlan/entry.ts
+--- a/base44/functions/setUserPlan/entry.ts	2026-12-31 19:22:09.797750048 +0000
++++ b/base44/functions/setUserPlan/entry.ts	2026-12-31 19:22:09.810195217 +0000
+@@ -20,7 +20,20 @@
+       return Response.json({ error: 'Invalid plan' }, { status: 400 });
+     }
+ 
+-    await base44.asServiceRole.entities.User.update(user_id, { plan });
++    const svc = base44.asServiceRole.entities;
++    const target = await svc.User.get(user_id).catch(() => null);
++    if (!target) return Response.json({ error: 'User not found' }, { status: 404 });
++    const previousPlan = target.plan || null;
++    await svc.User.update(user_id, { plan });
++    await svc.AuditLog.create({
++      actor_email: caller.email,
++      action: 'admin_set_user_plan',
++      status: 'success',
++      target_type: 'User',
++      target_id: user_id,
++      message: `Plan changed from ${previousPlan || 'free'} to ${plan}.`,
++      details: { previous_plan: previousPlan, new_plan: plan },
++    }).catch((e) => console.warn('setUserPlan audit write failed:', e?.message || e));
+ 
+     return Response.json({ ok: true, user_id, plan });
+   } catch (error) {
+diff -ruN a/base44/functions/submitClaimantInquiry/entry.ts b/base44/functions/submitClaimantInquiry/entry.ts
+--- a/base44/functions/submitClaimantInquiry/entry.ts	2026-12-31 19:22:09.797216000 +0000
++++ b/base44/functions/submitClaimantInquiry/entry.ts	2026-12-31 19:22:09.808171024 +0000
+@@ -74,6 +74,7 @@
+ 
+     return Response.json({ ok: true, claimant_id: claimant.id });
+   } catch (error) {
+-    return Response.json({ error: error.message }, { status: 500 });
++    console.error('submitClaimantInquiry error:', error);
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ }
+\ No newline at end of file
+diff -ruN a/base44/functions/submitSignature/entry.ts b/base44/functions/submitSignature/entry.ts
+--- a/base44/functions/submitSignature/entry.ts	2026-12-31 19:22:09.797276957 +0000
++++ b/base44/functions/submitSignature/entry.ts	2026-12-31 19:22:09.808257769 +0000
+@@ -1,128 +1,8 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { cleanSignToken } from '../../shared/signToken.ts';
++import { checkAgreementFee } from '../../shared/feeCapRules.ts';
+ 
+-// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into the backend
+-// functions getAgreementForSigning, submitSignature and generateClaimAgreementPdf
+-// (base44/functions/*/entry.ts) so the server enforces exactly what the UI shows.
+-// Edit here, then re-sync those files (see base44/seed/sync_fee_rules.py).
+-//
+-// Only statutory limits verified against the official/primary text are encoded.
+-// Anything else is a warning, never a guess. Verified 2026-11-01.
+-const FEE_RULES_VERSION = '2026-11-01';
+-
+-const FEE_CITES = {
+-  TX: { label: 'Tex. Tax Code § 34.04', url: 'https://statutes.capitol.texas.gov/Docs/TX/htm/TX.34.htm' },
+-  MI: { label: 'MCL 211.78t(11)', url: 'https://www.legislature.mi.gov/documents/mcl/pdf/mcl-211-78t.pdf' },
+-  FL_FORECLOSURE: { label: 'Fla. Stat. § 45.033(3)(d)', url: 'https://m.flsenate.gov/statutes/45.033' },
+-  CA: { label: 'Cal. Rev. & Tax. Code § 4675', url: 'https://california.public.law/codes/revenue_and_taxation_code_section_4675' },
+-};
+-
+-const FORECLOSURE_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
+-
+-function feeNumber(v) {
+-  if (v === null || v === undefined || v === '') return null;
+-  const n = Number(v);
+-  return Number.isFinite(n) ? n : NaN;
+-}
+-
+-/**
+- * Evaluate a fee agreement / assignment against verified caps.
+- * @returns {{ level: 'ok'|'warn'|'block', messages: string[], citations: {label:string,url:string}[],
+- *            cap_percent: number|null, cap_amount: number|null, effective_fee: number|null,
+- *            needs: { attorney_attestation: boolean, ca_disclosure: boolean }, rules_version: string }}
+- */
+-function evaluateFeeCap(input) {
+-  const state = String(input?.state || '').trim().toUpperCase();
+-  const type = String(input?.agreementType || 'fee_agreement');
+-  const processType = String(input?.processType || '').toLowerCase();
+-  const pct = feeNumber(input?.feePercent);
+-  const flat = feeNumber(input?.feeAmount);
+-  const surplus = feeNumber(input?.surplusAmount);
+-  const countyCap = feeNumber(input?.countyFeeCap);
+-
+-  const out = {
+-    level: 'ok', messages: [], citations: [], cap_percent: null, cap_amount: null, effective_fee: null,
+-    needs: { attorney_attestation: false, ca_disclosure: false }, rules_version: FEE_RULES_VERSION,
+-  };
+-  const block = (m, cite) => { out.level = 'block'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-  const warn = (m, cite) => { if (out.level === 'ok') out.level = 'warn'; out.messages.push(m); if (cite) out.citations.push(cite); };
+-
+-  const feeBearing = type === 'fee_agreement' || type === 'assignment';
+-  if (!feeBearing) return out;
+-
+-  if (Number.isNaN(pct) || Number.isNaN(flat)) { block('Fee must be a number.'); return out; }
+-  if ((pct !== null && (pct < 0 || pct > 100)) || (flat !== null && flat < 0)) { block('Fee must be between 0% and 100% and not negative.'); return out; }
+-
+-  // Effective fee in dollars: an explicit flat fee wins; otherwise percent × surplus.
+-  if (flat !== null) out.effective_fee = flat;
+-  else if (pct !== null && surplus !== null && !Number.isNaN(surplus) && surplus > 0) out.effective_fee = Math.round(surplus * pct) / 100;
+-  const effPct = pct !== null ? pct
+-    : (flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null);
+-  const charges = (out.effective_fee ?? 0) > 0 || (effPct ?? 0) > 0;
+-
+-  // County cap set by an admin on the County record (percent).
+-  if (countyCap !== null && !Number.isNaN(countyCap) && countyCap >= 0) {
+-    out.cap_percent = countyCap;
+-    if (effPct !== null && effPct > countyCap + 1e-9) block(`Fee ${effPct.toFixed(2)}% exceeds this county's ${countyCap}% fee cap.`);
+-  }
+-
+-  if (state === 'TX') {
+-    out.needs.attorney_attestation = true;
+-    out.citations.push(FEE_CITES.TX);
+-    if (!input?.agentIsAttorney) {
+-      if (charges) block('Texas: a person who is not a licensed attorney may not charge a fee to recover excess proceeds.');
+-    } else {
+-      const capAmt = surplus && surplus > 0 ? Math.min(surplus * 0.25, 1000) : 1000;
+-      out.cap_amount = Math.round(capAmt * 100) / 100;
+-      out.cap_percent = out.cap_percent === null ? 25 : Math.min(out.cap_percent, 25);
+-      if (out.effective_fee === null && pct !== null) warn('Texas: enter the surplus amount so the $1,000 / 25% attorney cap can be checked.');
+-      else if ((out.effective_fee ?? 0) > out.cap_amount + 0.005) block(`Texas: attorney fees are capped at the lesser of 25% or $1,000 (here ${out.cap_amount.toFixed(2)}).`);
+-    }
+-    if (type === 'assignment') warn('Texas assignments must be sworn, signed at least 36 days after the funds were deposited, pay the owner at least 80%, and not be solicited in person or by phone.');
+-  } else if (state === 'MI') {
+-    out.citations.push(FEE_CITES.MI);
+-    if (type === 'assignment') block('Michigan: the right to claim remaining proceeds is not transferable except by inheritance.');
+-    else warn('Michigan: MCL 211.78t is the exclusive way to claim remaining proceeds, and an order must not unjustly enrich a claimant. Confirm the fee arrangement with counsel.');
+-  } else if (state === 'FL' && FORECLOSURE_TYPES.has(processType)) {
+-    out.citations.push(FEE_CITES.FL_FORECLOSURE);
+-    out.cap_percent = out.cap_percent === null ? 12 : Math.min(out.cap_percent, 12);
+-    if (effPct !== null && effPct > 12 + 1e-9) {
+-      if (type === 'assignment') block('Florida foreclosure surplus: an assignee\'s total compensation may not exceed 12% of the surplus.');
+-      else warn('Florida foreclosure surplus: transfers/assignments are capped at 12% of the surplus. Confirm this fee agreement is not a transfer.');
+-    }
+-  } else if (state === 'CA') {
+-    out.citations.push(FEE_CITES.CA);
+-    out.needs.ca_disclosure = true;
+-    if (!input?.caDisclosureAck) block('California: before signing, the party must be told the amount and source of the excess proceeds and that they can file with the county at no cost. Confirm this disclosure was made.');
+-    if (type === 'assignment') warn('California assignments must be a dated, written instrument that explicitly assigns the right to claim the excess proceeds.');
+-  } else if (state) {
+-    warn(`No verified statutory fee cap is on file for ${state}. Confirm local rules before sending.`);
+-  } else {
+-    warn('Claim has no state set, so fee caps could not be checked.');
+-  }
+-  return out;
+-}
+-// </fee-cap-rules>
+-
+-// Loads the county (for an admin fee cap and process type) and evaluates the agreement's fee.
+-async function checkAgreementFee(entities, agreement, claim) {
+-  let county = null;
+-  if (claim?.county_slug) {
+-    try { county = (await entities.County.filter({ slug: claim.county_slug }))[0] || null; } catch (_) { county = null; }
+-  }
+-  return evaluateFeeCap({
+-    state: claim?.state,
+-    agreementType: agreement?.type || 'fee_agreement',
+-    processType: county?.process_type || claim?.claim_type,
+-    feePercent: agreement?.fee_percent,
+-    feeAmount: agreement?.fee_amount,
+-    surplusAmount: claim?.amount,
+-    agentIsAttorney: !!agreement?.agent_is_attorney,
+-    caDisclosureAck: !!agreement?.fee_disclosure_ack,
+-    countyFeeCap: county?.fee_cap,
+-  });
+-}
+-
+-
++const MAX_SIGNATURE_CHARS = 1_500_000;
+ 
+ // Public endpoint: claimant submits their signature using the sign token.
+ Deno.serve(async (req) => {
+@@ -134,13 +14,21 @@
+     }
+ 
+     const body = await req.json().catch(() => ({}));
+-    const { token, signer_name, signer_email, signature_data_url } = body;
++    const token = cleanSignToken(body?.token);
++    const signer_name = typeof body?.signer_name === 'string' ? body.signer_name.trim() : '';
++    const signer_email = typeof body?.signer_email === 'string' ? body.signer_email.trim() : '';
++    const signature_data_url = typeof body?.signature_data_url === 'string' ? body.signature_data_url : '';
+ 
+-    if (!token || !signer_name || !signature_data_url) {
+-      return Response.json({ error: 'token, signer_name, and signature_data_url are required' }, { status: 400 });
++    if (!token) {
++      return Response.json({ error: 'Invalid or expired sign link' }, { status: 404 });
+     }
+-
+-    if (!signature_data_url.startsWith('data:image/')) {
++    if (!signer_name || signer_name.length > 200) {
++      return Response.json({ error: 'Enter your full legal name' }, { status: 400 });
++    }
++    if (signer_email && (signer_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signer_email))) {
++      return Response.json({ error: 'Enter a valid email address' }, { status: 400 });
++    }
++    if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(signature_data_url) || signature_data_url.length > MAX_SIGNATURE_CHARS) {
+       return Response.json({ error: 'Invalid signature image' }, { status: 400 });
+     }
+ 
+diff -ruN a/base44/functions/submitSitemap/entry.ts b/base44/functions/submitSitemap/entry.ts
+--- a/base44/functions/submitSitemap/entry.ts	2026-12-31 19:22:09.799600804 +0000
++++ b/base44/functions/submitSitemap/entry.ts	2026-12-31 19:22:09.816424014 +0000
+@@ -2,14 +2,14 @@
+ // Uses the authorized google_search_console connector.
+ 
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { SITE_URL } from '../../shared/site.ts';
+ 
+-const SITE_URL = 'https://surplusclickit.com';
+-const SITEMAP_URL = 'https://surplusclickit.com/sitemap.xml';
++const SITEMAP_URL = `${SITE_URL}/sitemap.xml`;
+ 
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+ 
+     if (user?.role !== 'admin') {
+       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+@@ -19,8 +19,8 @@
+ 
+     // Try both URL-prefix and sc-domain property formats
+     const candidates = [
+-      `https://surplusclickit.com/`,
+-      `sc-domain:surplusclickit.com`,
++      `${SITE_URL}/`,
++      `sc-domain:${new URL(SITE_URL).host}`,
+     ];
+ 
+     const attempts = [];
+diff -ruN a/base44/functions/submitSuggestion/entry.ts b/base44/functions/submitSuggestion/entry.ts
+--- a/base44/functions/submitSuggestion/entry.ts	2026-12-31 19:22:09.797571297 +0000
++++ b/base44/functions/submitSuggestion/entry.ts	2026-12-31 19:22:09.809743509 +0000
+@@ -3,7 +3,7 @@
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const { title, description } = await req.json();
+@@ -34,6 +34,6 @@
+     return Response.json({ success: true, suggestion });
+   } catch (error) {
+     console.error('submitSuggestion error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/syncClaimDeadlines/entry.ts b/base44/functions/syncClaimDeadlines/entry.ts
+--- a/base44/functions/syncClaimDeadlines/entry.ts	2026-12-31 19:22:09.799559458 +0000
++++ b/base44/functions/syncClaimDeadlines/entry.ts	2026-12-31 19:22:09.816332656 +0000
+@@ -1,11 +1,12 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
++import { SITE_URL, appOrigin } from '../../shared/site.ts';
+ 
+ const CONNECTOR_ID = '6a34b43d951ff825a1c9da29';
+ 
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+-    const user = await base44.auth.me();
++    const user = await base44.auth.me().catch(() => null);
+     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+ 
+     const body = await req.json().catch(() => ({}));
+@@ -35,7 +36,7 @@
+       return Response.json({ synced: 0, message: 'No claims with deadlines found' });
+     }
+ 
+-    const appBaseUrl = 'https://superagent-b2d614b7.base44.app';
++    const appBaseUrl = appOrigin(req) || SITE_URL;
+     let synced = 0;
+     const errors = [];
+ 
+@@ -48,7 +49,7 @@
+       const ownerName = claim.owner_name || 'Unknown Owner';
+       const county = claim.county_name || '';
+       const state = claim.state || '';
+-      const amount = claim.surplus_amount ? `$${Number(claim.surplus_amount).toLocaleString()}` : '';
++      const amount = claim.amount ? `$${Number(claim.amount).toLocaleString()}` : '';
+ 
+       const eventTitle = `📋 Filing Deadline: ${ownerName}${county ? ` — ${county}` : ''}${state ? `, ${state}` : ''}`;
+       const description = [
+@@ -66,7 +67,8 @@
+         summary: eventTitle,
+         description,
+         start: { date: dateStr },
+-        end: { date: dateStr },
++        // Google treats the end date of an all-day event as exclusive.
++        end: { date: new Date(Date.parse(`${dateStr}T00:00:00Z`) + 86400000).toISOString().slice(0, 10) },
+         source: { url: claimUrl, title: 'Open in OneClick Surplus Funds' },
+         reminders: {
+           useDefault: false,
+@@ -118,6 +120,6 @@
+     return Response.json({ synced, total: claimsWithDeadlines.length, errors });
+   } catch (error) {
+     console.error('syncClaimDeadlines error:', error);
+-    return Response.json({ error: error.message }, { status: 500 });
++    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/syncTeamPlans/entry.ts b/base44/functions/syncTeamPlans/entry.ts
+--- a/base44/functions/syncTeamPlans/entry.ts	2026-12-31 19:22:09.798434904 +0000
++++ b/base44/functions/syncTeamPlans/entry.ts	2026-12-31 19:22:09.813439248 +0000
+@@ -1,30 +1,11 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { seatLimit } from '../../shared/plans.ts';
++import { schedulerGate } from '../../shared/throttle.ts';
+ 
+ // Daily: team members inherit the owner's plan. If the owner's plan no longer
+ // includes seats (downgrade/cancel), members are detached and set to free.
+ // Admin or scheduler only.
+ 
+-function seatLimit(plan?: string): number {
+-  if (!plan) return 0;
+-  if (plan.startsWith('agency_plus_')) return 15;
+-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 5;
+-  return 0;
+-}
+-
+-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+-// so a public caller cannot run this job more often than its schedule.
+-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+-  const svc = base44.asServiceRole.entities.SystemSetting;
+-  const k = `job_last_run:${key}`;
+-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+-  const last = Date.parse(row?.value || '') || 0;
+-  if (Date.now() - last < minMs) return false;
+-  const now = new Date().toISOString();
+-  if (row) await svc.update(row.id, { value: now });
+-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+-  return true;
+-}
+-
+ Deno.serve(async (req) => {
+   try {
+     const base44 = createClientFromRequest(req);
+diff -ruN a/base44/functions/validateReferral/entry.ts b/base44/functions/validateReferral/entry.ts
+--- a/base44/functions/validateReferral/entry.ts	2026-12-31 19:22:09.798510124 +0000
++++ b/base44/functions/validateReferral/entry.ts	2026-12-31 19:22:09.813609419 +0000
+@@ -20,12 +20,11 @@
+     return Response.json({
+       valid: true,
+       referral_code: normalizedCode,
+-      referrer_name: codeRecord.user_email,
+       offer: '50% off Pro for your first 3 months when applied at checkout.',
+       support_note: 'After signup, support will be notified to review and grant Pro access right away.'
+     });
+   } catch (error) {
+     console.error('validateReferral error:', error);
+-    return Response.json({ valid: false, error: error.message }, { status: 500 });
++    return Response.json({ valid: false, error: 'Could not check this code.' }, { status: 500 });
+   }
+ });
+\ No newline at end of file
+diff -ruN a/base44/functions/weeklyPipelineReview/entry.ts b/base44/functions/weeklyPipelineReview/entry.ts
+--- a/base44/functions/weeklyPipelineReview/entry.ts	2026-12-31 19:22:09.798962757 +0000
++++ b/base44/functions/weeklyPipelineReview/entry.ts	2026-12-31 19:22:09.815076025 +0000
+@@ -1,4 +1,7 @@
+ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
++import { esc } from '../../shared/html.ts';
++import { SITE_URL } from '../../shared/site.ts';
++import { schedulerGate } from '../../shared/throttle.ts';
+ 
+ // Weekly pipeline review email to app admins (Mondays via workflow).
+ // Read-only aggregation across Claims, Agreements, add-on orders, tickets and users.
+@@ -7,21 +10,6 @@
+ const OPEN = ['open', 'in_progress', 'submitted'];
+ const DAY = 86400000;
+ const usd = (n: number) => '$' + Math.round(n || 0).toLocaleString('en-US');
+-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+-
+-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
+-// so a public caller cannot run this job more often than its schedule.
+-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
+-  const svc = base44.asServiceRole.entities.SystemSetting;
+-  const k = `job_last_run:${key}`;
+-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
+-  const last = Date.parse(row?.value || '') || 0;
+-  if (Date.now() - last < minMs) return false;
+-  const now = new Date().toISOString();
+-  if (row) await svc.update(row.id, { value: now });
+-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
+-  return true;
+-}
+ 
+ Deno.serve(async (req) => {
+   try {
+@@ -95,7 +83,7 @@
+       <h3>Open claims by stage</h3>
+       <table cellpadding="4" style="border-collapse:collapse"><tr><th align="left">Stage</th><th>Claims</th><th>Value</th></tr>${stageRows || '<tr><td colspan="3">None</td></tr>'}</table>
+       ${dlRows ? `<h3>Next deadlines</h3><ul>${dlRows}</ul>` : ''}
+-      <p><a href="https://surplusclickit.com/admin">Open admin</a></p>`;
++      <p><a href="${SITE_URL}/admin">Open admin</a></p>`;
+ 
+     const admins = users.filter((u: any) => u.role === 'admin' && u.email);
+     let sent = 0;
+diff -ruN a/base44/seed/sync_fee_rules.py b/base44/seed/sync_fee_rules.py
+--- a/base44/seed/sync_fee_rules.py	2026-12-31 19:22:09.794788025 +0000
++++ b/base44/seed/sync_fee_rules.py	2026-12-31 19:22:09.804299942 +0000
+@@ -1,17 +1,9 @@
+-"""Copy the <fee-cap-rules> block from src/lib/feeCapRules.js into backend functions.
++"""Copy the <fee-cap-rules> block from src/lib/feeCapRules.js into base44/shared/feeCapRules.ts.
+ Run from the repo root: python3 base44/seed/sync_fee_rules.py"""
+ import pathlib, re, sys
+-src = pathlib.Path('src/lib/feeCapRules.js').read_text()
+-m = re.search(r'// <fee-cap-rules>.*?// </fee-cap-rules>', src, re.S)
++BLOCK = re.compile(r'// <fee-cap-rules>.*?// </fee-cap-rules>', re.S)
++m = BLOCK.search(pathlib.Path('src/lib/feeCapRules.js').read_text())
+ if not m: sys.exit('fee-cap-rules block not found')
+-block = m.group(0)
+-targets = ['getAgreementForSigning', 'submitSignature', 'generateClaimAgreementPdf']
+-for t in targets:
+-    p = pathlib.Path(f'base44/functions/{t}/entry.ts'); s = p.read_text()
+-    if '// <fee-cap-rules>' in s:
+-        s = re.sub(r'// <fee-cap-rules>.*?// </fee-cap-rules>', lambda _: block, s, flags=re.S)
+-    else:
+-        # insert after the import lines
+-        lines = s.split('\n'); i = max(k for k, l in enumerate(lines) if l.startswith('import ')) + 1
+-        lines.insert(i, '\n' + block + '\n'); s = '\n'.join(lines)
+-    p.write_text(s); print('synced', t)
++p = pathlib.Path('base44/shared/feeCapRules.ts')
++p.write_text(BLOCK.sub(lambda _: m.group(0), p.read_text()))
++print('synced', p)
+diff -ruN a/base44/shared/enformion.ts b/base44/shared/enformion.ts
+--- a/base44/shared/enformion.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/enformion.ts	2026-12-31 19:22:09.818266791 +0000
+@@ -0,0 +1,209 @@
++// @ts-nocheck
++// Enformion people-search client shared by osintSearch and osintEnrich.
++
++const ENFORMION_BASE = 'https://devapi.enformion.com';
++
++// Map our search types to Enformion endpoints
++export const ENDPOINTS = {
++  person: '/PersonSearch',
++  address: '/ReverseAddressSearch',
++  phone: '/ReversePhoneSearch',
++  email: '/ReverseEmailSearch',
++};
++
++// Enformion requires a galaxy-search-type header matching the endpoint.
++// Reverse endpoints return a different response shape than PersonSearch.
++const GALAXY_SEARCH_TYPE = {
++  person: 'Person',
++  address: 'ReverseAddress',
++  phone: 'ReversePhone',
++  email: 'ReverseEmail',
++};
++
++// Case-insensitive field getter — Enformion uses camelCase for PersonSearch
++// responses and PascalCase for reverse (phone/email/address) responses.
++function pick(obj, ...keys) {
++  if (!obj || typeof obj !== 'object') return undefined;
++  for (const k of keys) {
++    if (obj[k] !== undefined && obj[k] !== null) return obj[k];
++  }
++  return undefined;
++}
++
++export function getDailyQuota(plan) {
++  if (!plan || plan === 'free') return 2;
++  if (plan.startsWith('starter_')) return 10;
++  if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 50;
++  // Agency tiers (incl. Agency Plus and lifetime agency) previously fell through to the free quota.
++  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 150;
++  return 2;
++}
++
++export function todayUTC() {
++  return new Date().toISOString().slice(0, 10);
++}
++
++// Only searches that actually reached the paid provider consume the daily quota;
++// cache hits are logged with from_cache and stay free.
++export function providerHits(rows) {
++  return (rows || []).filter((r) => r.from_cache !== true).length;
++}
++
++function buildEnformionPayload(type, input) {
++  const { first_name, last_name, city, state, address, phone, email } = input;
++  if (type === 'person') {
++    return {
++      FirstName: first_name || undefined,
++      LastName: last_name || undefined,
++      Addresses: city || state ? [{ City: city || undefined, State: state || undefined }] : undefined,
++      Page: 1,
++      ResultsPerPage: 10,
++    };
++  }
++  if (type === 'address') {
++    const parts = (address || '').trim();
++    return {
++      Address: { addressLine1: parts, addressLine2: [city, state].filter(Boolean).join(', ') || undefined },
++      Page: 1,
++      ResultsPerPage: 10,
++    };
++  }
++  if (type === 'phone') {
++    return { Phone: phone, Page: 1, ResultsPerPage: 10 };
++  }
++  if (type === 'email') {
++    return { Email: email, Page: 1, ResultsPerPage: 10 };
++  }
++  return {};
++}
++
++function buildName(nameObj, rec) {
++  if (nameObj && typeof nameObj === 'object') {
++    const parts = [pick(nameObj, 'firstName', 'FirstName'), pick(nameObj, 'middleName', 'MiddleName'), pick(nameObj, 'lastName', 'LastName')].filter(Boolean);
++    if (parts.length) return parts.join(' ').trim();
++  }
++  return pick(rec, 'fullName', 'FullName') || 'Unknown';
++}
++
++function mapAddress(a) {
++  return {
++    line1: pick(a, 'fullAddress', 'FullAddress') || [pick(a, 'houseNumber', 'HouseNumber'), pick(a, 'streetPreDirection', 'StreetPreDirection'), pick(a, 'streetName', 'StreetName'), pick(a, 'streetPostDirection', 'StreetPostDirection'), pick(a, 'streetType', 'StreetType')].filter(Boolean).join(' '),
++    city: pick(a, 'city', 'City'),
++    state: pick(a, 'state', 'State'),
++    postalCode: pick(a, 'zip', 'Zip', 'postalCode'),
++    type: pick(a, 'isCurrent', 'IsCurrent') ? 'current' : 'past',
++    first_reported: pick(a, 'firstReportedDate', 'FirstReportedDate'),
++    last_reported: pick(a, 'lastReportedDate', 'LastReportedDate'),
++  };
++}
++
++// PersonSearch response: one name per record (camelCase).
++function mapPersonRecord(p) {
++  const addresses = (pick(p, 'addresses', 'Addresses') || []).slice(0, 5).map(mapAddress);
++  const phones = (pick(p, 'phoneNumbers', 'PhoneNumbers') || []).slice(0, 5).map((ph) => ({
++    type: 'phone',
++    value: pick(ph, 'phoneNumber', 'PhoneNumber'),
++    line_type: pick(ph, 'phoneType', 'PhoneType', 'type'),
++    is_connected: pick(ph, 'isConnected', 'IsConnected'),
++  }));
++  const emails = (pick(p, 'emailAddresses', 'EmailAddresses') || []).slice(0, 5).map((e) => ({
++    type: 'email',
++    value: pick(e, 'emailAddress', 'EmailAddress') || (typeof e === 'string' ? e : undefined),
++  }));
++  const dob = pick(p, 'dob', 'Dob', 'dateOfBirth', 'DateOfBirth');
++  const age = pick(p, 'age', 'Age');
++  const ageRange = pick(p, 'ageRange', 'AgeRange');
++  return {
++    provider_id: pick(p, 'tahoeId', 'TahoeId', 'akaId', 'AkaId', 'id', 'Id', 'recordId', 'RecordId'),
++    name: buildName(pick(p, 'name', 'Name'), p),
++    age_range: ageRange ? `${pick(ageRange, 'start', 'Start')}-${pick(ageRange, 'end', 'End')}` : age ? String(age) : null,
++    dob: dob || null,
++    city: addresses[0]?.city,
++    state: addresses[0]?.state,
++    addresses,
++    phones,
++    emails,
++    relatives: (pick(p, 'relativesSummary', 'relatives', 'Relatives') || []).slice(0, 5).map((r) => pick(r, 'name', 'Name', 'fullName', 'FullName') || (typeof r === 'string' ? r : '')).filter(Boolean),
++    confidence: addresses.length > 0 && (phones.length > 0 || emails.length > 0) ? 'high' : addresses.length > 0 ? 'medium' : 'low',
++  };
++}
++
++// Reverse phone/email/address response: a record holding Names[] (multiple people),
++// Addresses[], and a PhoneNumber/Email contact (PascalCase). Emit one result per name.
++function mapReverseRecord(rec) {
++  const addresses = (pick(rec, 'Addresses', 'addresses') || []).slice(0, 5).map(mapAddress);
++  const phoneVal = pick(rec, 'PhoneNumber', 'phoneNumber', 'Phone');
++  const emailVal = pick(rec, 'Email', 'emailAddress', 'EmailAddress');
++  const phoneType = pick(rec, 'PhoneType', 'phoneType');
++  const recordId = pick(rec, 'RecordId', 'recordId', 'Id', 'id');
++  const phones = phoneVal ? [{ type: 'phone', value: phoneVal, line_type: phoneType, is_connected: pick(rec, 'IsConnected', 'isConnected') }] : [];
++  const emails = emailVal ? [{ type: 'email', value: emailVal }] : [];
++  const confidence = addresses.length > 0 ? 'high' : (phoneVal || emailVal) ? 'medium' : 'low';
++
++  const names = pick(rec, 'Names', 'names');
++  const nameObjs = Array.isArray(names) ? names : (names ? [names] : []);
++  const out = [];
++  if (nameObjs.length === 0) {
++    out.push({ provider_id: recordId, name: pick(rec, 'FullName', 'fullName') || 'Unknown', age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
++  } else {
++    for (const n of nameObjs) {
++      out.push({ provider_id: recordId, name: buildName(n, rec), age_range: null, dob: null, city: addresses[0]?.city, state: addresses[0]?.state, addresses, phones, emails, relatives: [], confidence });
++      if (out.length >= 10) break;
++    }
++  }
++  return out;
++}
++
++export function normalizeEnformionResults(json) {
++  // PersonSearch returns { persons: [...] } (one name per record).
++  const persons = pick(json, 'persons', 'person');
++  if (persons) {
++    const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
++    return list.slice(0, 10).map(mapPersonRecord);
++  }
++  // Reverse searches return a single record or array of records with Names[]/Addresses[].
++  const recs = Array.isArray(json) ? json : (json ? [json] : []);
++  const out = [];
++  for (const rec of recs) {
++    if (!rec || typeof rec !== 'object') continue;
++    if (pick(rec, 'name', 'Name') && !pick(rec, 'Names', 'names')) {
++      out.push(mapPersonRecord(rec));
++    } else {
++      // An empty answer still arrives as an object; it is not a match.
++      out.push(...mapReverseRecord(rec).filter((r) => r.name !== 'Unknown' || r.addresses.length || r.phones.length || r.emails.length));
++    }
++    if (out.length >= 10) break;
++  }
++  return out.slice(0, 10);
++}
++
++// One call to the provider.
++export async function callEnformion(type, input) {
++  const apName = Deno.env.get('ENFORMION_AP_NAME');
++  const apPassword = Deno.env.get('ENFORMION_AP_PASSWORD');
++  if (!apName || !apPassword) {
++    console.error('Missing Enformion credentials');
++    return { ok: false, error: 'provider_not_configured', results: [] };
++  }
++  try {
++    const res = await fetch(`${ENFORMION_BASE}${ENDPOINTS[type]}`, {
++      method: 'POST',
++      headers: {
++        'Content-Type': 'application/json',
++        'Accept': 'application/json',
++        'galaxy-ap-name': apName,
++        'galaxy-ap-password': apPassword,
++        'galaxy-search-type': GALAXY_SEARCH_TYPE[type],
++      },
++      body: JSON.stringify(buildEnformionPayload(type, input)),
++    });
++    if (!res.ok) {
++      console.error('Enformion error', res.status, (await res.text()).slice(0, 200));
++      return { ok: false, error: `provider_${res.status}`, results: [] };
++    }
++    return { ok: true, error: null, results: normalizeEnformionResults(await res.json()) };
++  } catch (e) {
++    console.error('Enformion fetch failed', e);
++    return { ok: false, error: 'provider_unreachable', results: [] };
++  }
++}
+diff -ruN a/base44/shared/feeCapRules.ts b/base44/shared/feeCapRules.ts
+--- a/base44/shared/feeCapRules.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/feeCapRules.ts	2026-12-31 19:22:09.817936486 +0000
+@@ -0,0 +1,126 @@
++// Fee-cap checks shared by the signing and agreement-PDF functions.
++
++// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into
++// base44/shared/feeCapRules.ts so the server enforces exactly what the UI shows.
++// Edit src/lib/feeCapRules.js, then run base44/seed/sync_fee_rules.py.
++//
++// Only statutory limits verified against the official/primary text are encoded.
++// Anything else is a warning, never a guess. Verified 2026-11-01.
++const FEE_RULES_VERSION = '2026-11-01';
++
++const FEE_CITES = {
++  TX: { label: 'Tex. Tax Code § 34.04', url: 'https://statutes.capitol.texas.gov/Docs/TX/htm/TX.34.htm' },
++  MI: { label: 'MCL 211.78t(11)', url: 'https://www.legislature.mi.gov/documents/mcl/pdf/mcl-211-78t.pdf' },
++  FL_FORECLOSURE: { label: 'Fla. Stat. § 45.033(3)(d)', url: 'https://m.flsenate.gov/statutes/45.033' },
++  CA: { label: 'Cal. Rev. & Tax. Code § 4675', url: 'https://california.public.law/codes/revenue_and_taxation_code_section_4675' },
++};
++
++const FORECLOSURE_TYPES = new Set(['mortgage_foreclosure', 'mortgage_foreclosure_surplus', 'foreclosure_excess', 'court_supervised']);
++
++function feeNumber(v) {
++  if (v === null || v === undefined || v === '') return null;
++  const n = Number(v);
++  return Number.isFinite(n) ? n : NaN;
++}
++
++/**
++ * Evaluate a fee agreement / assignment against verified caps.
++ * @returns {{ level: 'ok'|'warn'|'block', messages: string[], citations: {label:string,url:string}[],
++ *            cap_percent: number|null, cap_amount: number|null, effective_fee: number|null,
++ *            needs: { attorney_attestation: boolean, ca_disclosure: boolean }, rules_version: string }}
++ */
++function evaluateFeeCap(input) {
++  const state = String(input?.state || '').trim().toUpperCase();
++  const type = String(input?.agreementType || 'fee_agreement');
++  const processType = String(input?.processType || '').toLowerCase();
++  const pct = feeNumber(input?.feePercent);
++  const flat = feeNumber(input?.feeAmount);
++  const surplus = feeNumber(input?.surplusAmount);
++  const countyCap = feeNumber(input?.countyFeeCap);
++
++  const out = {
++    level: 'ok', messages: [], citations: [], cap_percent: null, cap_amount: null, effective_fee: null,
++    needs: { attorney_attestation: false, ca_disclosure: false }, rules_version: FEE_RULES_VERSION,
++  };
++  const block = (m, cite) => { out.level = 'block'; out.messages.push(m); if (cite) out.citations.push(cite); };
++  const warn = (m, cite) => { if (out.level === 'ok') out.level = 'warn'; out.messages.push(m); if (cite) out.citations.push(cite); };
++
++  const feeBearing = type === 'fee_agreement' || type === 'assignment';
++  if (!feeBearing) return out;
++
++  if (Number.isNaN(pct) || Number.isNaN(flat)) { block('Fee must be a number.'); return out; }
++  if ((pct !== null && (pct < 0 || pct > 100)) || (flat !== null && flat < 0)) { block('Fee must be between 0% and 100% and not negative.'); return out; }
++
++  // Effective fee in dollars: an explicit flat fee wins; otherwise percent × surplus.
++  if (flat !== null) out.effective_fee = flat;
++  else if (pct !== null && surplus !== null && !Number.isNaN(surplus) && surplus > 0) out.effective_fee = Math.round(surplus * pct) / 100;
++  // Caps are checked against the higher of the stated percent and the flat fee's share of the
++  // surplus, so a flat fee cannot slip past a cap behind a small percent.
++  const flatPct = flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null;
++  const effPct = pct !== null && flatPct !== null ? Math.max(pct, flatPct) : pct ?? flatPct;
++  const charges = (out.effective_fee ?? 0) > 0 || (effPct ?? 0) > 0;
++
++  // County cap set by an admin on the County record (percent).
++  if (countyCap !== null && !Number.isNaN(countyCap) && countyCap >= 0) {
++    out.cap_percent = countyCap;
++    if (effPct !== null && effPct > countyCap + 1e-9) block(`Fee ${effPct.toFixed(2)}% exceeds this county's ${countyCap}% fee cap.`);
++  }
++
++  if (state === 'TX') {
++    out.needs.attorney_attestation = true;
++    out.citations.push(FEE_CITES.TX);
++    if (!input?.agentIsAttorney) {
++      if (charges) block('Texas: a person who is not a licensed attorney may not charge a fee to recover excess proceeds.');
++    } else {
++      const capAmt = surplus && surplus > 0 ? Math.min(surplus * 0.25, 1000) : 1000;
++      out.cap_amount = Math.round(capAmt * 100) / 100;
++      out.cap_percent = out.cap_percent === null ? 25 : Math.min(out.cap_percent, 25);
++      if (out.effective_fee === null && pct !== null) warn('Texas: enter the surplus amount so the $1,000 / 25% attorney cap can be checked.');
++      else if ((out.effective_fee ?? 0) > out.cap_amount + 0.005) block(`Texas: attorney fees are capped at the lesser of 25% or $1,000 (here ${out.cap_amount.toFixed(2)}).`);
++    }
++    if (type === 'assignment') warn('Texas assignments must be sworn, signed at least 36 days after the funds were deposited, pay the owner at least 80%, and not be solicited in person or by phone.');
++  } else if (state === 'MI') {
++    out.citations.push(FEE_CITES.MI);
++    if (type === 'assignment') block('Michigan: the right to claim remaining proceeds is not transferable except by inheritance.');
++    else warn('Michigan: MCL 211.78t is the exclusive way to claim remaining proceeds, and an order must not unjustly enrich a claimant. Confirm the fee arrangement with counsel.');
++  } else if (state === 'FL' && FORECLOSURE_TYPES.has(processType)) {
++    out.citations.push(FEE_CITES.FL_FORECLOSURE);
++    out.cap_percent = out.cap_percent === null ? 12 : Math.min(out.cap_percent, 12);
++    if (effPct !== null && effPct > 12 + 1e-9) {
++      if (type === 'assignment') block('Florida foreclosure surplus: an assignee\'s total compensation may not exceed 12% of the surplus.');
++      else warn('Florida foreclosure surplus: transfers/assignments are capped at 12% of the surplus. Confirm this fee agreement is not a transfer.');
++    }
++  } else if (state === 'CA') {
++    out.citations.push(FEE_CITES.CA);
++    out.needs.ca_disclosure = true;
++    if (!input?.caDisclosureAck) block('California: before signing, the party must be told the amount and source of the excess proceeds and that they can file with the county at no cost. Confirm this disclosure was made.');
++    if (type === 'assignment') warn('California assignments must be a dated, written instrument that explicitly assigns the right to claim the excess proceeds.');
++  } else if (state) {
++    warn(`No verified statutory fee cap is on file for ${state}. Confirm local rules before sending.`);
++  } else {
++    warn('Claim has no state set, so fee caps could not be checked.');
++  }
++  return out;
++}
++// </fee-cap-rules>
++
++export { evaluateFeeCap };
++
++// Loads the county (for an admin fee cap and process type) and evaluates the agreement's fee.
++export async function checkAgreementFee(entities: any, agreement: any, claim: any) {
++  let county: any = null;
++  if (claim?.county_slug) {
++    try { county = (await entities.County.filter({ slug: claim.county_slug }))[0] || null; } catch (_) { county = null; }
++  }
++  return evaluateFeeCap({
++    state: claim?.state,
++    agreementType: agreement?.type || 'fee_agreement',
++    processType: county?.process_type || claim?.claim_type,
++    feePercent: agreement?.fee_percent,
++    feeAmount: agreement?.fee_amount,
++    surplusAmount: claim?.amount,
++    agentIsAttorney: !!agreement?.agent_is_attorney,
++    caDisclosureAck: !!agreement?.fee_disclosure_ack,
++    countyFeeCap: county?.fee_cap,
++  });
++}
+diff -ruN a/base44/shared/html.ts b/base44/shared/html.ts
+--- a/base44/shared/html.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/html.ts	2026-12-31 19:22:09.818415261 +0000
+@@ -0,0 +1,4 @@
++const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
++
++// Escape a value for use inside an HTML email.
++export const esc = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
+diff -ruN a/base44/shared/plans.ts b/base44/shared/plans.ts
+--- a/base44/shared/plans.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/plans.ts	2026-12-31 19:22:09.818462532 +0000
+@@ -0,0 +1,10 @@
++// Seats include the owner.
++export function seatLimit(plan?: string | null): number {
++  if (!plan) return 0;
++  if (plan.startsWith('agency_plus_')) return 15;
++  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 5;
++  return 0;
++}
++
++export const isPaidPlan = (plan?: string | null): boolean => /^(starter|pro|agency|lifetime)_/.test(String(plan || ''));
++export const isProPlan = (plan?: string | null): boolean => /^(pro|agency|lifetime)_/.test(String(plan || ''));
+diff -ruN a/base44/shared/signToken.ts b/base44/shared/signToken.ts
+--- a/base44/shared/signToken.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/signToken.ts	2026-12-31 19:22:09.817992539 +0000
+@@ -0,0 +1,8 @@
++// A sign token is the only credential on the public signing endpoints. It must be a plain
++// string: an object from the JSON body would reach the database as a query operator
++// (for example {"$ne": null}) and match somebody else's agreement.
++export function cleanSignToken(value: unknown): string | null {
++  if (typeof value !== 'string') return null;
++  const token = value.trim();
++  return /^[A-Za-z0-9_-]{16,200}$/.test(token) ? token : null;
++}
+diff -ruN a/base44/shared/site.ts b/base44/shared/site.ts
+--- a/base44/shared/site.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/base44/shared/site.ts	2026-12-31 19:22:09.818359281 +0000
+@@ -0,0 +1,14 @@
++// Public site address, used in emails and other links built without a page request.
++// Changing the primary domain for the functions means changing this one line.
++export const SITE_URL = 'https://surplusclickit.com';
++
++// The domain that served the request, from the platform-set header only. Never read it from the
++// request body, Host or Origin, so a crafted request cannot send a payer to another site.
++export function appOrigin(req: Request): string | null {
++  try {
++    const u = new URL(req.headers.get('X-Base44-App-Url') || '');
++    return u.protocol === 'https:' ? u.origin : null;
++  } catch (_) {
++    return null;
++  }
++}
+diff -ruN a/tests/billing/copilot_findings_test.ts b/tests/billing/copilot_findings_test.ts
+--- a/tests/billing/copilot_findings_test.ts	2026-12-31 19:22:09.802146682 +0000
++++ b/tests/billing/copilot_findings_test.ts	2026-12-31 19:22:09.820054899 +0000
+@@ -1,7 +1,8 @@
+ import { assertEquals } from "jsr:@std/assert@1";
+-import { state, reset, post, served } from "./mocks.ts";
++import { state, reset, post } from "./mocks.ts";
+ 
+ const handler = (await import("../../base44/functions/stripeWebhook/entry.ts")).default;
++const createCheckoutSession = (await import("../../base44/functions/createCheckoutSession/entry.ts")).default;
+ const createBookCheckout = (await import("../../base44/functions/createBookCheckout/entry.ts")).default;
+ Deno.env.set("STRIPE_WEBHOOK_SECRET", "whsec_test_dummy");
+ Deno.env.set("STRIPE_SECRET_KEY", "sk_test_dummy");
+@@ -21,8 +22,7 @@
+ Deno.test("subscription checkout allows buyers to save the default payment method", async () => {
+   reset();
+   state.user = { id: "u1", email: "buyer@example.com" };
+-  await import("../../base44/functions/createCheckoutSession/entry.ts");
+-  const response = await served.handler(post({
++  const response = await createCheckoutSession(post({
+     plan: "pro_monthly",
+   }, {
+     "X-Base44-App-Url": "https://oneclicksurplusfunds.base44.app",
+@@ -34,13 +34,13 @@
+   );
+ });
+ 
+-Deno.test("book checkout rejects unapproved origins before creating a Stripe session", async () => {
++Deno.test("book checkout rejects an app URL that is not https before creating a Stripe session", async () => {
+   reset();
+   const response = await createBookCheckout(new Request("https://app.example/createBookCheckout", {
+     method: "POST",
+     headers: {
+       "content-type": "application/json",
+-      "X-Base44-App-Url": "https://evil.com",
++      "X-Base44-App-Url": "http://evil.com",
+     },
+     body: JSON.stringify({ email: "buyer@example.com" }),
+   }));
+diff -ruN a/tests/billing/import_map.json b/tests/billing/import_map.json
+--- a/tests/billing/import_map.json	2026-12-31 19:22:09.802217631 +0000
++++ b/tests/billing/import_map.json	2026-12-31 19:22:09.820130218 +0000
+@@ -1,9 +1,12 @@
+-{ "imports": {
+-  "npm:@base44/sdk@0.8.25": "./sdk-0825.ts",
+-  "npm:@base44/sdk@0.8.31": "./sdk-0825.ts",
+-  "npm:@base44/sdk@0.8.44": "./sdk-0825.ts",
+-  "npm:@base44/sdk@0.8.49": "./sdk-0825.ts",
+-  "npm:stripe@17.5.0": "./stripe.ts",
+-  "npm:stripe@14": "./stripe.ts",
+-  "base44:runtime": "./runtime.ts"
+-} }
++{
++  "imports": {
++    "npm:@base44/sdk@0.8.25": "./sdk-0825.ts",
++    "npm:@base44/sdk@0.8.31": "./sdk-0825.ts",
++    "npm:@base44/sdk@0.8.44": "./sdk-0825.ts",
++    "npm:@base44/sdk@0.8.49": "./sdk-0825.ts",
++    "npm:stripe@17.5.0": "./stripe.ts",
++    "npm:stripe@14": "./stripe.ts",
++    "base44:runtime": "./runtime.ts",
++    "npm:@base44/sdk@0.8.54": "./sdk-0854.ts"
++  }
++}
+diff -ruN a/tests/billing/mocks.ts b/tests/billing/mocks.ts
+--- a/tests/billing/mocks.ts	2026-12-31 19:22:09.801852592 +0000
++++ b/tests/billing/mocks.ts	2026-12-31 19:22:09.819982679 +0000
+@@ -58,7 +58,12 @@
+   customers = { async retrieve(id: string) { state.calls.push('stripe.customers.retrieve'); const c = state.stripe.customers?.[id]; if (!c) throw new Error('No such customer'); return c; },
+                 async list() { return { data: [] }; } };
+   charges = { async retrieve(id: string) { return state.stripe.charges?.[id]; } };
+-  subscriptions = { async retrieve(id: string) { return state.stripe.subscriptions?.[id]; } };
++  subscriptions = { async retrieve(id: string) {
++    if (state.stripe.outage) throw new Error('stripe is down');
++    const sub = state.stripe.subscriptions?.[id];
++    if (!sub && state.stripe.strictSubscriptions) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' });
++    return sub;
++  } };
+   checkout = { sessions: {
+     async list(p: any) { return { data: (state.stripe.sessions || []).filter((s: any) => s.payment_intent === p.payment_intent) }; },
+     async create(params?: any, options?: any) {
+@@ -68,7 +73,7 @@
+     },
+     async retrieve(id: string) { const s = state.stripe.sessionsById?.[id]; if (!s) throw new Error('No such checkout.session'); return s; },
+   } };
+-  billingPortal = { sessions: { async create() { state.calls.push('portal.create'); return { url: 'https://portal.example' }; } } };
++  billingPortal = { sessions: { async create(p?: any) { state.calls.push('portal.create'); state.lastPortalCreate = p; return { url: 'https://portal.example' }; } } };
+   coupons = { async create() { return { id: 'co_x' }; } };
+   constructor(_k?: string, _o?: any) {}
+ }
+diff -ruN a/tests/billing/sdk-0854.ts b/tests/billing/sdk-0854.ts
+--- a/tests/billing/sdk-0854.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/billing/sdk-0854.ts	2026-12-31 19:22:09.821971724 +0000
+@@ -0,0 +1,2 @@
++import { makeSdk } from './mocks.ts';
++export const createClientFromRequest = makeSdk(true).createClientFromRequest;
+diff -ruN a/tests/billing/server_fixes_test.ts b/tests/billing/server_fixes_test.ts
+--- a/tests/billing/server_fixes_test.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/billing/server_fixes_test.ts	2026-12-31 19:22:09.820456527 +0000
+@@ -0,0 +1,142 @@
++import { assert, assertEquals } from "jsr:@std/assert@1";
++import { state, reset, post, served } from "./mocks.ts";
++import { evaluateFeeCap as serverRules } from "../../base44/shared/feeCapRules.ts";
++import { evaluateFeeCap as uiRules } from "../../src/lib/feeCapRules.js";
++import { normalizeEnformionResults } from "../../base44/shared/enformion.ts";
++import { cleanSignToken } from "../../base44/shared/signToken.ts";
++import { esc } from "../../base44/shared/html.ts";
++import { seatLimit, isProPlan, isPaidPlan } from "../../base44/shared/plans.ts";
++
++Deno.env.set("STRIPE_SECRET_KEY", "******");
++Deno.env.set("BASE44_APP_ID", "app_surplus");
++const load = async (name: string) => {
++  const mod = await import(`../../base44/functions/${name}/entry.ts`);
++  return mod.default || served.handler;
++};
++const checkout = await load("createCheckoutSession");
++const submitSignature = await load("submitSignature");
++const getForSigning = await load("getAgreementForSigning");
++const adminRewards = await load("adminRewards");
++const setUserPlan = await load("setUserPlan");
++
++const APP = { "X-Base44-App-Url": "https://oneclicksurplusfunds.com" };
++const BUYER = { id: "u1", email: "buyer@example.com" };
++const buy = (plan: string) => checkout(post({ plan }, APP));
++
++Deno.test("an existing subscriber is sent to the billing portal, not a second checkout", async () => {
++  for (const status of ["active", "trialing", "past_due"]) {
++    reset({}, { strictSubscriptions: true, subscriptions: { sub_1: { id: "sub_1", status, customer: "cus_1" } } });
++    state.user = { ...BUYER, stripe_subscription_id: "sub_1" };
++    const res = await buy("agency_monthly");
++    assertEquals(res.status, 200);
++    assertEquals((await res.json()).url, "https://portal.example");
++    assertEquals(state.lastPortalCreate, { customer: "cus_1", return_url: "https://oneclicksurplusfunds.com/billing" });
++    assertEquals(state.calls.includes("stripe.checkout.sessions.create"), false);
++  }
++});
++
++Deno.test("a subscription known only from the Subscription row also blocks a second checkout", async () => {
++  reset({ Subscription: [{ id: "s1", user_email: BUYER.email, stripe_subscription_id: "sub_2" }] },
++    { strictSubscriptions: true, subscriptions: { sub_2: { id: "sub_2", status: "active", customer: "cus_2" } } });
++  state.user = BUYER;
++  assertEquals((await (await buy("pro_monthly")).json()).existing_subscription, true);
++});
++
++Deno.test("a returning customer can buy again but does not get a second free trial", async () => {
++  reset({ Subscription: [{ id: "s1", user_email: BUYER.email, stripe_subscription_id: "sub_old" }] },
++    { strictSubscriptions: true, subscriptions: { sub_old: { id: "sub_old", status: "canceled", customer: "cus_1" } } });
++  state.user = { ...BUYER, stripe_subscription_id: "sub_gone" };
++  assertEquals((await buy("pro_monthly")).status, 200);
++  assertEquals("trial_period_days" in state.lastCheckoutCreate.params.subscription_data, false);
++});
++
++Deno.test("a first-time customer keeps the free trial", async () => {
++  reset({}, { strictSubscriptions: true });
++  state.user = BUYER;
++  assertEquals((await buy("pro_monthly")).status, 200);
++  assert(state.lastCheckoutCreate.params.subscription_data.trial_period_days > 0);
++});
++
++Deno.test("a Stripe outage stops checkout instead of risking a double charge", async () => {
++  reset({}, { outage: true });
++  state.user = { ...BUYER, stripe_subscription_id: "sub_1" };
++  assertEquals((await buy("pro_monthly")).status, 500);
++  assertEquals(state.calls.includes("stripe.checkout.sessions.create"), false);
++});
++
++Deno.test("checkout rejects unknown, retired and signed-out requests", async () => {
++  reset(); state.user = BUYER;
++  for (const plan of ["lifetime_pro", "constructor", ""]) assertEquals((await buy(plan)).status, 400);
++  state.user = null;
++  assertEquals((await buy("pro_monthly")).status, 401);
++});
++
++const TOKEN = "a".repeat(32);
++const PNG = "data:image/png;base64,AAAA";
++Deno.test("signing endpoints reject a token that is a query operator", async () => {
++  reset({ Agreement: [{ id: "a1", sign_token: TOKEN, status: "sent" }] });
++  for (const token of [{ $ne: null }, { $regex: "." }, [TOKEN], null, "", "short", 5]) {
++    assertEquals(cleanSignToken(token), null);
++    assertEquals((await getForSigning(post({ token }))).status, 404);
++    assertEquals((await submitSignature(post({ token, signer_name: "A B", signature_data_url: PNG }))).status, 404);
++  }
++  assertEquals(state.calls.includes("Agreement.filter"), false);
++  assertEquals(cleanSignToken(TOKEN), TOKEN);
++});
++
++Deno.test("a valid sign link still loads and signs, and bad input is refused", async () => {
++  const seed = { Agreement: [{ id: "a1", sign_token: TOKEN, status: "sent", type: "fee_agreement", fee_percent: 20, claim_id: "c1" }], Claim: [{ id: "c1", state: "OH", amount: 10000 }] };
++  reset(seed);
++  assertEquals((await getForSigning(post({ token: TOKEN }))).status, 200);
++  for (const bad of [{ signer_name: "" }, { signer_name: { a: 1 } }, { signature_data_url: "https://evil.example/x.png" }, { signature_data_url: "data:text/html;base64,AAAA" }, { signer_email: "nope" }]) {
++    assertEquals((await submitSignature(post({ token: TOKEN, signer_name: "A B", signature_data_url: PNG, ...bad }))).status, 400);
++  }
++  assertEquals((await submitSignature(post({ token: TOKEN, signer_name: "A B", signature_data_url: PNG }))).status, 200);
++  assertEquals(state.db.Agreement[0].status, "signed");
++});
++
++Deno.test("fee caps see a flat fee that exceeds the cap, in the UI and on the server", () => {
++  const base = { state: "FL", processType: "mortgage_foreclosure", agreementType: "assignment", surplusAmount: 10000 };
++  for (const rules of [serverRules, uiRules] as any[]) {
++    assertEquals(rules({ ...base, feePercent: 5, feeAmount: 3000 }).level, "block");
++    assert(rules({ ...base, feePercent: 5, feeAmount: 400 }).level !== "block");
++    assertEquals(rules({ ...base, feePercent: 20 }).level, "block");
++  }
++});
++
++Deno.test("reward months never replace a paid Pro or Agency plan, and they stack", async () => {
++  const run = async (user: any) => {
++    reset({ SuggestionSubmission: [{ id: "g1", user_email: user.email }], User: [user] });
++    state.user = { id: "adm", email: "admin@example.com", role: "admin" };
++    const res = await adminRewards(post({ action: "implement_suggestion", suggestion_id: "g1" }));
++    assertEquals(res.status, 200);
++    return [(await res.json()).grants.submitter, state.db.User[0]];
++  };
++  const [paid, paidUser] = await run({ id: "u1", email: "a@example.com", plan: "agency_annual" });
++  assertEquals([paid.outcome, paidUser.plan, paidUser.manual_pro_access_until], ["credit_due", "agency_annual", undefined]);
++  const [free, freeUser] = await run({ id: "u1", email: "a@example.com", plan: "free" });
++  assertEquals([free.outcome, freeUser.plan], ["granted", "pro_monthly"]);
++  const later = new Date(Date.now() + 20 * 86400000).toISOString();
++  const [stacked] = await run({ id: "u1", email: "a@example.com", plan: "pro_monthly", manual_pro_access_until: later });
++  assert(Date.parse(stacked.until) > Date.parse(later) + 27 * 86400000);
++});
++
++Deno.test("an admin plan change is written to the audit log", async () => {
++  reset({ User: [{ id: "u1", email: "a@example.com", plan: "free" }] });
++  state.user = { id: "adm", email: "admin@example.com", role: "admin" };
++  assertEquals((await setUserPlan(post({ user_id: "u1", plan: "pro_monthly" }))).status, 200);
++  assertEquals(state.db.AuditLog[0].details, { previous_plan: "free", new_plan: "pro_monthly" });
++});
++
++Deno.test("provider answers: reverse lookups map, empty answers are not a match", () => {
++  assertEquals(normalizeEnformionResults({}), []);
++  assertEquals(normalizeEnformionResults({ requestId: "x", totalRequestExecutionTimeMs: 5 }), []);
++  const [hit] = normalizeEnformionResults({ PhoneNumber: "555", Names: [{ FirstName: "A", LastName: "B" }], Addresses: [{ City: "X", State: "OH" }] });
++  assertEquals([hit.name, hit.phones[0].value, hit.city], ["A B", "555", "X"]);
++});
++
++Deno.test("shared helpers", () => {
++  assertEquals(esc(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;");
++  assertEquals([seatLimit("agency_plus_annual"), seatLimit("agency_monthly"), seatLimit("pro_monthly"), seatLimit(null)], [15, 5, 0, 0]);
++  assertEquals([isProPlan("starter_monthly"), isProPlan("lifetime_agency"), isPaidPlan("starter_annual"), isPaidPlan("free"), isPaidPlan(undefined)], [false, true, true, false, false]);
++});

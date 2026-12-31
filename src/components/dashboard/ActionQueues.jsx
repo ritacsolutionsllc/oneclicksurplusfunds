@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useRecentLeads } from '@/hooks/useRecentLeads';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,15 +47,7 @@ export default function ActionQueues({ claims = [], user }) {
     enabled: !!user,
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['dashboard_leads', user?.email],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 100 });
-      return res.data.items || [];
-    },
-    enabled: !!user,
-    staleTime: 60 * 1000,
-  });
+  const { data: leads = [] } = useRecentLeads({ limit: 100, enabled: !!user });
 
   const overdue = useMemo(() => buildOverdueTasks(tasks, claims), [tasks, claims]);
   const missingDocs = useMemo(() => buildMissingDocsQueue(documents, claims), [documents, claims]);

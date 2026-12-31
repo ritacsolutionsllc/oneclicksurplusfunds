@@ -34,6 +34,8 @@ export default function LeadsDashboard() {
   const hasLeadAccess = isPaid(userPlan) || user?.role === 'admin';
   // Pro-only extras layered on top of the feed (bulk actions, stage changes).
   const userIsPro = isPro(userPlan) || isAgency(userPlan) || user?.role === 'admin';
+  // The lead pool is shared by all customers, so only admins change a lead's status.
+  const isAdmin = user?.role === 'admin';
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeStage, setActiveStage] = useState('all');
@@ -106,11 +108,11 @@ export default function LeadsDashboard() {
 
   // Deal Assistant "contact" flow: marks the lead contacted AND auto-schedules a 3-day follow-up task.
   const contactedMutation = useMutation({
-    mutationFn: (lead) => markLeadContacted(lead),
+    mutationFn: (lead) => markLeadContacted(lead, user),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['surplus_leads'] });
       qc.invalidateQueries({ queryKey: ['tasks'] });
-      toast.success('Marked contacted — 3-day follow-up scheduled');
+      toast.success('3-day follow-up task scheduled');
     },
     onError: () => toast.error('Could not update lead status'),
   });
@@ -136,8 +138,10 @@ export default function LeadsDashboard() {
 
   const bulkMoveMutation = useMutation({
     mutationFn: async (ids) => {
-      const selected = leads.filter((l) => ids.includes(l.id));
-      await base44.entities.Claim.bulkCreate(selected.map((l) => ({
+      const mine = await base44.entities.Claim.filter({ lead_id: { $in: ids }, created_by_id: user.id }, '-created_date', 500);
+      const already = new Set(mine.map((c) => c.lead_id));
+      const selected = leads.filter((l) => ids.includes(l.id) && !already.has(l.id));
+      if (selected.length) await base44.entities.Claim.bulkCreate(selected.map((l) => ({
         county_name: l.county_name || countyBySlug[l.county_slug]?.name || 'Unknown County',
         county_slug: l.county_slug || null,
         state: l.state || null,
@@ -151,8 +155,8 @@ export default function LeadsDashboard() {
         user_id: user?.email,
         lead_id: l.id,
       })));
-      await base44.entities.SurplusLead.bulkUpdate(ids.map((id) => ({ id, status: 'claimed' })));
-      return ids.length;
+      if (isAdmin) await base44.entities.SurplusLead.bulkUpdate(ids.map((id) => ({ id, status: 'claimed' })));
+      return selected.length;
     },
     onSuccess: (n) => {
       qc.invalidateQueries({ queryKey: ['surplus_leads'] });
@@ -185,10 +189,10 @@ export default function LeadsDashboard() {
         description="Track every surplus opportunity from discovery to conversion."
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleIngest} disabled={isIngesting}>
+            {isAdmin && <Button variant="outline" size="sm" onClick={handleIngest} disabled={isIngesting}>
               {isIngesting ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1.5" />}
               Pull fresh leads
-            </Button>
+            </Button>}
             <Link to="/leads">
               <Button size="sm">
                 <Search className="w-4 h-4 mr-1.5" /> Lead Finder
@@ -319,7 +323,7 @@ export default function LeadsDashboard() {
                     </div>
                     {userIsPro && lead.status !== 'claimed' && lead.status !== 'paid' && (
                       <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {lead.status !== 'in_research' && (
+                        {isAdmin && lead.status !== 'in_research' && (
                           <Button size="sm" variant="ghost" className="text-xs" onClick={() => updateStatusMutation.mutate({ id: lead.id, status: 'in_research' })}>
                             Research
                           </Button>
@@ -347,7 +351,7 @@ export default function LeadsDashboard() {
         <LeadsBulkBar
           count={selectedIds.length}
           onMoveToWorkspace={() => bulkMoveMutation.mutate(selectedIds)}
-          onIgnore={() => bulkIgnoreMutation.mutate(selectedIds)}
+          onIgnore={isAdmin ? () => bulkIgnoreMutation.mutate(selectedIds) : null}
           onClear={() => setSelectedIds([])}
           isBusy={bulkMoveMutation.isPending || bulkIgnoreMutation.isPending}
         />

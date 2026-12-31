@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Upload, FileSpreadsheet, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { ACTIVE_CLAIM_STATUSES, maxActiveClaims } from '@/lib/plan';
 
 const EXPECTED_COLUMNS = [
   { key: 'owner_name', label: 'Owner Name', required: true },
@@ -38,8 +40,30 @@ function parseCsv(text) {
   return { headers, rows };
 }
 
+function toClaim(row, county) {
+  return {
+    county_name: county?.name || '',
+    county_slug: county?.slug || null,
+    state: county?.state || '',
+    owner_name: row.owner_name,
+    amount: row.surplus_amount,
+    parcel_id: row.parcel_id || '',
+    property_addr: row.property_addr || '',
+    sale_date: row.sale_date || null,
+    deadline_date: row.deadline_date || null,
+    notes: row.notes || '',
+    status: 'open',
+    claim_stage: 'new_intake',
+    description: row.source,
+  };
+}
+
 export default function CsvImportDialog({ open, onOpenChange, counties }) {
   const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
+  // Admins add to the lead pool every customer sees. A customer's own list goes into their private workspace.
+  const isAdmin = user?.role === 'admin';
+  const noun = isAdmin ? 'lead' : 'claim';
   const fileRef = useRef(null);
   const [file, setFile] = useState(null);
   const [parsed, setParsed] = useState(null);
@@ -138,16 +162,30 @@ export default function CsvImportDialog({ open, onOpenChange, counties }) {
 
     // Bulk create in chunks of 50
     const CHUNK = 50;
-    for (let i = 0; i < batch.length; i += CHUNK) {
-      const chunk = batch.slice(i, i + CHUNK);
-      await base44.entities.SurplusLead.bulkCreate(chunk);
-      success += chunk.length;
+    try {
+      const max = maxActiveClaims(user?.plan);
+      if (!isAdmin && Number.isFinite(max)) {
+        const mine = await base44.entities.Claim.filter({ created_by_id: user.id, status: { $in: ACTIVE_CLAIM_STATUSES } }, '-created_date', max);
+        const room = Math.max(0, max - mine.length);
+        if (batch.length > room) {
+          toast.error(`Your plan allows ${max} active claims and you have room for ${room}. Import fewer rows or upgrade.`);
+          return;
+        }
+      }
+      for (let i = 0; i < batch.length; i += CHUNK) {
+        const chunk = batch.slice(i, i + CHUNK);
+        if (isAdmin) await base44.entities.SurplusLead.bulkCreate(chunk);
+        else await base44.entities.Claim.bulkCreate(chunk.map((r) => toClaim(r, selectedCounty)));
+        success += chunk.length;
+      }
+      toast.success(`Imported ${success} ${noun}${success === 1 ? '' : 's'}`);
+    } catch {
+      toast.error(success ? `Import stopped after ${success} rows. Remove those rows before you try again.` : 'Import failed. Check the file and try again.');
+    } finally {
+      if (success) setResult({ success, failed });
+      setImporting(false);
+      ['surplus_leads', 'shared_surplus_leads', 'claims'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
     }
-
-    setResult({ success, failed });
-    setImporting(false);
-    queryClient.invalidateQueries({ queryKey: ['surplus_leads'] });
-    toast.success(`Imported ${success} leads successfully!`);
   };
 
   return (
@@ -159,7 +197,7 @@ export default function CsvImportDialog({ open, onOpenChange, counties }) {
             Import Leads from CSV
           </DialogTitle>
           <DialogDescription>
-            Upload a CSV file with your county surplus data. Map the columns and we'll add them to your leads.
+            Upload a CSV file with your county surplus data and map the columns. {isAdmin ? 'Rows are added to the shared lead pool.' : 'Rows are added to your workspace as claims.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -228,7 +266,7 @@ export default function CsvImportDialog({ open, onOpenChange, counties }) {
             <div className="flex items-center gap-3 rounded-lg bg-success-soft border border-success-soft p-3">
               <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
               <div className="text-sm">
-                <span className="font-medium">{result.success} leads imported.</span>
+                <span className="font-medium">{result.success} {noun}{result.success === 1 ? '' : 's'} imported.</span>
                 {result.failed > 0 && <span className="text-muted-foreground ml-1">({result.failed} rows skipped)</span>}
               </div>
             </div>
@@ -239,7 +277,7 @@ export default function CsvImportDialog({ open, onOpenChange, counties }) {
             <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
             <Button onClick={handleImport} disabled={!parsed || !countyId || importing}>
               {importing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Upload className="w-4 h-4 mr-1.5" />}
-              {importing ? 'Importing…' : `Import ${parsed?.rows?.length || 0} leads`}
+              {importing ? 'Importing…' : `Import ${parsed?.rows?.length || 0} ${noun}s`}
             </Button>
           </div>
         </div>

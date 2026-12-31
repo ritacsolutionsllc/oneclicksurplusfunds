@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
@@ -47,6 +47,8 @@ export default function LeadFinder() {
   const hasLeadAccess = isPaid(userPlan) || user?.role === 'admin';
   // Pro-only extras layered on top of the lead feed (conversion, bulk actions, assistant).
   const userIsPro = hasProAccess(userPlan) || user?.role === 'admin';
+  // The lead pool is shared by all customers, so only admins change a lead's status.
+  const isAdmin = user?.role === 'admin';
 
   const queryClient = useQueryClient();
   // Links such as the empty pipeline's Import CSV button open the importer with ?import=1.
@@ -75,13 +77,27 @@ export default function LeadFinder() {
     staleTime: 5 * 60 * 1000,
   });
 
+  // The server returns the newest matches, so filter there too: older leads in the chosen county would be missed otherwise.
+  const [serverMinAmount, setServerMinAmount] = useState(minAmount);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setServerMinAmount(minAmount), 400);
+    return () => clearTimeout(timer);
+  }, [minAmount]);
+  const serverFilters = {
+    ...(state !== 'all' && { state }),
+    ...(countySlug !== 'all' && { county_slug: countySlug }),
+    ...(status !== 'all' && { status }),
+    ...(parseFloat(serverMinAmount) > 0 && { min_amount: parseFloat(serverMinAmount) }),
+  };
+
   // Shared lead pool + intake health in one round trip.
   const { data: leadFeed, isLoading } = useQuery({
-    queryKey: ['shared_surplus_leads'],
+    queryKey: ['shared_surplus_leads', serverFilters],
     queryFn: async () => {
-      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200, include_status: true });
-      return { items: res.data.items || [], intake: res.data.intake || null };
+      const res = await base44.functions.invoke('listSharedSurplusLeads', { filters: serverFilters, sort: '-created_date', limit: 500, include_status: true });
+      return { items: res.data.items || [], intake: res.data.intake || null, hasMore: !!res.data.has_more };
     },
+    placeholderData: keepPreviousData,
     // Scan for new leads, status changes and pull-to-refresh invalidate this key.
     staleTime: 60 * 1000,
   });
@@ -378,6 +394,7 @@ export default function LeadFinder() {
           <div className="px-5 py-3 border-b border-border flex items-center justify-between bg-muted/30">
             <div className="text-sm text-muted-foreground">
               {isLoading ? 'Loading…' : `${capped.length} leads${filtered.length > cap ? ` (of ${filtered.length} — upgrade for full feed)` : ''}`}
+              {hasLeadAccess && leadFeed?.hasMore && ' (newest matches; pick a state or county to see older ones)'}
             </div>
             {!hasLeadAccess && capped.length > 0 && <ProBadge variant="lock" />}
           </div>
@@ -385,7 +402,7 @@ export default function LeadFinder() {
             <table className="w-full text-sm min-w-[720px]">
               <thead className="bg-muted/30 text-[11px] tracking-widest uppercase text-muted-foreground">
                 <tr>
-                  {userIsPro && (
+                  {isAdmin && (
                     <th className="px-4 py-3 w-10">
                       <Checkbox checked={allOnPageSelected} onCheckedChange={toggleSelectPage} aria-label="Select all on page" />
                     </th>
@@ -405,7 +422,7 @@ export default function LeadFinder() {
                   const c = countyBySlug[l.county_slug];
                   return (
                     <tr key={l.id} className={`transition-colors ${selectedIds.has(l.id) ? 'bg-primary/5' : 'hover:bg-muted/30'}`}>
-                      {userIsPro && (
+                      {isAdmin && (
                         <td className="px-4 py-3">
                           <Checkbox checked={selectedIds.has(l.id)} onCheckedChange={() => toggleSelect(l.id)} aria-label="Select lead" />
                         </td>
@@ -460,7 +477,7 @@ export default function LeadFinder() {
                   );
                 })}
                 {!isLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={userIsPro ? 9 : 8} className="px-5 py-14 text-center">
+                  <tr><td colSpan={isAdmin ? 9 : 8} className="px-5 py-14 text-center">
                     <Search className="w-8 h-8 mx-auto text-muted-foreground/40 mb-3" />
                     <div className="font-medium text-foreground">No leads match your filters</div>
                     <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">

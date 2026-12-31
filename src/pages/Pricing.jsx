@@ -81,7 +81,7 @@ export default function Pricing() {
 
         {/* CTA */}
         <section className="px-5 lg:px-10 pb-16">
-            <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
+            <Card className="max-w-3xl mx-auto p-8 text-center bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20">
               <h2 className="font-display text-2xl text-foreground mb-2">Not sure where to start?</h2>
               <p className="text-muted-foreground mb-6">Begin with a free account and upgrade once you're ready to work real cases.</p>
               <div className="flex flex-wrap justify-center gap-3">

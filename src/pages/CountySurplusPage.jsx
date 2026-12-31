@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/brand';
 import { isPublicCounty, publicCounties, countyLabel } from '@/lib/publicCounties';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -85,7 +86,7 @@ export default function CountySurplusPage() {
 
   const seoTitle = `${countyDisplay} County Surplus Funds (2026) | Excess Proceeds List`;
   const seoDesc = `Find unclaimed surplus funds in ${countyDisplay}, ${stateDisplay}. Updated daily with new excess proceeds and tax sale overages.`;
-  const canonicalUrl = `https://surplusclickit.com/surplus-funds/${pageSlug}`;
+  const canonicalUrl = `${SITE_URL}/surplus-funds/${pageSlug}`;
   const dateModified = new Date().toISOString();
 
   const datasetSchema = jsonForScript({

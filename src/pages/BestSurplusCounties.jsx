@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/brand';
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -41,7 +42,7 @@ export default function BestSurplusCounties() {
 
   const seoTitle = 'Best Counties for Surplus Funds (2026) | Top Excess Proceeds Opportunities';
   const seoDesc = 'The top-ranked US counties for surplus funds recovery, ranked by lead volume, average payout, and success rate. Updated daily.';
-  const canonicalUrl = 'https://surplusclickit.com/best-surplus-counties';
+  const canonicalUrl = `${SITE_URL}/best-surplus-counties`;
 
   const datasetSchema = jsonForScript({
     "@context": "https://schema.org",

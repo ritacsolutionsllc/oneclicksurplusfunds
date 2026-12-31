@@ -1,7 +1,6 @@
-// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into the backend
-// functions getAgreementForSigning, submitSignature and generateClaimAgreementPdf
-// (base44/functions/*/entry.ts) so the server enforces exactly what the UI shows.
-// Edit here, then re-sync those files (see base44/seed/sync_fee_rules.py).
+// <fee-cap-rules> — SINGLE SOURCE. This block is copied verbatim into
+// base44/shared/feeCapRules.ts so the server enforces exactly what the UI shows.
+// Edit src/lib/feeCapRules.js, then run base44/seed/sync_fee_rules.py.
 //
 // Only statutory limits verified against the official/primary text are encoded.
 // Anything else is a warning, never a guess. Verified 2026-11-01.
@@ -53,8 +52,10 @@ function evaluateFeeCap(input) {
   // Effective fee in dollars: an explicit flat fee wins; otherwise percent × surplus.
   if (flat !== null) out.effective_fee = flat;
   else if (pct !== null && surplus !== null && !Number.isNaN(surplus) && surplus > 0) out.effective_fee = Math.round(surplus * pct) / 100;
-  const effPct = pct !== null ? pct
-    : (flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null);
+  // Caps are checked against the higher of the stated percent and the flat fee's share of the
+  // surplus, so a flat fee cannot slip past a cap behind a small percent.
+  const flatPct = flat !== null && surplus && surplus > 0 ? (flat / surplus) * 100 : null;
+  const effPct = pct !== null && flatPct !== null ? Math.max(pct, flatPct) : pct ?? flatPct;
   const charges = (out.effective_fee ?? 0) > 0 || (effPct ?? 0) > 0;
 
   // County cap set by an admin on the County record (percent).

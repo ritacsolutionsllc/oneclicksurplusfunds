@@ -17,7 +17,7 @@ const STARTER_TASKS = [
  *   - Creates / links a Claimant
  *   - Seeds starter Tasks
  *   - Seeds required ClaimDocuments (county-aware)
- *   - Marks the lead as `claimed`
+ *   - Marks the lead as `claimed` (admins only: the lead pool is shared by all customers)
  *   - Logs every step into Activity so the Timeline is populated on day one
  *
  * @param {object} args
@@ -30,10 +30,17 @@ const STARTER_TASKS = [
 export async function convertLeadToClaim({ lead, county, overrides = {}, user }) {
   const actor = { actor_email: user?.email, actor_name: user?.full_name };
 
+  // A lead already in this user's workspace opens the existing claim instead of a duplicate.
+  if (user?.id) {
+    const mine = await base44.entities.Claim.filter({ lead_id: lead.id, created_by_id: user.id }, '-created_date', 1);
+    if (mine[0]) return { claim: mine[0], claimant: null, taskCount: 0, docCount: 0, existing: true };
+  }
+
   // 1. Claim
   const claim = await base44.entities.Claim.create({
-    county_name: county?.name || overrides.county_name || '',
-    state: county?.state || overrides.state || '',
+    county_name: county?.name || overrides.county_name || lead.county_name || '',
+    county_slug: lead.county_slug || county?.slug || null,
+    state: county?.state || overrides.state || lead.state || '',
     owner_name: overrides.owner_name || lead.owner_name || '',
     property_addr: overrides.property_addr || lead.property_addr || '',
     parcel_id: overrides.parcel_id || lead.parcel_id || '',
@@ -123,8 +130,8 @@ export async function convertLeadToClaim({ lead, county, overrides = {}, user })
     }
   }
 
-  // 5. Mark the lead as claimed so it disappears from "new" lists
-  await base44.entities.SurplusLead.update(lead.id, { status: 'claimed' });
+  // 5. The lead pool is shared, so only admins may change a lead's status.
+  if (user?.role === 'admin') await base44.entities.SurplusLead.update(lead.id, { status: 'claimed' });
 
   return { claim, claimant, taskCount, docCount };
 }

@@ -20,7 +20,7 @@ export default function FirstRunGuide() {
   const steps = canUseLeads ? STEPS : [STEPS[0], FREE_LEAD_STEP, STEPS[2]];
 
   return (
-    <Card className="p-6 lg:p-8 bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
+    <Card className="p-6 lg:p-8 bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20">
       <div className="inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-primary mb-2">
         <Sparkles className="w-4 h-4" /> Start here
       </div>

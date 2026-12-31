@@ -111,13 +111,25 @@ function LeadRow({ lead, position, userIsPaid, userIsPro, onAssist, onUpgradeTri
   const hot = ageMs <= HOT_WINDOW_HOURS * 60 * 60 * 1000;
   const proGated = hot && !userIsPro;
 
-  React.useEffect(() => { onViewed?.(lead); }, []);
+  // Count a lead as viewed when it scrolls into view, not when the list loads.
+  const rowRef = React.useRef(null);
+  const onViewedRef = React.useRef(onViewed);
+  onViewedRef.current = onViewed;
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      onViewedRef.current?.(lead);
+    }, { threshold: 0.5 });
+    observer.observe(rowRef.current);
+    return () => observer.disconnect();
+  }, [lead.id]);
 
   const displayName = userIsPaid ? lead.owner_name : maskOwnerName(lead.owner_name);
   const displayAmount = userIsPaid ? formatCurrency(lead.surplus_amount) : '$' + (lead.surplus_amount ? Math.round(lead.surplus_amount / 1000) + 'k+' : '?');
 
   return (
-    <Card className={`p-4 flex items-center gap-3 hover-lift ${hot ? 'border-pro-soft bg-pro-soft/30' : ''}`}>
+    <Card ref={rowRef} className={`p-4 flex items-center gap-3 hover-lift ${hot ? 'border-pro-soft bg-pro-soft/30' : ''}`}>
       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${hot ? 'bg-pro text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
         {hot ? <Sparkles className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
       </div>

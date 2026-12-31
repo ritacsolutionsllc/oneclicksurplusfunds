@@ -14,9 +14,9 @@ export default function LeadsBulkBar({ count, onMoveToWorkspace, onIgnore, onCle
           {isBusy ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Briefcase className="w-3.5 h-3.5 mr-1.5" />}
           Move to Workspace
         </Button>
-        <Button size="sm" variant="outline" onClick={onIgnore} disabled={isBusy}>
+        {onIgnore && <Button size="sm" variant="outline" onClick={onIgnore} disabled={isBusy}>
           <XCircle className="w-3.5 h-3.5 mr-1.5" /> Mark ignored
-        </Button>
+        </Button>}
         <Button size="sm" variant="ghost" onClick={onClear} disabled={isBusy}>
           <X className="w-3.5 h-3.5" />
         </Button>

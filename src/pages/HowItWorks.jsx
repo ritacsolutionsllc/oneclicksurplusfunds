@@ -114,7 +114,7 @@ export default function HowItWorks() {
                 ))}
               </ul>
             </div>
-            <Card className="p-8 text-center bg-gradient-to-br from-primary/8 to-accent/8 border-primary/20">
+            <Card className="p-8 text-center bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20">
               <h3 className="font-display text-2xl text-foreground mb-2">Ready to try it?</h3>
               <p className="text-muted-foreground mb-6">Explore the workflow with a free account.</p>
               <div className="flex flex-col gap-3">

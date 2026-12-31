@@ -1,7 +1,7 @@
+import { SITE_URL } from '@/lib/brand';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-const SITE = 'https://surplusclickit.com';
 const BRAND = 'OneClick Surplus Funds';
 
 // Route-by-route SEO metadata for every PUBLIC page.
@@ -50,7 +50,7 @@ const PUBLIC_META = {
     description: 'How OneClick Surplus Funds protects claim data, claimant information, and enrichment records for surplus funds recovery professionals.',
   },
   '/signup': {
-    canonical: `${SITE}/register`,
+    canonical: `${SITE_URL}/register`,
     title: `Start Free — Surplus Funds Recovery Software | ${BRAND}`,
     description: 'Create your free account and track your first claims. No credit card required.',
   },
@@ -136,7 +136,7 @@ const PUBLIC_PREFIXES = [
   // canonicalize county content under /surplus-funds/:slug to avoid duplicates.
   {
     prefix: '/county/',
-    meta: (slug) => ({ ...geoMeta(slug), canonical: `${SITE}/surplus-funds/${slug}` }),
+    meta: (slug) => ({ ...geoMeta(slug), canonical: `${SITE_URL}/surplus-funds/${slug}` }),
   },
   {
     prefix: '/surplus-funds/',
@@ -241,11 +241,11 @@ export default function RouteSeo() {
     upsertMeta('name', 'description', meta.description);
     upsertMeta('property', 'og:title', meta.title);
     upsertMeta('property', 'og:description', meta.description);
-    upsertMeta('property', 'og:url', SITE + pathname);
+    upsertMeta('property', 'og:url', SITE_URL + pathname);
     upsertMeta('name', 'twitter:title', meta.title);
     upsertMeta('name', 'twitter:description', meta.description);
     upsertMeta('name', 'robots', meta.indexable ? 'index, follow' : 'noindex, nofollow');
-    upsertCanonical(meta.canonical || (SITE + pathname));
+    upsertCanonical(meta.canonical || (SITE_URL + pathname));
   }, [pathname]);
 
   return null;

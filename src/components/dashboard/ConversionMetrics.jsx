@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Sparkles, Briefcase, Send, DollarSign, ArrowRight } from 'lucide-react';
+import { useRecentLeads } from '@/hooks/useRecentLeads';
 import { computeConversionMetrics } from '@/lib/dashboardQueues';
 
 const STEPS = [
@@ -13,14 +14,7 @@ const STEPS = [
 ];
 
 export default function ConversionMetrics({ claims = [] }) {
-  const { data: leads = [] } = useQuery({
-    queryKey: ['conversion_leads'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('listSharedSurplusLeads', { sort: '-created_date', limit: 200 });
-      return res.data.items || [];
-    },
-    staleTime: 60 * 1000,
-  });
+  const { data: leads = [] } = useRecentLeads();
 
   const { data: activities = [] } = useQuery({
     queryKey: ['conversion_activities'],

@@ -18,6 +18,7 @@ import { Navigate } from 'react-router-dom';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import SignupRedirect from '@/components/auth/SignupRedirect';
+import LoginRedirect from '@/components/auth/LoginRedirect';
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 
@@ -29,7 +30,6 @@ const LessonDetail = lazy(() => import('@/pages/LessonDetail'));
 const Playbooks = lazy(() => import('@/pages/Playbooks'));
 const PlaybookDetail = lazy(() => import('@/pages/PlaybookDetail'));
 const LeadFinder = lazy(() => import('@/pages/LeadFinder'));
-const OsintLab = lazy(() => import('@/pages/OsintLab'));
 const ResearchLab = lazy(() => import('@/pages/ResearchLab'));
 const CountyResearchTracker = lazy(() => import('@/pages/CountyResearchTracker'));
 const Enrichment = lazy(() => import('@/pages/Enrichment'));
@@ -165,7 +165,7 @@ const AuthenticatedApp = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* ── PROTECTED ROUTES (require auth → /login, wrapped in AppLayout) ── */}
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route element={<ProtectedRoute unauthenticatedElement={<LoginRedirect />} />}>
         <Route element={<AppLayout />}>
           {/* Dashboard */}
           <Route path="/dashboard" element={<Dashboard />} />

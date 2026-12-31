@@ -17,7 +17,8 @@ export default function TeamChat() {
 
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ['team_chat'],
-    queryFn: () => base44.entities.ClaimMessage.filter({ channel: 'team_chat' }, 'created_date', 100),
+    // Newest 100, shown oldest first.
+    queryFn: async () => (await base44.entities.ClaimMessage.filter({ channel: 'team_chat' }, '-created_date', 100)).reverse(),
     refetchInterval: 10000,
   });
 
