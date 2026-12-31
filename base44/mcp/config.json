@@ -19,5 +19,22 @@
       }
     },
     "functions": []
-  }
+  },
+  "events": [
+    "app_publish.published",
+    "in_app_agent.conversation_started",
+    "app_user_auth.signup",
+    "app_user_auth.login",
+    "app_payment.payment_succeeded",
+    "app_payment.payment_refunded",
+    "app_payment.subscription_canceled",
+    "app_payment.subscription_started",
+    "app_payment.subscription_paused",
+    "app_payment.subscription_resumed",
+    "app_payment.dispute_opened",
+    "app_payment.dispute_updated",
+    "entity.create",
+    "entity.update",
+    "entity.delete"
+  ]
 }
