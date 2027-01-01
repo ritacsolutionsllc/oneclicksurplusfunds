@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/html.ts';
+import { SITE_URL } from '../../shared/site.ts';
 
 // SupportTicket automation (create + update).
 //  create → email support@oneclickit.online once (notified_at guard), stamp user_email/team_id.
@@ -7,7 +9,6 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 // notifications that the guards already suppress.
 
 const SUPPORT = 'support@oneclickit.online';
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
 Deno.serve(async (req) => {
   try {
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
         to: SUPPORT,
         from_name: 'OneClick SurplusFunds',
         subject: `[Ticket ${t.priority === 'urgent' ? 'URGENT' : t.priority || 'normal'}] ${String(t.subject).slice(0, 120)}`,
-        body: `<p><b>From:</b> ${esc(email)} (plan: ${esc(owner?.plan || 'unknown')})<br><b>Category:</b> ${esc(t.category)}<br><b>Page:</b> ${esc(t.page_url)}</p><p>${esc(t.body).replace(/\n/g, '<br>')}</p><p><a href="https://surplusclickit.com/support?ticket=${t.id}">Reply in the app</a></p>`,
+        body: `<p><b>From:</b> ${esc(email)} (plan: ${esc(owner?.plan || 'unknown')})<br><b>Category:</b> ${esc(t.category)}<br><b>Page:</b> ${esc(t.page_url)}</p><p>${esc(t.body).replace(/\n/g, '<br>')}</p><p><a href="${SITE_URL}/support?ticket=${t.id}">Reply in the app</a></p>`,
       });
       return Response.json({ ok: true, notified: 'support' });
     }
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
           to: t.user_email,
           from_name: 'OneClick SurplusFunds Support',
           subject: `Re: ${String(t.subject).slice(0, 120)}`,
-          body: `<p>${esc(t.admin_reply).replace(/\n/g, '<br>')}</p><p>Status: ${esc(String(t.status).replace(/_/g, ' '))}</p><p><a href="https://surplusclickit.com/support">View your tickets</a> · Reply-to: ${SUPPORT}</p>`,
+          body: `<p>${esc(t.admin_reply).replace(/\n/g, '<br>')}</p><p>Status: ${esc(String(t.status).replace(/_/g, ' '))}</p><p><a href="${SITE_URL}/support">View your tickets</a> · Reply-to: ${SUPPORT}</p>`,
         });
       }
       return Response.json({ ok: true, notified: 'user' });

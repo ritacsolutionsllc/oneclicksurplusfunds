@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { SITE_URL } from '../../shared/site.ts';
 
 async function audit(base44, action, status, message, details = {}) {
   await base44.asServiceRole.entities.AuditLog.create({
@@ -14,7 +15,7 @@ async function audit(base44, action, status, message, details = {}) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { referral_code } = await req.json();
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: 'support@oneclickit.online',
       subject: `Referral signup needs Pro grant: ${user.email}`,
-      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: https://surplusclickit.com/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
+      body: `A referred user signed up and needs manual Pro review.\n\nReferred user: ${user.full_name || 'Unknown'} <${user.email}>\nReferrer: ${codeRecord.user_email}\nReferral code: ${code}\nSignup timestamp: ${now}\nAdmin page: ${SITE_URL}/admin\n\nFulfillment instructions: verify the signup and grant Pro membership right away if eligible.`
     });
 
     await audit(base44, 'referral_claimed', 'success', 'Referral attribution recorded and support notified.', {
@@ -85,6 +86,6 @@ Deno.serve(async (req) => {
     return Response.json({ success: true, referral });
   } catch (error) {
     console.error('claimReferral error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

@@ -20,7 +20,20 @@ export default async function (req) {
       return Response.json({ error: 'Invalid plan' }, { status: 400 });
     }
 
-    await base44.asServiceRole.entities.User.update(user_id, { plan });
+    const svc = base44.asServiceRole.entities;
+    const target = await svc.User.get(user_id).catch(() => null);
+    if (!target) return Response.json({ error: 'User not found' }, { status: 404 });
+    const previousPlan = target.plan || null;
+    await svc.User.update(user_id, { plan });
+    await svc.AuditLog.create({
+      actor_email: caller.email,
+      action: 'admin_set_user_plan',
+      status: 'success',
+      target_type: 'User',
+      target_id: user_id,
+      message: `Plan changed from ${previousPlan || 'free'} to ${plan}.`,
+      details: { previous_plan: previousPlan, new_plan: plan },
+    }).catch((e) => console.warn('setUserPlan audit write failed:', e?.message || e));
 
     return Response.json({ ok: true, user_id, plan });
   } catch (error) {

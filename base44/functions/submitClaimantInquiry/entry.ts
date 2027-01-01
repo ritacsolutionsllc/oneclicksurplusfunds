@@ -74,6 +74,7 @@ export default async function (req: Request): Promise<Response> {
 
     return Response.json({ ok: true, claimant_id: claimant.id });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error('submitClaimantInquiry error:', error);
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

@@ -119,6 +119,6 @@ Return JSON with exactly these keys: sms, email_subject, email_body, voicemail_s
     });
   } catch (error) {
     console.error('leadAssist failed', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

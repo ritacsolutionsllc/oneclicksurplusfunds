@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { schedulerGate } from '../../shared/throttle.ts';
 
 // Generates/refreshes surplus funds lists from the top 10 counties by rank score.
 // Invokes the existing ingestion pipeline for each top-tier county monitor.
@@ -12,6 +13,9 @@ Deno.serve(async (req) => {
     try { user = await base44.auth.me(); } catch (_) {}
     if (user && user.role !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if (!user && !(await schedulerGate(base44, 'generateSurplusLists', 20 * 3600 * 1000))) {
+      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
     }
 
     console.log('[generateSurplusLists] Starting top-10 county list generation…');
@@ -71,10 +75,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 3. Trigger a fresh ingestion run to pull leads for these counties now
-    // Ingestion itself runs on the "Auto Ingest Fresh Leads" schedule (every 6h); the reset
-    // monitors above are picked up on its next run. Not invoked here, to avoid overlapping runs.
-    const ingestionResult = null;
+    // Ingestion runs on the "Auto Ingest Fresh Leads" schedule and picks up the reset monitors.
+    // It is not invoked here, to avoid overlapping runs.
 
     const summary = {
       success: true,
@@ -82,11 +84,6 @@ Deno.serve(async (req) => {
       top_counties_processed: topCounties.length,
       monitors_reset: resetCount,
       county_results: results,
-      ingestion: {
-        created: ingestionResult?.created ?? 0,
-        dupes: ingestionResult?.dupes ?? 0,
-        errors: ingestionResult?.errors ?? 0,
-      },
     };
 
     console.log('[generateSurplusLists] Done:', JSON.stringify(summary));

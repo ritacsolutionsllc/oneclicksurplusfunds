@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/html.ts';
 
 // Thresholds (days) for how long a claim can sit in each status before it's "stale"
 const STALE_DAYS = {
@@ -16,15 +17,12 @@ const STATUS_LABELS = {
   rejected: 'Rejected',
 };
 
-const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
 const daysBetween = (a, b) => Math.floor((a.getTime() - b.getTime()) / 86400000);
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const now = new Date();
@@ -56,13 +54,13 @@ Deno.serve(async (req) => {
       const due = new Date(t.due_date);
       const overdue = daysBetween(today, due);
       const status = overdue === 0 ? 'Due today' : `${overdue}d overdue`;
-      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(t.title)}</td><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(t.priority || 'medium')}</td><td style="padding:8px;border-bottom:1px solid #eee;color:${overdue > 0 ? '#b91c1c' : '#92400e'};">${status}</td></tr>`;
+      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${esc(t.title)}</td><td style="padding:8px;border-bottom:1px solid #eee;">${esc(t.priority || 'medium')}</td><td style="padding:8px;border-bottom:1px solid #eee;color:${overdue > 0 ? '#b91c1c' : '#92400e'};">${status}</td></tr>`;
     }).join('');
 
     const claimRows = staleClaims.map((c) => {
       const last = new Date(c.updated_date || c.created_date);
       const days = daysBetween(today, last);
-      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(c.owner_name)} — ${escapeHtml(c.county_name)}, ${escapeHtml(c.state || '')}</td><td style="padding:8px;border-bottom:1px solid #eee;">${escapeHtml(STATUS_LABELS[c.status] || c.status)}</td><td style="padding:8px;border-bottom:1px solid #eee;color:#b91c1c;">${days}d</td></tr>`;
+      return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${esc(c.owner_name)} — ${esc(c.county_name)}, ${esc(c.state || '')}</td><td style="padding:8px;border-bottom:1px solid #eee;">${esc(STATUS_LABELS[c.status] || c.status)}</td><td style="padding:8px;border-bottom:1px solid #eee;color:#b91c1c;">${days}d</td></tr>`;
     }).join('');
 
     const html = `

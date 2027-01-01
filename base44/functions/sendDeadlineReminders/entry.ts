@@ -1,5 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { schedulerGate } from '../../shared/throttle.ts';
+import { SITE_URL, appOrigin } from '../../shared/site.ts';
+import { esc } from '../../shared/html.ts';
 
 // Three-tier claim deadline alerts. Safe to run hourly:
 //   urgent — deadline today or ≤2 days out: high-priority filing task + email
@@ -14,11 +16,7 @@ const FINAL_DAYS = 3;    // the dedicated 3-day warning
 const FILING_DAYS = 14;  // first heads-up
 const CLOSED_STAGES = new Set(['approved', 'denied', 'payment_pending', 'paid', 'closed', 'expired']);
 const CLOSED_STATUSES = new Set(['paid', 'closed', 'rejected']);
-// Published origin is read from the server-set X-Base44-App-Url header on every run;
-// this is only the last-resort fallback for a scheduler call with no header.
-const FALLBACK_APP_URL = 'https://surplusclickit.com';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => (Number(n) > 0 ? `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
 
 function daysUntil(dateStr, now) {
@@ -74,7 +72,7 @@ Deno.serve(async (req) => {
     const svc = base44.asServiceRole;
     const now = new Date();
     // Links in the email must point at the running app, not a guessed host.
-    const appUrl = (req.headers.get('X-Base44-App-Url') || FALLBACK_APP_URL).replace(/\/+$/, '');
+    const appUrl = appOrigin(req) || SITE_URL;
     const claims = await svc.entities.Claim.list('deadline_date', 2000);
     const due = [];
     for (const c of claims) {

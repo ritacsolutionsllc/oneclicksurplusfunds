@@ -57,6 +57,6 @@ Deno.serve(async (req) => {
     return Response.json({ ...counts, active_trials });
   } catch (error) {
     console.error('getPlanStats error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

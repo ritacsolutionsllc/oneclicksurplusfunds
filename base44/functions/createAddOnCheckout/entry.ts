@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
+import { SITE_URL, appOrigin } from '../../shared/site.ts';
 
 // One-time add-on purchase. The price comes from the AddOn record (service role),
 // never from the browser. Fulfilment happens in stripeWebhook (metadata.product = "addon").
@@ -29,15 +30,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: `This add-on needs a ${req_} plan`, code: 'PLAN_REQUIRED' }, { status: 402 });
     }
 
-    const appUrl = req.headers.get('X-Base44-App-Url') || 'https://surplusclickit.com';
-    let origin: string;
-    try {
-      const u = new URL(appUrl);
-      if (u.protocol !== 'https:') throw new Error('not https');
-      origin = u.origin;
-    } catch (_) {
-      return Response.json({ error: 'Invalid app URL' }, { status: 400 });
-    }
+    const origin = appOrigin(req) || SITE_URL;
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
     const session = await stripe.checkout.sessions.create({

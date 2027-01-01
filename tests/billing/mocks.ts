@@ -58,7 +58,12 @@ export class StripeMock {
   customers = { async retrieve(id: string) { state.calls.push('stripe.customers.retrieve'); const c = state.stripe.customers?.[id]; if (!c) throw new Error('No such customer'); return c; },
                 async list() { return { data: [] }; } };
   charges = { async retrieve(id: string) { return state.stripe.charges?.[id]; } };
-  subscriptions = { async retrieve(id: string) { return state.stripe.subscriptions?.[id]; } };
+  subscriptions = { async retrieve(id: string) {
+    if (state.stripe.outage) throw new Error('stripe is down');
+    const sub = state.stripe.subscriptions?.[id];
+    if (!sub && state.stripe.strictSubscriptions) throw Object.assign(new Error('No such subscription'), { code: 'resource_missing' });
+    return sub;
+  } };
   checkout = { sessions: {
     async list(p: any) { return { data: (state.stripe.sessions || []).filter((s: any) => s.payment_intent === p.payment_intent) }; },
     async create(params?: any, options?: any) {
@@ -68,7 +73,7 @@ export class StripeMock {
     },
     async retrieve(id: string) { const s = state.stripe.sessionsById?.[id]; if (!s) throw new Error('No such checkout.session'); return s; },
   } };
-  billingPortal = { sessions: { async create() { state.calls.push('portal.create'); return { url: 'https://portal.example' }; } } };
+  billingPortal = { sessions: { async create(p?: any) { state.calls.push('portal.create'); state.lastPortalCreate = p; return { url: 'https://portal.example' }; } } };
   coupons = { async create() { return { id: 'co_x' }; } };
   constructor(_k?: string, _o?: any) {}
 }

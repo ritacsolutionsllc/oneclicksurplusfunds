@@ -1,4 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/html.ts';
+import { SITE_URL } from '../../shared/site.ts';
+import { seatLimit } from '../../shared/plans.ts';
 
 // Team management. All writes go through the service role after explicit
 // caller checks; TeamInvite is admin-only at the RLS layer.
@@ -10,18 +13,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 const ROLES = ['manager', 'va', 'viewer'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_DAYS = 7;
-const SITE = 'https://surplusclickit.com';
-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 // Entities whose records carry team_id (kept in sync with stampTeamId).
 const TEAM_ENTITIES = ['Claim', 'Claimant', 'Agreement', 'Task', 'ContactLog', 'ClaimDocument', 'ClaimMessage', 'Activity', 'ClaimPayment', 'Submission'];
-
-function seatLimit(plan: string | undefined): number {
-  if (!plan) return 0;
-  if (plan.startsWith('agency_plus_')) return 15;
-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 5;
-  return 0;
-}
 
 function token(): string {
   const b = new Uint8Array(24);
@@ -138,7 +132,7 @@ Deno.serve(async (req) => {
       const expires = new Date(Date.now() + INVITE_DAYS * 86400000).toISOString();
       if (dup) await svc.TeamInvite.update(dup.id, { token: t, role, expires_at: expires, invited_by: myEmail });
       else await svc.TeamInvite.create({ team_id: teamId, owner_email: owner.email, email, role, token: t, invited_by: myEmail, status: 'pending', expires_at: expires });
-      const link = `${SITE}/team/accept?token=${t}`;
+      const link = `${SITE_URL}/team/accept?token=${t}`;
       let emailed = true;
       try {
         await base44.asServiceRole.integrations.Core.SendEmail({

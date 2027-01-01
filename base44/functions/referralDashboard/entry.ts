@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { SITE_URL } from '../../shared/site.ts';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -48,7 +49,7 @@ async function ensureReferralCode(base44, user) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const code = await ensureReferralCode(base44, user);
@@ -62,7 +63,7 @@ Deno.serve(async (req) => {
 
     return Response.json({
       referral_code: code,
-      referral_link: `https://surplusclickit.com/signup?ref=${code}`,
+      referral_link: `${SITE_URL}/signup?ref=${code}`,
       sent_referrals: sentReferrals,
       received_referrals: receivedReferrals,
       referral_rewards: referralRewards,
@@ -77,6 +78,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('referralDashboard error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

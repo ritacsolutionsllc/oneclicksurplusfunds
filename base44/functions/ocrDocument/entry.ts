@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { consumeRateLimit } from '../../shared/throttle.ts';
 
 // Document type classifier based on keywords found in OCR text
 function classifyDocumentType(text, filename) {
@@ -107,18 +108,24 @@ function buildFlags(extractedFields, docType, text) {
 }
 
 Deno.serve(async (req) => {
+  let markFailed = async () => {};
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { document_id, file_url, file_name, document_type_hint } = await req.json();
+    const { document_id, file_url, file_name, document_type_hint } = await req.json().catch(() => ({}));
     if (!document_id || !file_url) {
       return Response.json({ error: 'document_id and file_url required' }, { status: 400 });
     }
 
-    // Mark as queued
+    if (!(await consumeRateLimit(base44, `ocr:${user.id}`, 60, 60 * 60 * 1000))) {
+      return Response.json({ error: 'Too many documents in the last hour. Please try again later.' }, { status: 429 });
+    }
+
+    // Mark as queued (row-level rules decide whether the caller may touch this document)
     await base44.entities.ClaimDocument.update(document_id, { ocr_status: 'queued_for_ocr' });
+    markFailed = () => base44.entities.ClaimDocument.update(document_id, { ocr_status: 'ocr_failed' }).catch(() => {});
 
     // Use InvokeLLM to extract OCR text and classify
     let ocrText = '';
@@ -172,7 +179,8 @@ Be conservative — if something is unclear, return null rather than guessing.`,
       ocrText = llmExtracted.raw_text || '';
     } catch (llmErr) {
       console.error('LLM OCR error:', llmErr.message);
-      // Fallback: try keyword classification from filename alone
+      await markFailed();
+      return Response.json({ error: 'This document could not be read. Please try again.' }, { status: 502 });
     }
 
     // Classify document type
@@ -213,7 +221,7 @@ Be conservative — if something is unclear, return null rather than guessing.`,
     await base44.entities.ClaimDocument.update(document_id, {
       ocr_status: 'ocr_complete',
       document_type_suggested: suggestedType,
-      document_type: llmExtracted ? (finalType || null) : null,
+      document_type: finalType || null,
       ocr_confidence: confidenceLevel,
       ocr_confidence_score: numericConfidence,
       extracted_fields: extractedFields,
@@ -235,14 +243,7 @@ Be conservative — if something is unclear, return null rather than guessing.`,
 
   } catch (error) {
     console.error('ocrDocument error:', error.message);
-    // Try to mark as failed
-    try {
-      const base44 = createClientFromRequest(req);
-      const body = await req.json().catch(() => ({}));
-      if (body.document_id) {
-        await base44.entities.ClaimDocument.update(body.document_id, { ocr_status: 'ocr_failed' });
-      }
-    } catch (_) {}
-    return Response.json({ error: error.message }, { status: 500 });
+    await markFailed();
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

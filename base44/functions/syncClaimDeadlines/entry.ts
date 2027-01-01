@@ -1,11 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { SITE_URL, appOrigin } from '../../shared/site.ts';
 
 const CONNECTOR_ID = '6a34b43d951ff825a1c9da29';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
       return Response.json({ synced: 0, message: 'No claims with deadlines found' });
     }
 
-    const appBaseUrl = 'https://superagent-b2d614b7.base44.app';
+    const appBaseUrl = appOrigin(req) || SITE_URL;
     let synced = 0;
     const errors = [];
 
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
       const ownerName = claim.owner_name || 'Unknown Owner';
       const county = claim.county_name || '';
       const state = claim.state || '';
-      const amount = claim.surplus_amount ? `$${Number(claim.surplus_amount).toLocaleString()}` : '';
+      const amount = claim.amount ? `$${Number(claim.amount).toLocaleString()}` : '';
 
       const eventTitle = `📋 Filing Deadline: ${ownerName}${county ? ` — ${county}` : ''}${state ? `, ${state}` : ''}`;
       const description = [
@@ -66,7 +67,8 @@ Deno.serve(async (req) => {
         summary: eventTitle,
         description,
         start: { date: dateStr },
-        end: { date: dateStr },
+        // Google treats the end date of an all-day event as exclusive.
+        end: { date: new Date(Date.parse(`${dateStr}T00:00:00Z`) + 86400000).toISOString().slice(0, 10) },
         source: { url: claimUrl, title: 'Open in OneClick Surplus Funds' },
         reminders: {
           useDefault: false,
@@ -118,6 +120,6 @@ Deno.serve(async (req) => {
     return Response.json({ synced, total: claimsWithDeadlines.length, errors });
   } catch (error) {
     console.error('syncClaimDeadlines error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

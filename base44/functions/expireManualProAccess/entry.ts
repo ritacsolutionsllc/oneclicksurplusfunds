@@ -1,25 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { schedulerGate } from '../../shared/throttle.ts';
+import { isPaidPlan } from '../../shared/plans.ts';
 
 // Daily: ends admin-granted Pro access (adminRewards.grantManualPro) once manual_pro_access_until passes.
-// - User with an active/trialing Stripe subscription: keep their plan, just clear the manual-grant fields.
+// - User with an active/trialing Stripe subscription: return to the plan they pay for and clear the manual-grant fields.
 // - Everyone else: plan -> 'free'.
 // Every change is written to AuditLog. Scheduler (no user token) or admins only. Idempotent.
 
 const ACTIVE_STRIPE = new Set(['active', 'trialing', 'past_due']);
-
-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
-// so a public caller cannot run this job more often than its schedule.
-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
-  const svc = base44.asServiceRole.entities.SystemSetting;
-  const k = `job_last_run:${key}`;
-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
-  const last = Date.parse(row?.value || '') || 0;
-  if (Date.now() - last < minMs) return false;
-  const now = new Date().toISOString();
-  if (row) await svc.update(row.id, { value: now });
-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
-  return true;
-}
 
 Deno.serve(async (req) => {
   try {
@@ -37,9 +25,13 @@ Deno.serve(async (req) => {
     let downgraded = 0, cleared = 0, errors = 0;
     for (const u of expired) {
       const hasStripe = !!u.stripe_subscription_id && ACTIVE_STRIPE.has(String(u.stripe_subscription_status || '').toLowerCase());
-      const update = hasStripe
-        ? { manual_pro_access_until: null, manual_pro_access_reason: null }
-        : { plan: 'free', manual_pro_access_until: null, manual_pro_access_reason: null };
+      // A paying customer goes back to the plan they pay for (a Starter customer may have been lifted to Pro).
+      const row = hasStripe
+        ? (await svc.entities.Subscription.filter({ stripe_subscription_id: u.stripe_subscription_id }).catch(() => []))[0]
+        : null;
+      const newPlan = hasStripe ? (isPaidPlan(row?.plan_name) ? row.plan_name : u.plan) : 'free';
+      const previousPlan = u.plan || null;
+      const update = { plan: newPlan, manual_pro_access_until: null, manual_pro_access_reason: null };
       try {
         await svc.entities.User.update(u.id, update);
         hasStripe ? cleared++ : downgraded++;
@@ -50,7 +42,7 @@ Deno.serve(async (req) => {
           target_type: 'User',
           target_id: u.id,
           message: `Manual Pro access ended (was until ${u.manual_pro_access_until}; reason: ${u.manual_pro_access_reason || 'n/a'}).`,
-          details: { previous_plan: u.plan || null, new_plan: hasStripe ? u.plan || null : 'free' },
+          details: { previous_plan: previousPlan, new_plan: newPlan || null },
         }).catch((e) => console.warn(`audit log write failed for ${u.id}: ${e?.message || e}`));
       } catch (e) {
         errors++;

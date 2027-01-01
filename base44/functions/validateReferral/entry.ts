@@ -20,12 +20,11 @@ Deno.serve(async (req) => {
     return Response.json({
       valid: true,
       referral_code: normalizedCode,
-      referrer_name: codeRecord.user_email,
       offer: '50% off Pro for your first 3 months when applied at checkout.',
       support_note: 'After signup, support will be notified to review and grant Pro access right away.'
     });
   } catch (error) {
     console.error('validateReferral error:', error);
-    return Response.json({ valid: false, error: error.message }, { status: 500 });
+    return Response.json({ valid: false, error: 'Could not check this code.' }, { status: 500 });
   }
 });

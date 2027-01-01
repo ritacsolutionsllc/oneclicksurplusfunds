@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { schedulerGate } from '../../shared/throttle.ts';
 
 // Lightweight scheduled wrapper — delegates all heavy lifting to fetchFreshSurplusLeads.
 // This function is triggered by the automation scheduler; it authenticates as service role,
@@ -17,11 +18,15 @@ Deno.serve(async (req) => {
     if (user && user.role !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
+    if (!user && !(await schedulerGate(base44, 'autoIngestLeads', 5 * 3600 * 1000))) {
+      return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
+    }
 
     console.log('[autoIngestLeads] Starting automated lead ingestion run…');
 
     // Delegate to the full ingestion pipeline
-    const result = await base44.asServiceRole.functions.invoke('fetchFreshSurplusLeads', {});
+    const response = await base44.asServiceRole.functions.invoke('fetchFreshSurplusLeads', {});
+    const result = response?.data ?? response;
 
     const summary = {
       success: true,

@@ -2,14 +2,14 @@
 // Uses the authorized google_search_console connector.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { SITE_URL } from '../../shared/site.ts';
 
-const SITE_URL = 'https://surplusclickit.com';
-const SITEMAP_URL = 'https://surplusclickit.com/sitemap.xml';
+const SITEMAP_URL = `${SITE_URL}/sitemap.xml`;
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
 
     if (user?.role !== 'admin') {
       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
@@ -19,8 +19,8 @@ Deno.serve(async (req) => {
 
     // Try both URL-prefix and sc-domain property formats
     const candidates = [
-      `https://surplusclickit.com/`,
-      `sc-domain:surplusclickit.com`,
+      `${SITE_URL}/`,
+      `sc-domain:${new URL(SITE_URL).host}`,
     ];
 
     const attempts = [];

@@ -1,17 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@17.5.0';
-
-// Return URL comes from the platform-set app URL header only — never from the request body.
-function appOrigin(req: Request) {
-  const raw = req.headers.get('X-Base44-App-Url');
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' ? u.origin : null;
-  } catch (_) {
-    return null;
-  }
-}
+import { appOrigin } from '../../shared/site.ts';
 
 Deno.serve(async (req) => {
   try {

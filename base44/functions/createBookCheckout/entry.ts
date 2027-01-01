@@ -1,21 +1,7 @@
 import Stripe from 'npm:stripe@17.5.0';
+import { appOrigin } from '../../shared/site.ts';
 
 const BOOK = { name: 'Surplus Funds Secrets (Digital PDF Edition)', amount: 1900, currency: 'usd' };
-
-// Return URLs come from the platform-set app URL header only — never from the request body,
-// Host or Origin — so a crafted request can never redirect a payer to another site.
-// The header carries whichever domain served the request, so custom domains
-// (oneclicksurplusfunds.com, oneclicksurplusfunds.online, surplusclickit.com) all work.
-function appOrigin(req: Request) {
-  const raw = req.headers.get('X-Base44-App-Url');
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' ? u.origin : null;
-  } catch (_) {
-    return null;
-  }
-}
 
 export default async function (req: Request): Promise<Response> {
   if (req.method !== 'POST') {

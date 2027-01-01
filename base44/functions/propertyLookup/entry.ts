@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { consumeRateLimit } from '../../shared/throttle.ts';
+import { isProPlan } from '../../shared/plans.ts';
 
 // Dedicated OSINT tool: pulls public property & ownership data for a given
 // address or parcel ID, to help recovery professionals verify a claimant's
@@ -10,14 +12,14 @@ Deno.serve(async (req) => {
     }
 
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Pro+ only — OSINT research is a paid tier feature.
     const plan = user.plan || 'free';
-    const isPro = plan.startsWith('pro_') || plan.startsWith('agency_') || plan === 'lifetime_pro' || plan === 'lifetime_agency';
+    const isPro = isProPlan(plan);
     if (!isPro) {
       return Response.json({ error: 'This feature requires a Pro plan', code: 'plan_required' }, { status: 403 });
     }
@@ -27,6 +29,10 @@ Deno.serve(async (req) => {
 
     if (!address && !parcel_id) {
       return Response.json({ error: 'Provide a street address or parcel ID' }, { status: 400 });
+    }
+
+    if (!(await consumeRateLimit(base44, `propertylookup:${user.id}`, 30, 60 * 60 * 1000))) {
+      return Response.json({ error: 'Too many lookups in the last hour. Please try again later.' }, { status: 429 });
     }
 
     const subject = [
@@ -104,6 +110,6 @@ Return a JSON object with these fields:
     });
   } catch (error) {
     console.error('propertyLookup failed', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

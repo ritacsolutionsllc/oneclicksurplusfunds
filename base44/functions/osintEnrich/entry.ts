@@ -1,101 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
-
-const ENFORMION_BASE = 'https://devapi.enformion.com';
-
-const ENDPOINTS = {
-  person: '/PersonSearch',
-  address: '/ReverseAddressSearch',
-  phone: '/ReversePhoneSearch',
-  email: '/ReverseEmailSearch',
-};
-
-function getDailyQuota(plan) {
-  if (!plan || plan === 'free') return 2;
-  if (plan.startsWith('starter_')) return 10;
-  if (plan.startsWith('pro_') || plan === 'lifetime_pro') return 50;
-  // Agency tiers (incl. Agency Plus and lifetime agency) previously fell through to the free quota.
-  if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 150;
-  return 2;
-}
-
-function todayUTC() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-// Only lookups that actually reached a paid provider consume the daily quota.
-function providerHits(rows) {
-  return (rows || []).filter((r) => r.from_cache !== true).length;
-}
-
-function buildEnformionPayload(type, input) {
-  const { first_name, last_name, city, state, address, phone, email } = input;
-  if (type === 'person') {
-    return {
-      FirstName: first_name || undefined,
-      LastName: last_name || undefined,
-      Addresses: city || state ? [{ City: city || undefined, State: state || undefined }] : undefined,
-      Page: 1,
-      ResultsPerPage: 5,
-    };
-  }
-  if (type === 'address') {
-    return { Address: { addressLine1: address, addressLine2: [city, state].filter(Boolean).join(', ') || undefined }, Page: 1, ResultsPerPage: 5 };
-  }
-  if (type === 'phone') return { Phone: phone, Page: 1, ResultsPerPage: 5 };
-  if (type === 'email') return { Email: email, Page: 1, ResultsPerPage: 5 };
-  return {};
-}
-
-function normalizeEnformion(json) {
-  const persons = json?.persons || json?.person || [];
-  const list = Array.isArray(persons) ? persons : [persons].filter(Boolean);
-  return list.slice(0, 5).map((p) => {
-    const name = p?.name?.firstName
-      ? `${p.name.firstName || ''} ${p.name.middleName || ''} ${p.name.lastName || ''}`.replace(/\s+/g, ' ').trim()
-      : p?.fullName || 'Unknown';
-    const addresses = (p?.addresses || []).slice(0, 3).map((a) => ({
-      line1: a?.fullAddress || [a?.houseNumber, a?.streetName, a?.streetType].filter(Boolean).join(' '),
-      city: a?.city, state: a?.state, postalCode: a?.zip,
-      type: a?.isCurrent ? 'current' : 'past',
-    }));
-    const phones = (p?.phoneNumbers || []).slice(0, 3).map((ph) => ({ value: ph?.phoneNumber || ph?.PhoneNumber, line_type: ph?.phoneType }));
-    const emails = (p?.emailAddresses || []).slice(0, 3).map((e) => ({ value: e?.emailAddress || e?.EmailAddress || e }));
-    return { name, addresses, phones, emails, age_range: p?.ageRange ? `${p.ageRange.start}-${p.ageRange.end}` : null };
-  });
-}
-
-async function callEnformion(type, input) {
-  const apName = Deno.env.get('ENFORMION_AP_NAME');
-  const apPassword = Deno.env.get('ENFORMION_AP_PASSWORD');
-  if (!apName || !apPassword) {
-    console.error('Missing Enformion credentials');
-    return { ok: false, error: 'provider_not_configured', results: [] };
-  }
-  try {
-    const payload = buildEnformionPayload(type, input);
-    const res = await fetch(`${ENFORMION_BASE}${ENDPOINTS[type]}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'galaxy-ap-name': apName,
-        'galaxy-ap-password': apPassword,
-        'galaxy-search-type': type === 'person' ? 'Person' : 'DevAPIContactID',
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const errText = await res.text();
-      console.error('Enformion error', res.status, errText.slice(0, 200));
-      return { ok: false, error: `provider_${res.status}`, results: [] };
-    }
-    const json = await res.json();
-    return { ok: true, results: normalizeEnformion(json) };
-  } catch (e) {
-    console.error('Enformion fetch failed', e);
-    return { ok: false, error: e.message, results: [] };
-  }
-}
+import { ENDPOINTS, callEnformion, getDailyQuota, providerHits, todayUTC } from '../../shared/enformion.ts';
 
 function buildWebSearchPrompt(type, input) {
   const q = JSON.stringify(input);
@@ -208,7 +112,7 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
 
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json();
@@ -336,6 +240,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('osintEnrich failed', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

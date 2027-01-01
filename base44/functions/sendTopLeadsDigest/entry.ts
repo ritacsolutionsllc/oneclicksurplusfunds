@@ -1,14 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { schedulerGate } from '../../shared/throttle.ts';
+import { esc } from '../../shared/html.ts';
+import { SITE_URL } from '../../shared/site.ts';
+import { isPaidPlan } from '../../shared/plans.ts';
 
 function buildEmail(leads) {
   const rows = leads.map((l) => `
     <div style="margin-bottom:16px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
-      <div style="font-size:20px;font-weight:700;color:#111;">$${(l.surplus_amount || 0).toLocaleString()}</div>
-      <div style="font-size:13px;color:#6b7280;margin-top:2px;">📍 ${l.county_name || l.county_slug} · Score: ${l.score || 0}</div>
-      ${l.owner_name ? `<div style="font-size:13px;color:#374151;margin-top:4px;">${l.owner_name}</div>` : ''}
+      <div style="font-size:20px;font-weight:700;color:#111;">$${(l.surplus_amount || l.amount || 0).toLocaleString()}</div>
+      <div style="font-size:13px;color:#6b7280;margin-top:2px;">📍 ${esc(l.county_name || l.county_slug)} · Score: ${l.score || 0}</div>
+      ${l.owner_name ? `<div style="font-size:13px;color:#374151;margin-top:4px;">${esc(l.owner_name)}</div>` : ''}
       <div style="margin-top:8px;">
-        <a href="https://surplusclickit.com/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
+        <a href="${SITE_URL}/leads" style="font-size:12px;color:#3b82f6;text-decoration:none;">View Lead →</a>
       </div>
     </div>
   `).join('');
@@ -20,7 +23,7 @@ function buildEmail(leads) {
       ${rows}
       <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
         You're receiving this because you have an active OneClickSurplusFunds account.<br/>
-        <a href="https://surplusclickit.com/dashboard" style="color:#3b82f6;">Open Dashboard</a>
+        <a href="${SITE_URL}/dashboard" style="color:#3b82f6;">Open Dashboard</a>
       </p>
     </div>
   `;
@@ -37,11 +40,6 @@ Deno.serve(async (req) => {
     if (user && user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
     if (!user && !(await schedulerGate(base44, 'sendTopLeadsDigest', 20 * 3600 * 1000))) {
       return Response.json({ skipped: true, reason: 'too_soon' }, { status: 429 });
-    }
-
-    const ENABLE_DIGEST = true;
-    if (!ENABLE_DIGEST) {
-      return Response.json({ disabled: true, message: 'Digest kill switch active' });
     }
 
     // Numeric quality gates run in the read. The amount fallback (surplus_amount || amount)
@@ -70,12 +68,11 @@ Deno.serve(async (req) => {
 
     // Send to all paid users
     const users = await base44.asServiceRole.entities.User.list();
-    const paidPlans = ['starter_monthly', 'starter_annual', 'pro_monthly', 'pro_annual', 'agency_monthly', 'agency_annual', 'agency_plus_monthly', 'agency_plus_annual', 'lifetime_pro', 'lifetime_agency'];
 
     let sent = 0;
     for (const u of users) {
       if (!u.email) continue;
-      if (u.plan && !paidPlans.includes(u.plan) && u.role !== 'admin') continue;
+      if (!isPaidPlan(u.plan) && u.role !== 'admin') continue;
 
       await base44.asServiceRole.integrations.Core.SendEmail({
         to: u.email,

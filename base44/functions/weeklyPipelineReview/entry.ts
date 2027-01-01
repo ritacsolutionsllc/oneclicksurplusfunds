@@ -1,4 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/html.ts';
+import { SITE_URL } from '../../shared/site.ts';
+import { schedulerGate } from '../../shared/throttle.ts';
 
 // Weekly pipeline review email to app admins (Mondays via workflow).
 // Read-only aggregation across Claims, Agreements, add-on orders, tickets and users.
@@ -7,21 +10,6 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 const OPEN = ['open', 'in_progress', 'submitted'];
 const DAY = 86400000;
 const usd = (n: number) => '$' + Math.round(n || 0).toLocaleString('en-US');
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
-
-// Anonymous callers are treated as the workflow scheduler: throttled via SystemSetting
-// so a public caller cannot run this job more often than its schedule.
-async function schedulerGate(base44: any, key: string, minMs: number): Promise<boolean> {
-  const svc = base44.asServiceRole.entities.SystemSetting;
-  const k = `job_last_run:${key}`;
-  const row = (await svc.filter({ key: k }, '-updated_date', 1))[0];
-  const last = Date.parse(row?.value || '') || 0;
-  if (Date.now() - last < minMs) return false;
-  const now = new Date().toISOString();
-  if (row) await svc.update(row.id, { value: now });
-  else await svc.create({ key: k, category: 'jobs', label: `Last run: ${key}`, value_type: 'string', value: now, enabled: true });
-  return true;
-}
 
 Deno.serve(async (req) => {
   try {
@@ -95,7 +83,7 @@ Deno.serve(async (req) => {
       <h3>Open claims by stage</h3>
       <table cellpadding="4" style="border-collapse:collapse"><tr><th align="left">Stage</th><th>Claims</th><th>Value</th></tr>${stageRows || '<tr><td colspan="3">None</td></tr>'}</table>
       ${dlRows ? `<h3>Next deadlines</h3><ul>${dlRows}</ul>` : ''}
-      <p><a href="https://surplusclickit.com/admin">Open admin</a></p>`;
+      <p><a href="${SITE_URL}/admin">Open admin</a></p>`;
 
     const admins = users.filter((u: any) => u.role === 'admin' && u.email);
     let sent = 0;

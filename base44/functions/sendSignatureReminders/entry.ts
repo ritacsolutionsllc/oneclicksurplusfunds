@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { SITE_URL, appOrigin } from '../../shared/site.ts';
 
 // Scheduled job: emails claimants who received a sign link >= 48h ago and still haven't signed.
 // Idempotent: skips agreements where reminder_sent_at is already set.
@@ -8,7 +9,6 @@ Deno.serve(async (req) => {
     // Internal job: only platform automations / scheduled workflows (run as admin) may call this.
     const __caller = await base44.auth.me().catch(() => null);
     if (__caller?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
-
 
     const HOUR = 60 * 60 * 1000;
     const now = Date.now();
@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
       status: 'sent',
       sent_at: { $lte: cutoff48hIso },
     });
-    const baseUrl = new URL(req.url).origin.replace(/\/$/, '');
+    const baseUrl = appOrigin(req) || SITE_URL;
 
     // First reminder at 48h — only if no reminder sent yet.
     const dueFirst = candidates.filter((a) =>

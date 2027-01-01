@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/html.ts';
 
 // Sends a single claimant outreach email via the platform's SendEmail integration.
 // Logs the send as an Activity entry on the claim, and counts against simple
@@ -20,15 +21,6 @@ function planTier(plan) {
   // Agency tiers previously fell through to 'free'; they get at least Pro limits.
   if (plan.startsWith('agency_') || plan === 'lifetime_agency') return 'pro';
   return 'free';
-}
-
-function esc(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 // Plain-text outreach message → safe HTML (line breaks preserved, no raw markup).
@@ -135,6 +127,6 @@ Deno.serve(async (req) => {
     return Response.json({ ok: true, used: usedToday + 1, limit: dailyLimit });
   } catch (error) {
     console.error('sendOutreachEmail failed', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 });

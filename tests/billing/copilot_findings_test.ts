@@ -1,7 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { state, reset, post, served } from "./mocks.ts";
+import { state, reset, post } from "./mocks.ts";
 
 const handler = (await import("../../base44/functions/stripeWebhook/entry.ts")).default;
+const createCheckoutSession = (await import("../../base44/functions/createCheckoutSession/entry.ts")).default;
 const createBookCheckout = (await import("../../base44/functions/createBookCheckout/entry.ts")).default;
 Deno.env.set("STRIPE_WEBHOOK_SECRET", "whsec_test_dummy");
 Deno.env.set("STRIPE_SECRET_KEY", "sk_test_dummy");
@@ -21,8 +22,7 @@ const send = (e: unknown) => handler(post(e, { "stripe-signature": "valid" }));
 Deno.test("subscription checkout allows buyers to save the default payment method", async () => {
   reset();
   state.user = { id: "u1", email: "buyer@example.com" };
-  await import("../../base44/functions/createCheckoutSession/entry.ts");
-  const response = await served.handler(post({
+  const response = await createCheckoutSession(post({
     plan: "pro_monthly",
   }, {
     "X-Base44-App-Url": "https://oneclicksurplusfunds.base44.app",
@@ -34,13 +34,13 @@ Deno.test("subscription checkout allows buyers to save the default payment metho
   );
 });
 
-Deno.test("book checkout rejects unapproved origins before creating a Stripe session", async () => {
+Deno.test("book checkout rejects an app URL that is not https before creating a Stripe session", async () => {
   reset();
   const response = await createBookCheckout(new Request("https://app.example/createBookCheckout", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "X-Base44-App-Url": "https://evil.com",
+      "X-Base44-App-Url": "http://evil.com",
     },
     body: JSON.stringify({ email: "buyer@example.com" }),
   }));

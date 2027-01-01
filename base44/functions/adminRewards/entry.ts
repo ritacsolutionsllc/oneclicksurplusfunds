@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { isProPlan } from '../../shared/plans.ts';
 
 function addMonths(date, months) {
   const d = new Date(date);
@@ -18,23 +19,27 @@ async function audit(base44, user, action, status, message, details = {}) {
   });
 }
 
+// Gives one free month of Pro. A customer who already pays for Pro or better keeps their plan
+// untouched (reported as credit_due, for a manual credit in Stripe). Months stack.
 async function grantManualPro(base44, email, reason) {
   const users = await base44.asServiceRole.entities.User.filter({ email });
   const target = users[0];
-  if (!target) return null;
-  const until = addMonths(new Date(), 1);
+  if (!target) return { outcome: 'user_not_found' };
+  if (isProPlan(target.plan) && !target.manual_pro_access_until) return { outcome: 'credit_due', plan: target.plan };
+  const current = Date.parse(target.manual_pro_access_until || '') || 0;
+  const until = addMonths(new Date(Math.max(Date.now(), current)), 1);
   await base44.asServiceRole.entities.User.update(target.id, {
-    plan: 'pro_monthly',
+    ...(isProPlan(target.plan) ? {} : { plan: 'pro_monthly' }),
     manual_pro_access_until: until,
     manual_pro_access_reason: reason
   });
-  return { target, until };
+  return { outcome: 'granted', until };
 }
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (user?.role !== 'admin') return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
 
     const { action, referral_id, suggestion_id, notes } = await req.json();
@@ -45,7 +50,8 @@ Deno.serve(async (req) => {
       const referral = referrals[0];
       if (!referral) return Response.json({ error: 'Referral not found' }, { status: 404 });
 
-      await grantManualPro(base44, referral.referred_email, 'Referral signup manual Pro grant');
+      const grants: any = {};
+      grants.referred = await grantManualPro(base44, referral.referred_email, 'Referral signup manual Pro grant');
       await base44.asServiceRole.entities.Referral.update(referral.id, {
         status: 'approved',
         manual_fulfillment_status: 'fulfilled',
@@ -68,7 +74,7 @@ Deno.serve(async (req) => {
           granted_at: now,
           idempotency_key: `referral:${referral.id}:free_month`
         });
-        await grantManualPro(base44, referral.referrer_email, 'Referral reward: one free month of Pro');
+        grants.referrer = await grantManualPro(base44, referral.referrer_email, 'Referral reward: one free month of Pro');
       }
 
       const queue = await base44.asServiceRole.entities.ManualFulfillmentQueue.filter({ referral_id: referral.id });
@@ -79,8 +85,8 @@ Deno.serve(async (req) => {
         notes: notes || q.notes
       })));
 
-      await audit(base44, user, 'referral_approved_reward_granted', 'success', 'Referral approved and reward granted idempotently.', { target_type: 'referral', target_id: referral.id });
-      return Response.json({ success: true });
+      await audit(base44, user, 'referral_approved_reward_granted', 'success', 'Referral approved and reward granted idempotently.', { target_type: 'referral', target_id: referral.id, grants });
+      return Response.json({ success: true, grants });
     }
 
     if (action === 'deny_referral') {
@@ -102,6 +108,7 @@ Deno.serve(async (req) => {
       const suggestion = suggestions[0];
       if (!suggestion) return Response.json({ error: 'Suggestion not found' }, { status: 404 });
 
+      const grants: any = {};
       const existingReward = await base44.asServiceRole.entities.SuggestionReward.filter({ suggestion_submission_id: suggestion.id });
       if (existingReward.length === 0) {
         await base44.asServiceRole.entities.SuggestionReward.create({
@@ -114,7 +121,7 @@ Deno.serve(async (req) => {
           granted_at: now,
           idempotency_key: `suggestion:${suggestion.id}:free_month`
         });
-        await grantManualPro(base44, suggestion.user_email, 'Implemented suggestion reward: one free month of Pro');
+        grants.submitter = await grantManualPro(base44, suggestion.user_email, 'Implemented suggestion reward: one free month of Pro');
       }
 
       await base44.asServiceRole.entities.SuggestionSubmission.update(suggestion.id, {
@@ -124,8 +131,8 @@ Deno.serve(async (req) => {
         rewarded_at: suggestion.rewarded_at || now,
         implementation_reference: notes || suggestion.implementation_reference
       });
-      await audit(base44, user, 'suggestion_implemented_reward_granted', 'success', 'Suggestion implemented and reward granted idempotently.', { target_type: 'suggestion', target_id: suggestion.id });
-      return Response.json({ success: true });
+      await audit(base44, user, 'suggestion_implemented_reward_granted', 'success', 'Suggestion implemented and reward granted idempotently.', { target_type: 'suggestion', target_id: suggestion.id, grants });
+      return Response.json({ success: true, grants });
     }
 
     return Response.json({ error: 'Unsupported action' }, { status: 400 });

@@ -84,7 +84,7 @@ export default async function (req) {
         : { $in: DEMO_COUNTY_SLUGS };
     }
 
-    const limitN = Math.min(limit, 200);
+    const limitN = Math.min(Math.max(1, Number(limit) || 50), fullPool ? 500 : 200);
     // Positional signature — this SDK build does not accept an options object here.
     const page = await base44.asServiceRole.entities.SurplusLead.filter(query, sort, limitN);
 
@@ -114,6 +114,6 @@ export default async function (req) {
     });
   } catch (error) {
     console.error('listSharedSurplusLeads error:', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }

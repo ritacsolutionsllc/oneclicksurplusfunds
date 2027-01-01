@@ -57,13 +57,14 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'stage unchanged' });
     }
 
-    // Resolve the claim owner's email: prefer the user_id field (stores email),
-    // otherwise look up the creating user.
-    let recipient = data.user_id && data.user_id.includes('@') ? data.user_id : null;
-    if (!recipient && data.created_by_id) {
-      const users = await base44.asServiceRole.entities.User.filter({ id: data.created_by_id });
-      recipient = users[0]?.email || null;
+    // Mail the account that created the claim. user_id can be edited by the customer, so it is
+    // only a fallback, and only when it is the email of a real account.
+    const users = base44.asServiceRole.entities.User;
+    let owner = data.created_by_id ? (await users.filter({ id: data.created_by_id }))[0] : null;
+    if (!owner && typeof data.user_id === 'string' && data.user_id.includes('@')) {
+      owner = (await users.filter({ email: data.user_id }))[0];
     }
+    const recipient = owner?.email || null;
     if (!recipient) return Response.json({ skipped: 'no recipient email found' });
 
     const oldLabel = oldStage ? (STAGE_LABEL[oldStage] || oldStage) : 'previous stage';
@@ -87,8 +88,8 @@ View the claim in your workspace for full details.
 — OneClickSurplusFunds`,
     });
 
-    console.log(`Stage alert sent to ${recipient} for claim ${event?.entity_id}: ${oldStage} → ${newStage}`);
-    return Response.json({ sent: true, to: recipient, from: oldStage, to_stage: newStage });
+    console.log(`Stage alert sent for claim ${event?.entity_id}: ${oldStage} → ${newStage}`);
+    return Response.json({ sent: true, from: oldStage, to_stage: newStage });
   } catch (error) {
     console.error('sendStageChangeAlert error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });
